@@ -37,8 +37,8 @@ creates 200 rows.
 | `collectif_members`      | `membre`            | v2 + today   | `status` (requests), roles member and responsible, `requested_at`/`validated_at`                |
 | `locations`              | `lieu`              | v2 + today   | city required, notes, name unique per owner with `inv_fold`                                      |
 | `categories`             | enum `categorie`    | today        | admin-managed table kept (E2)                                                                    |
-| `models`                 | `modele`            | v2           | `category_id`, identity with `inv_fold`, merge check                                             |
-| `items`                  | `objet`             | v2 + today   | archive and reason, free brand and model, `ref` with `inv_fold`, `photo_key`, `unique (id, owner_id)`; no stock column; lending settings moved to kits |
+| `models`                 | `modele`            | v2           | `category_id`, identity with `inv_fold`, merge check; `specs` is the model's shared data sheet, never copied into items |
+| `items`                  | `objet`             | v2 + today   | archive and reason, free brand and model, `ref` with `inv_fold`, `photo_key`, `unique (id, owner_id)`; no stock column; lending settings moved to kits; no `fiche` (the description covers it; an override of the model's sheet comes with a story) |
 | `item_units`             | `lot`, reworked     | v2           | one row per piece; optional label (unique per owner) and serial; location required, `RESTRICT`; retired, not deleted |
 | `kits`                   | —                   | added        | "lot" in the UI and the unit of lending; its pieces sit where it sits (composite key, `ON UPDATE CASCADE`); may mix items; `lendable`, `notice_period` |
 | `item_deletion_requests` | —                   | today        | unchanged                                                                                        |
@@ -411,7 +411,7 @@ create table models (
   brand              text,
   model              text not null,
   replacement_value  numeric(10, 2),
-  specs              jsonb not null default '{}',
+  specs              jsonb not null default '{}',   -- the model's data sheet, shared
   status             text not null default 'proposed',
   merged_into        uuid references models (id),
   created_by         uuid references users (id) on delete set null,
@@ -454,7 +454,6 @@ create table items (
   model             text,
   ref               text,                         -- the owner's own label
   replacement_value numeric(10, 2),
-  specs             jsonb not null default '{}',
   photo_key         text,                         -- V0.11
   visibility        text,                         -- null: the owner's default
   archived_at       timestamptz,
