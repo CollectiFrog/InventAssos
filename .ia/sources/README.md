@@ -11,3 +11,4 @@ External references agents may need: specs, API notes, research summaries, links
 | [`state-of-the-art.md`](state-of-the-art.md)         | existing tools for shared equipment inventories                      |
 | [`matostheque-audit.md`](matostheque-audit.md)       | the Matosthèque: why no fork, what inspires us                       |
 | [`matostheque-ux-audit.md`](matostheque-ux-audit.md) | the Matosthèque run with test data: UX to keep, change, add (French) |
+| [`data-model-v2-proposal.sql`](data-model-v2-proposal.sql) | proposed v2 schema (lots, sharing, bookings), audited in `docs/dev/architecture/data-model-v2-audit.md` |
