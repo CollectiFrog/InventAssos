@@ -1,6 +1,6 @@
 ---
 title: "0040: Target data model: actors, pieces, kits, shares, bookings"
-description: The v2 architecture (actors, models, shares, bookings, condition reports) with one row per piece and kits, completed with today's features, reached in two releases.
+description: The v2 architecture (actors, models, shares, bookings, condition reports) with one row per piece and kits that are lent, completed with today's features, reached in two releases.
 ---
 
 | Status   | Date       | Deciders   |
@@ -34,11 +34,13 @@ app has today, and with the audit's fixes.
   ("vrac") is a view counting unlabelled pieces: no stored quantity anywhere.
 - **Kits** ("lot" in the UI) group pieces, of one or several items; a piece in a kit sits where
   the kit sits, enforced by a composite key with `ON UPDATE CASCADE`.
-- **Bookings** ask for quantities and have one owner; composite keys keep their lines on that
-  owner's items; labelled pieces are named at check-out (`booking_line_units`). A deferred
-  constraint trigger refuses overbooking at commit, whatever the isolation level.
+- **Bookings lend kits** and have one owner; lending one piece means a kit of one. An exclusion
+  constraint on `(kit_id, period)` refuses two accepted bookings of a kit that overlap, under
+  concurrency, at every isolation level. A kit's content is recorded at check-out and frozen until
+  return.
 - **Logic in the database** only where it must be atomic or serve as a filter: availability,
-  the booking guard, piece and kit operations, `visible_items` (the SQL scope of `canSeeItem`).
+  check-out, return, frozen kits, piece and kit operations, `visible_items` (the SQL scope of
+  `canSeeItem`).
 - Reached in two releases (expand, then contract, ADR 0013); sharing and bookings follow the
   roadmap.
 
@@ -50,6 +52,7 @@ app has today, and with the audit's fixes.
 | Keep the `⊕` owner pairs, add stock | fewer renamed columns        | every new owner-like table repeats the pair and indexes | bookings and shares need one actor key    |
 | Stock without a location            | "not stored yet" expressible | stock that is nowhere; duplicates                       | ADR 0009: equipment is always somewhere   |
 | Stored quantities (v2 lots) + labelled units beside | fewer rows                   | two ways to count, split and merge logic, two kinds of reports | measured: one row per piece is fast enough |
+| Book quantities of an item (v2 lines)                 | no kit to prepare            | peak-load computation and a custom guard at commit; content named only at check-out | kits are how equipment is lent in practice |
 
 ## Consequences
 

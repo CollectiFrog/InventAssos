@@ -1,6 +1,6 @@
 ---
 title: Target data model (proposal)
-description: The v2 architecture completed with today's features, one row per piece, kits and a computed bulk, and the two releases that lead to it.
+description: The v2 architecture completed with today's features, one row per piece, kits that are stored and lent together, a computed bulk, and the two releases that lead to it.
 sidebar:
   order: 6
 ---
@@ -17,7 +17,7 @@ and reworked so that every piece of equipment can carry its own label. Nothing h
 |----------------|------------------------------------------------------------|------------------------------------------------|-----------------------------------|
 | Objet          | what an owner has, described once                          | LED strip 1 m                                  | `items`                           |
 | Exemplaire     | each physical piece, labelled or not                       | STRIP-07; one of 200 XLR cables                | `item_units`, one row per piece   |
-| Lot            | a named set of pieces, stored and moved together           | LOT-A "red case": STRIP-01 to 08 + 10 XLR      | `kits`                            |
+| Lot            | a named set of pieces, stored, moved and lent together     | LOT-A "red case": STRIP-01 to 08 + 10 XLR; STRIP-09 alone, a kit of one | `kits`              |
 | Vrac           | the unlabelled pieces, counted                             | 190 XLR at the storage room, good condition    | view `item_stock`                 |
 
 Why one row per piece rather than a stored quantity (the v2's lot): a label can be given to any
@@ -38,14 +38,14 @@ creates 200 rows.
 | `locations`              | `lieu`              | v2 + today   | city required, notes, name unique per owner with `inv_fold`                                      |
 | `categories`             | enum `categorie`    | today        | admin-managed table kept (E2)                                                                    |
 | `models`                 | `modele`            | v2           | `category_id`, identity with `inv_fold`, merge check                                             |
-| `items`                  | `objet`             | v2 + today   | archive and reason, free brand and model, `ref` with `inv_fold`, `photo_key`, `unique (id, owner_id)`; no stock column |
+| `items`                  | `objet`             | v2 + today   | archive and reason, free brand and model, `ref` with `inv_fold`, `photo_key`, `unique (id, owner_id)`; no stock column; lending settings moved to kits |
 | `item_units`             | `lot`, reworked     | v2           | one row per piece; optional label (unique per owner) and serial; location required, `RESTRICT`; retired, not deleted |
-| `kits`                   | —                   | added        | "lot" in the UI; its pieces sit where it sits (composite key, `ON UPDATE CASCADE`); may mix items |
+| `kits`                   | —                   | added        | "lot" in the UI and the unit of lending; its pieces sit where it sits (composite key, `ON UPDATE CASCADE`); may mix items; `lendable`, `notice_period` |
 | `item_deletion_requests` | —                   | today        | unchanged                                                                                        |
 | `shares`                 | `partage`           | v2           | `created_by`, no self share                                                                      |
-| `bookings`               | `reservation`       | v2           | one `owner_id`, requester set null, `cancelled_by/at` (S6, S7, E5)                               |
-| `booking_lines`          | `reservation_ligne` | v2           | `owner_id` and two composite keys: lines on the owner's items only                               |
-| `booking_line_units`     | —                   | added        | labelled pieces named at check-out; a piece is out once at a time; no more than the line's quantity |
+| `bookings`               | `reservation`       | v2           | one `owner_id`, requester set null, `cancelled_by/at`, `checked_out_at`, `returned_at` (S6, S7, E5) |
+| `booking_kits`           | `reservation_ligne` | v2, reworked | the kits a booking lends; period and status copied and kept in step by the foreign key, so an exclusion constraint forbids two accepted bookings of a kit that overlap |
+| `booking_kit_units`      | —                   | added        | the content of each kit recorded at check-out; a piece not returned keeps `returned_at` empty    |
 | `condition_reports`      | `constat`           | v2           | one labelled piece or n anonymous pieces of an item; copies the location (S2)                    |
 | `sessions`, `sign_in_tokens`, `rate_limits`, `audit_log` | — | today | unchanged                                                                                     |
 | `imports`                | —                   | today        | unchanged; the import plan creates pieces                                                        |
@@ -61,25 +61,30 @@ creates 200 rows.
   `move_kit` moves the whole content. Anonymous pieces are handled by number (`move_units`,
   `report_units`, `remove_units`), labelled ones one by one (`report_unit`, plain updates). A sold,
   lost or broken piece is retired and keeps its history; a typo (`'error'`) is deleted.
-- **Bookings.** `requested → accepted | refused | cancelled`, `accepted → out → returned`,
-  `accepted → cancelled` keeping the decision. A booking asks for a quantity; at check-out labelled
-  pieces are named (`booking_line_units`), anonymous ones only counted. At commit, an `accepted` or
-  `out` booking never promises more than the lendable pieces: the guard writes each item row in id
-  order, so two acceptances run one after the other in READ COMMITTED and fail with a
-  serialization error in REPEATABLE READ or SERIALIZABLE (tested). A repair is never refused;
-  `booking_conflicts` lists what it breaks.
+- **Bookings.** What is lent is a kit; lending one piece means a kit of one (`kit_of_one`).
+  `requested → accepted | refused | cancelled`, `accepted → out → returned`, `accepted → cancelled`
+  keeping the decision. Requests may overlap; acceptance is exclusive: an exclusion constraint on
+  `(kit_id, period)` refuses a second accepted or out booking of the same kit over overlapping dates.
+  PostgreSQL enforces it under concurrency at every isolation level (tested). A kit that is not
+  lendable, retired, or asked for within its notice period is refused. At check-out
+  (`check_out_booking`) the content of each kit is recorded in `booking_kit_units` and frozen until
+  return: nothing enters or leaves the kit, the kit does not move. `return_booking` closes the
+  booking and lists the missing pieces (`missing_after_return`). A booked kit holding a piece to
+  repair is shown in `booked_kit_warnings`, never blocked.
 
 ## Verification
 
 On PostgreSQL 16: the script below loads; 50 labelled strips, 200 anonymous XLR and a kit holding
-both behave as described (kit moved with its content, a kit piece cannot move alone, 50 anonymous
-pieces moved, 3 reported for repair, 10 deleted as a typo and 10 retired as lost, labels unique per
-owner); the audit's T4 to T10 give the expected result (peak, overbooking refused, repair shown as a
-conflict, cancel keeps the decision, foreign line refused, location with stock not deletable); a
-piece cannot be named twice at check-out nor beyond the line's quantity; two concurrent
-acceptances: one refused at each isolation level; visibility returns the expected items before and
-after a share. Phase 1 and 2 below applied on migrations 0001 to 0020 with sample data
-(`quantity_mismatch = 0`). Production data not checked.
+both behave as described (kit moved with its content, a kit piece cannot move alone, anonymous
+pieces moved, reported, deleted as a typo or retired as lost, labels unique per owner). Bookings:
+LOT-A and a kit of one lent from 10 to 13 April; an overlapping request accepted second is refused;
+a kit that is not lendable, or asked within its 7-day notice, is refused; a kit of another owner
+cannot join the booking; the borrower search lists the kits holding an item with their next free
+date; a piece reported broken shows a warning; while out the kit's content and place are frozen
+and anonymous picks never take its pieces; a missing piece shows after return; cancelling keeps the
+decision; a location with pieces cannot be deleted. Two concurrent acceptances of the same kit:
+one refused in READ COMMITTED, REPEATABLE READ and SERIALIZABLE. Phases 1 and 2 below applied on
+migrations 0001 to 0020 with sample data (`quantity_mismatch = 0`). Production data not checked.
 
 ## Path from today
 
@@ -88,7 +93,7 @@ after a share. Phase 1 and 2 below applied on migrations 0001 to 0020 with sampl
 | 1     | N (v0.12)   | expand: `actors` from current ids, `owner_id` columns, `item_units` (one piece per unit), `kits`, `condition_reports`, `models`; old columns kept and written |
 | 2     | N+1 (v0.13) | contract: owner pairs and item stock columns dropped, unique indexes on `owner_id` (backup first, maintainer's call) |
 | 3     | V1.1        | `shares`, visibility defaults and overrides                                                                |
-| 4     | V1.3–V1.4   | `bookings`, `booking_lines`, `booking_line_units`, availability functions, guard, conflicts view           |
+| 4     | V1.3–V1.4   | `btree_gist`, `kits.lendable` and `notice_period`, `bookings`, `booking_kits` and its exclusion constraint, `booking_kit_units`, check-out, return, frozen content, warnings |
 
 Before phase 2: count duplicate location names per owner (`inv_fold(trim(name))`).
 
@@ -141,10 +146,13 @@ create table kits (
   label text not null,
   name text,
   location_id uuid not null references locations (id) on delete restrict,
+  lendable boolean not null default false,
+  notice_period interval not null default '0 days',
   notes text,
   retired_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
+  constraint kits_notice_ck check (notice_period >= interval '0'),
   constraint kits_label_ck check (label = btrim(label) and length(label) between 1 and 60),
   constraint kits_id_owner_uq unique (id, owner_id),
   constraint kits_id_location_uq unique (id, location_id)
@@ -215,15 +223,19 @@ alter table items drop column quantity, drop column location_id, drop column con
 ## Questions
 
 1. **Phases 1 and 2 before V1.0?** Recommendation: yes, v0.12 then v0.13, after V0.11 photos.
-2. **Stock and visibility logic in SQL** (guard, availability, piece and kit operations,
-   `visible_items`), called from one data module per entity? Recommendation: yes for these.
+2. **Stock, lending and visibility logic in SQL** (check-out, return, frozen kits, availability,
+   piece and kit operations, `visible_items`), called from one data module per entity?
+   Recommendation: yes for these.
 3. **Keep the `edit` share right?** Recommendation: keep the value, expose it only with a story.
 4. **Who books on behalf of a collectif?** Recommendation: responsibles create and cancel, all
    members see.
 
 Decided by default: English names, `users` and `collectifs` keep theirs; `text` + `check`, no
-`citext` or `btree_gist`; a nullable condition means "not stated"; "lot" in the UI is a kit, which
-may mix items and lends whole or in part; anonymous pieces out on a booking are counted, not named;
+`citext`; a nullable condition means "not stated"; "lot" in the UI is a kit, which
+may mix items and is what is lent (a piece alone becomes a kit of one, leaving its kit); a kit's
+content is recorded at check-out and frozen until return, a change before check-out is allowed and
+shown by the app; a kit holding a piece to repair stays lendable, with a warning; bulk outside a kit
+is not lent;
 two collectif roles; `public` means any active account; search keeps `inv_fold`.
 
 ## Full schema
@@ -234,10 +246,11 @@ two collectif roles; `public` means any active account; search keeps `inv_fold`.
 --
 -- Base: the v2 proposal (.ia/sources/data-model-v2-proposal.sql):
 --   actors as a supertype of people and collectifs, models, items,
---   shares, bookings with lines, condition reports.
+--   shares, bookings, condition reports.
 -- Reworked: an item's stock is one row per piece (item_units), labelled
 --   or anonymous; pieces can be grouped in kits (« lots » in the UI);
---   bulk (« vrac ») is a view that counts anonymous pieces.
+--   bulk (« vrac ») is a view that counts anonymous pieces. What is lent
+--   is a kit: lending one piece means a kit of one.
 -- Completed with what the app does today (migrations 0001 to 0020):
 --   account and collectif life cycles, roles, sessions, sign-in tokens,
 --   rate limits, audit log, archiving, references, imports, categories.
@@ -249,6 +262,8 @@ two collectif roles; `public` means any active account; search keeps `inv_fold`.
 -- comparisons, IDs only in the audit log. PostgreSQL 15+ (NULLS NOT
 -- DISTINCT); the project runs 17.
 -- =====================================================================
+
+create extension if not exists btree_gist;   -- kit + period exclusion
 
 create function inv_fold(value text) returns text
 language sql immutable parallel safe
@@ -442,8 +457,6 @@ create table items (
   specs             jsonb not null default '{}',
   photo_key         text,                         -- V0.11
   visibility        text,                         -- null: the owner's default
-  lendable          boolean not null default false,
-  notice_period     interval not null default '0 days',
   archived_at       timestamptz,
   archive_reason    text,
   created_by        uuid references users (id) on delete set null,
@@ -453,7 +466,6 @@ create table items (
   constraint items_name_ck check (length(trim(name)) > 0),
   constraint items_value_ck check (replacement_value is null or replacement_value >= 0),
   constraint items_visibility_ck check (visibility in ('private', 'collectifs', 'public')),
-  constraint items_notice_ck check (notice_period >= interval '0'),
   constraint items_ref_ck check (
     ref is null
     or (ref = btrim(ref) and length(ref) between 1 and 60 and ref !~ '[\u0001-\u001f\u007f-\u009f]')
@@ -477,10 +489,13 @@ create table kits (
   label       text not null,                    -- LOT-A
   name        text,                             -- « Strips scène, valise rouge »
   location_id uuid not null references locations (id) on delete restrict,
+  lendable    boolean not null default false,
+  notice_period interval not null default '0 days',
   notes       text,
   retired_at  timestamptz,
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now(),
+  constraint kits_notice_ck check (notice_period >= interval '0'),
   constraint kits_label_ck check (label = btrim(label) and length(label) between 1 and 60),
   constraint kits_id_owner_uq unique (id, owner_id),
   constraint kits_id_location_uq unique (id, location_id)
@@ -554,6 +569,7 @@ create index shares_grantee_idx on shares (grantee_id);
 
 -- ---------------------------------------------------------------------
 -- 6. Bookings (v2: reservation, reservation_ligne), V1.3 to V1.4
+--    What is lent is a kit. Lending one piece = a kit of one.
 -- ---------------------------------------------------------------------
 -- One booking = one owner: each owner decides for their own equipment.
 create table bookings (
@@ -569,8 +585,11 @@ create table bookings (
   decision_note  text,
   cancelled_by   uuid references users (id) on delete set null,
   cancelled_at   timestamptz,
+  checked_out_at timestamptz,
+  returned_at    timestamptz,
   created_at     timestamptz not null default now(),
   constraint bookings_id_owner_uq unique (id, owner_id),
+  constraint bookings_id_period_status_uq unique (id, period, status),
   constraint bookings_period_ck check (not isempty(period) and not lower_inf(period) and not upper_inf(period)),
   constraint bookings_status_ck check (status in ('requested', 'accepted', 'refused', 'cancelled', 'out', 'returned')),
   -- a decision exists once past "requested"; a cancelled booking keeps the one it had
@@ -579,52 +598,62 @@ create table bookings (
     or (status in ('accepted', 'refused', 'out', 'returned') and decided_at is not null)
     or status = 'cancelled'
   ),
-  constraint bookings_cancel_ck check ((status = 'cancelled') = (cancelled_at is not null))
+  constraint bookings_cancel_ck check ((status = 'cancelled') = (cancelled_at is not null)),
+  constraint bookings_out_ck check ((status in ('out', 'returned')) = (checked_out_at is not null)),
+  constraint bookings_returned_ck check ((status = 'returned') = (returned_at is not null))
 );
 create index bookings_period_idx on bookings using gist (period);
 create index bookings_owner_idx on bookings (owner_id, status);
 create index bookings_requester_idx on bookings (requester_id);
 
--- owner_id is repeated so that two composite keys force every line onto
--- the booking owner's own items.
-create table booking_lines (
-  id                 uuid primary key default gen_random_uuid(),
-  booking_id         uuid not null,
-  owner_id           uuid not null,
-  item_id            uuid not null,
-  quantity           integer not null,
-  pickup_location_id uuid references locations (id) on delete set null,
-  checked_out_at     timestamptz,
-  returned_at        timestamptz,
-  returned_quantity  integer,
-  constraint booking_lines_booking_fk foreign key (booking_id, owner_id)
-    references bookings (id, owner_id) on delete cascade,
-  constraint booking_lines_item_fk foreign key (item_id, owner_id)
-    references items (id, owner_id) on delete restrict,
-  constraint booking_lines_quantity_ck check (quantity >= 1),
-  constraint booking_lines_return_ck check (returned_at is null or checked_out_at is not null),
-  constraint booking_lines_returned_qty_ck check (returned_quantity is null or returned_quantity between 0 and quantity),
-  constraint booking_lines_item_uq unique (booking_id, item_id),
-  constraint booking_lines_id_item_uq unique (id, item_id)
+-- The kits of a booking. Period and status are copies kept in step by the
+-- foreign key (ON UPDATE CASCADE), so that one exclusion constraint forbids
+-- two accepted or out bookings of the same kit that overlap. PostgreSQL
+-- enforces it under concurrency, at every isolation level.
+create table booking_kits (
+  booking_id uuid not null,
+  owner_id   uuid not null,
+  kit_id     uuid not null,
+  period     tstzrange not null,
+  status     text not null,
+  primary key (booking_id, kit_id),
+  constraint booking_kits_booking_fk foreign key (booking_id, period, status)
+    references bookings (id, period, status) on update cascade on delete cascade,
+  constraint booking_kits_owner_fk foreign key (booking_id, owner_id) references bookings (id, owner_id),
+  constraint booking_kits_kit_fk foreign key (kit_id, owner_id) references kits (id, owner_id),
+  constraint booking_kits_no_overlap exclude using gist (kit_id with =, period with &&)
+    where (status in ('accepted', 'out'))
 );
-create index booking_lines_item_idx on booking_lines (item_id);
+create index booking_kits_kit_idx on booking_kits (kit_id);
 
--- Which pieces left for a booking line. Labelled pieces are named at
--- check-out; anonymous ones are only counted on the line.
-create table booking_line_units (
-  booking_line_id uuid not null,
-  item_id         uuid not null,
-  unit_id         uuid not null,
-  checked_out_at  timestamptz not null default now(),
-  returned_at     timestamptz,
-  primary key (booking_line_id, unit_id),
-  constraint booking_line_units_line_fk foreign key (booking_line_id, item_id)
-    references booking_lines (id, item_id) on delete cascade,
-  constraint booking_line_units_unit_fk foreign key (unit_id, item_id)
-    references item_units (id, item_id) on delete restrict
+-- What actually left, taken from the kits at check-out: the list to check
+-- at return. A piece not returned keeps returned_at empty.
+create table booking_kit_units (
+  booking_id  uuid not null,
+  kit_id      uuid not null,
+  unit_id     uuid not null references item_units (id) on delete restrict,
+  returned_at timestamptz,
+  primary key (booking_id, unit_id),
+  constraint booking_kit_units_kit_fk foreign key (booking_id, kit_id)
+    references booking_kits (booking_id, kit_id) on delete cascade
 );
--- a piece is out in one place at a time
-create unique index booking_line_units_out_uq on booking_line_units (unit_id) where returned_at is null;
+create index booking_kit_units_unit_idx on booking_kit_units (unit_id);
+
+-- A request may only name a lendable kit, not retired, asked early enough.
+create function booking_kits_check() returns trigger language plpgsql as $$
+declare k kits;
+begin
+  select * into k from kits where id = new.kit_id;
+  if not k.lendable or k.retired_at is not null then
+    raise exception 'kit % is not lendable', k.label using errcode = '23514';
+  end if;
+  if tg_op = 'INSERT' and new.status = 'requested' and lower(new.period) < now() + k.notice_period then
+    raise exception 'kit % needs % notice', k.label, k.notice_period using errcode = '23514';
+  end if;
+  return new;
+end $$;
+create trigger booking_kits_check before insert on booking_kits
+  for each row execute function booking_kits_check();
 
 -- A dated condition with its author (v2: constat): one labelled piece, or a
 -- number of anonymous pieces of an item ("3 XLR, sheath cut").
@@ -687,7 +716,7 @@ language sql stable as $$
   select count(*)::int from item_units where item_id = p_item and retired_at is null
 $$;
 
--- What can leave: pieces not to repair or broken (a null condition counts).
+-- Pieces in a state to leave (a null condition counts).
 create function item_lendable_quantity(p_item uuid) returns integer
 language sql stable as $$
   select count(*)::int from item_units
@@ -695,117 +724,121 @@ language sql stable as $$
     and (condition is null or condition not in ('repair', 'broken'))
 $$;
 
--- Peak quantity promised over a period (v2 algorithm): the load is a step
--- function, so its maximum is reached at the start of a booking.
-create function item_committed(p_item uuid, p_period tstzrange) returns integer
+-- Is the kit free over a period? (accepted or out bookings only)
+create function kit_free(p_kit uuid, p_period tstzrange) returns boolean
 language sql stable as $$
-  with lines as (
-    select l.quantity, b.period
-    from booking_lines l join bookings b on b.id = l.booking_id
-    where l.item_id = p_item and b.status in ('accepted', 'out') and b.period && p_period
-  ),
-  starts as (
-    select lower(p_period) as t
-    union select lower(period) from lines where lower(period) > lower(p_period)
-  )
-  select coalesce(max(load), 0)::int from (
-    select s.t, coalesce(sum(l.quantity), 0) as load
-    from starts s left join lines l on l.period @> s.t
-    group by s.t
-  ) loads
+  select not exists (select 1 from booking_kits
+                     where kit_id = p_kit and status in ('accepted', 'out') and period && p_period)
 $$;
 
-create function item_available(p_item uuid, p_period tstzrange) returns integer
-language sql stable as $$
-  select item_lendable_quantity(p_item) - item_committed(p_item, p_period)
+-- First start, from p_from, when the kit is free for p_duration: p_from or
+-- the end of a booking.
+create function kit_next_free(p_kit uuid, p_duration interval, p_from timestamptz default now())
+returns timestamptz language sql stable as $$
+  select min(t) from (
+    select p_from as t
+    union select upper(period) from booking_kits
+    where kit_id = p_kit and status in ('accepted', 'out') and upper(period) > p_from
+  ) starts
+  where kit_free(p_kit, tstzrange(t, t + p_duration))
 $$;
 
--- First start, from p_from, where p_quantity units are free for p_duration.
--- Availability only rises when a booking ends, so those ends are the candidates.
-create function item_next_availability(p_item uuid, p_quantity integer, p_duration interval,
-                                       p_from timestamptz default now())
-returns timestamptz language plpgsql stable as $$
-declare t timestamptz;
+-- While a kit is out, its content is frozen: no piece in or out, no move.
+create function frozen_kit_check() returns trigger language plpgsql as $$
 begin
-  for t in
-    select p_from
-    union
-    select upper(b.period) from booking_lines l join bookings b on b.id = l.booking_id
-    where l.item_id = p_item and b.status in ('accepted', 'out') and upper(b.period) > p_from
-    order by 1
-  loop
-    if item_available(p_item, tstzrange(t, t + p_duration)) >= p_quantity then return t; end if;
-  end loop;
-  return null;
-end $$;
-
--- Guard, at COMMIT: an accepted or out booking never promises more than the
--- lendable stock. Each item row is written (a no-op update), in id order:
--- two bookings on the same item then run one after the other, without
--- deadlock, and REPEATABLE READ fails with a serialization error instead of
--- overbooking (a plain FOR UPDATE does not, audit finding S5).
-create function check_booking_stock(p_booking uuid) returns void
-language plpgsql as $$
-declare b bookings; it record; free integer;
-begin
-  select * into b from bookings where id = p_booking;
-  if b.id is null or b.status not in ('accepted', 'out') then return; end if;
-  for it in
-    select distinct i.id, i.name from booking_lines l join items i on i.id = l.item_id
-    where l.booking_id = p_booking order by i.id
-  loop
-    update items set id = id where id = it.id;
-    free := item_available(it.id, b.period);
-    if free < 0 then
-      raise exception 'overbooking on "%": % unit(s) missing over the period', it.name, -free
-        using errcode = '23514';
+  if tg_table_name = 'kits' then
+    if new.location_id <> old.location_id
+       and exists (select 1 from booking_kits where kit_id = old.id and status = 'out') then
+      raise exception 'kit % is out on a booking', old.label using errcode = '23514';
     end if;
-  end loop;
+    return new;
+  end if;
+  if (tg_op = 'DELETE' or new.kit_id is distinct from old.kit_id or new.retired_at is distinct from old.retired_at)
+     and exists (select 1 from booking_kits where status = 'out'
+                 and kit_id in (old.kit_id, case when tg_op = 'UPDATE' then new.kit_id end)) then
+    raise exception 'this piece''s kit is out on a booking' using errcode = '23514';
+  end if;
+  return case when tg_op = 'DELETE' then old else new end;
 end $$;
+create trigger item_units_frozen before update of kit_id, retired_at or delete on item_units
+  for each row execute function frozen_kit_check();
+create trigger kits_frozen before update of location_id on kits
+  for each row execute function frozen_kit_check();
 
-create function bookings_stock_trigger() returns trigger language plpgsql as $$
+-- Check-out: the booking leaves, the content of each kit is recorded.
+create function check_out_booking(p_booking uuid) returns integer
+language plpgsql as $$
+declare n integer;
 begin
-  perform check_booking_stock(new.id);
-  return null;
+  update bookings set status = 'out', checked_out_at = now()
+  where id = p_booking and status = 'accepted';
+  if not found then raise exception 'only an accepted booking can leave'; end if;
+  insert into booking_kit_units (booking_id, kit_id, unit_id)
+  select bk.booking_id, bk.kit_id, u.id
+  from booking_kits bk join item_units u on u.kit_id = bk.kit_id and u.retired_at is null
+  where bk.booking_id = p_booking;
+  get diagnostics n = row_count;
+  return n;
 end $$;
 
-create function booking_lines_stock_trigger() returns trigger language plpgsql as $$
+-- Return: everything is back except the pieces listed as missing.
+create function return_booking(p_booking uuid, p_missing uuid[] default '{}') returns integer
+language plpgsql as $$
+declare n integer;
 begin
-  perform check_booking_stock(new.booking_id);
-  return null;
+  update bookings set status = 'returned', returned_at = now()
+  where id = p_booking and status = 'out';
+  if not found then raise exception 'only a booking that is out can come back'; end if;
+  update booking_kit_units set returned_at = now()
+  where booking_id = p_booking and unit_id <> all (p_missing);
+  get diagnostics n = row_count;
+  return n;
 end $$;
 
-create constraint trigger bookings_stock
-  after insert or update of status, period on bookings
-  deferrable initially deferred for each row execute function bookings_stock_trigger();
-create constraint trigger booking_lines_stock
-  after insert or update of quantity, item_id on booking_lines
-  deferrable initially deferred for each row execute function booking_lines_stock_trigger();
+-- Booked kits whose content cannot all leave: shown, never blocking.
+create view booked_kit_warnings as
+select bk.booking_id, bk.kit_id, k.label, lower(bk.period) as starts_at,
+       count(u.id)::int as pieces,
+       count(u.id) filter (where u.condition in ('repair', 'broken'))::int as not_lendable
+from booking_kits bk
+join kits k on k.id = bk.kit_id
+left join item_units u on u.kit_id = bk.kit_id and u.retired_at is null
+where bk.status = 'accepted' and upper(bk.period) > now()
+group by bk.booking_id, bk.kit_id, k.label, bk.period
+having count(u.id) = 0 or count(u.id) filter (where u.condition in ('repair', 'broken')) > 0;
 
--- A repair or a loss never fails because of bookings: it shows up here.
-create view booking_conflicts as
-select b.id as booking_id, b.owner_id, l.item_id, b.period,
-       item_available(l.item_id, b.period) as available
-from bookings b join booking_lines l on l.booking_id = b.id
-where b.status in ('accepted', 'out') and upper(b.period) > now()
-  and item_available(l.item_id, b.period) < 0;
+-- Pieces that did not come back.
+create view missing_after_return as
+select b.id as booking_id, b.owner_id, b.requester_id, bku.kit_id, bku.unit_id, u.item_id, u.label, b.returned_at
+from booking_kit_units bku
+join bookings b on b.id = bku.booking_id and b.status = 'returned'
+join item_units u on u.id = bku.unit_id
+where bku.returned_at is null;
 
 -- ---------------------------------------------------------------------
 -- 9. Piece operations. Labelled pieces are updated one by one; these
 --    functions act on n anonymous pieces, picked outside kits first.
 -- ---------------------------------------------------------------------
--- No more pieces named at check-out than the line's quantity.
-create function booking_line_units_check() returns trigger language plpgsql as $$
+-- « Lend it alone »: a piece leaves its kit for a new kit of one, lendable.
+create function kit_of_one(p_unit uuid, p_label text) returns uuid
+language plpgsql as $$
+declare u item_units; k uuid;
 begin
-  if (select count(*) from booking_line_units where booking_line_id = new.booking_line_id)
-     > (select quantity from booking_lines where id = new.booking_line_id) then
-    raise exception 'more pieces than the line''s quantity' using errcode = '23514';
-  end if;
-  return null;
+  select * into u from item_units where id = p_unit and retired_at is null;
+  if u.id is null then raise exception 'unknown or retired piece'; end if;
+  insert into kits (owner_id, label, location_id, lendable)
+  values (u.owner_id, p_label, u.location_id, true) returning id into k;
+  update item_units set kit_id = k, updated_at = now() where id = p_unit;
+  return k;
 end $$;
-create constraint trigger booking_line_units_count
-  after insert on booking_line_units
-  deferrable initially deferred for each row execute function booking_line_units_check();
+
+-- Empty a kit (its pieces stay where they are) and retire it.
+create function dissolve_kit(p_kit uuid) returns void
+language plpgsql as $$
+begin
+  update item_units set kit_id = null, updated_at = now() where kit_id = p_kit;
+  update kits set retired_at = now(), lendable = false, updated_at = now() where id = p_kit;
+end $$;
 
 -- Add n anonymous pieces (creation, import, purchase).
 create function add_units(p_item uuid, p_location uuid, p_qty integer,
@@ -822,8 +855,8 @@ begin
   return n;
 end $$;
 
--- n anonymous pieces of one place and condition, free to act on: not out on a
--- booking, outside kits first. Locked, so two edits never pick the same rows.
+-- n anonymous pieces of one place and condition, free to act on: not in a kit
+-- that is out, outside kits first. Locked, so two edits never pick the same rows.
 create function pick_units(p_item uuid, p_location uuid, p_condition text, p_qty integer)
 returns setof uuid language plpgsql as $$
 declare ids uuid[];
@@ -834,7 +867,7 @@ begin
     where u.item_id = p_item and u.location_id = p_location
       and u.condition is not distinct from p_condition
       and u.label is null and u.retired_at is null
-      and not exists (select 1 from booking_line_units b where b.unit_id = u.id and b.returned_at is null)
+      and not exists (select 1 from booking_kits bk where bk.kit_id = u.kit_id and bk.status = 'out')
     order by u.kit_id nulls first, u.created_at desc
     limit p_qty
     for update of u skip locked
@@ -969,26 +1002,41 @@ group by item_id, location_id, condition, kit_id;
 create view item_summary as
 select i.id as item_id,
        item_quantity(i.id) as total,
-       item_lendable_quantity(i.id) as lendable,
-       coalesce((select sum(l.quantity - coalesce(l.returned_quantity, 0))
-                 from booking_lines l join bookings b on b.id = l.booking_id
-                 where l.item_id = i.id and b.status = 'out'), 0)::int as out_now,
-       item_available(i.id, tstzrange(now(), now() + interval '1 day')) as free_today
+       item_lendable_quantity(i.id) as in_state,
+       (select count(*) from item_units u join kits k on k.id = u.kit_id
+        where u.item_id = i.id and u.retired_at is null and k.lendable and k.retired_at is null)::int as in_lendable_kits,
+       (select count(*) from booking_kit_units bku join bookings b on b.id = bku.booking_id
+        join item_units u on u.id = bku.unit_id
+        where u.item_id = i.id and b.status = 'out')::int as out_now
 from items i
 where i.archived_at is null;
 
+-- What a kit holds, per item.
 create view kit_contents as
 select k.id as kit_id, k.label as kit_label, u.item_id,
        count(*)::int as quantity,
        count(*) filter (where u.condition in ('repair', 'broken'))::int as not_lendable,
        array_agg(u.label order by u.label) filter (where u.label is not null) as labels
 from kits k join item_units u on u.kit_id = k.id and u.retired_at is null
+where k.retired_at is null
 group by k.id, k.label, u.item_id;
 
+-- For a borrower: the lendable kits holding an item, and whether each is free.
+create function kits_for_item(p_item uuid, p_period tstzrange)
+returns table (kit_id uuid, label text, quantity integer, in_state integer, free boolean, next_free timestamptz)
+language sql stable as $$
+  select k.id, k.label, count(*)::int,
+         count(*) filter (where u.condition is null or u.condition not in ('repair', 'broken'))::int,
+         kit_free(k.id, p_period),
+         kit_next_free(k.id, upper(p_period) - lower(p_period), lower(p_period))
+  from kits k join item_units u on u.kit_id = k.id and u.retired_at is null
+  where u.item_id = p_item and k.lendable and k.retired_at is null
+  group by k.id, k.label
+$$;
+
 create view loan_history as
-select l.item_id, b.id as booking_id, b.owner_id, b.requester_id, b.requested_by,
+select bk.kit_id, k.label as kit_label, b.id as booking_id, b.owner_id, b.requester_id, b.requested_by,
        lower(b.period) as starts_at, upper(b.period) as ends_at,
-       l.quantity, l.checked_out_at, l.returned_at, l.returned_quantity,
-       b.status, b.purpose, b.decided_at, b.decision_note
-from booking_lines l join bookings b on b.id = l.booking_id;
+       b.checked_out_at, b.returned_at, b.status, b.purpose, b.decided_at, b.decision_note
+from booking_kits bk join bookings b on b.id = bk.booking_id join kits k on k.id = bk.kit_id;
 ```
