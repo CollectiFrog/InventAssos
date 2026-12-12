@@ -7,8 +7,9 @@ sidebar:
 
 Study requested on 2026-12-12. Input: the proposed schema, kept verbatim in
 [`.ia/sources/data-model-v2-proposal.sql`](https://github.com/CollectiFrog/InventAssos/blob/dev/.ia/sources/data-model-v2-proposal.sql).
-Status: **proposal, nothing decided**; the questions at the end decide the next step. No migration
-and no application code were changed.
+Status: **superseded as a plan** by the [target data model](../data-model-target/), which keeps
+the v2 as the target architecture and completes it (ADR 0040, proposed). The findings below still
+hold. No migration and no application code were changed.
 
 ## Conclusion
 
