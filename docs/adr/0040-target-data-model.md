@@ -1,6 +1,6 @@
 ---
-title: "0040: Target data model: actors, lots, shares, bookings"
-description: The v2 architecture (actors, items split into lots, models, shares, bookings, condition reports), completed with today's features, reached in two releases.
+title: "0040: Target data model: actors, pieces, kits, shares, bookings"
+description: The v2 architecture (actors, models, shares, bookings, condition reports) with one row per piece and kits, completed with today's features, reached in two releases.
 ---
 
 | Status   | Date       | Deciders   |
@@ -8,7 +8,7 @@ description: The v2 architecture (actors, items split into lots, models, shares,
 | Proposed | 2026-12-12 | @tritriper |
 
 Would refine [0009](../0009-ownership-and-locations/): an item has one owner and several locations
-through its lots, and every owner is one `owner_id` to an actor.
+through its pieces, and every owner is one `owner_id` to an actor.
 
 ## Context
 
@@ -16,7 +16,9 @@ An item carries one quantity, one location and one condition, so "2 in Rennes, 7
 to repair" cannot be written. Sharing (V1.1), availability (V1.3) and booking (V1.4) need a model
 that knows where each unit is and what is promised. A v2 schema was proposed as the target
 architecture; its audit ([data model v2 audit](../../dev/architecture/data-model-v2-audit/))
-kept its structure and listed what it lacked from today's features and what it got wrong.
+kept its structure and listed what it lacked from today's features and what it got wrong. Some equipment
+needs its own reference per piece (50 LED strips, STRIP-01 to STRIP-50) and physical groups of
+pieces (a case holding 8 strips), while most stays counted in bulk (200 XLR cables).
 
 ## Decision
 
@@ -27,12 +29,16 @@ app has today, and with the audit's fixes.
 - **Actors.** `actors` is the supertype of `users` and `collectifs` (same id); every owner,
   location keeper, requester and grantee is an `owner_id` / `*_id` to it. Replaces the
   `collectif_id ⊕ user_id` pairs.
-- **Lots.** `item_lots` holds quantity, location (required, `RESTRICT`) and condition; `items` keeps
-  what the owner has. Moves and condition changes go through `move_lot` and `report_condition`.
-- **Bookings** have one owner; composite keys keep their lines on that owner's items. A deferred
+- **Pieces.** `item_units` holds one row per physical piece, with an optional label and serial
+  number, a location (required, `RESTRICT`) and a condition; `items` keeps what the owner has. Bulk
+  ("vrac") is a view counting unlabelled pieces: no stored quantity anywhere.
+- **Kits** ("lot" in the UI) group pieces, of one or several items; a piece in a kit sits where
+  the kit sits, enforced by a composite key with `ON UPDATE CASCADE`.
+- **Bookings** ask for quantities and have one owner; composite keys keep their lines on that
+  owner's items; labelled pieces are named at check-out (`booking_line_units`). A deferred
   constraint trigger refuses overbooking at commit, whatever the isolation level.
 - **Logic in the database** only where it must be atomic or serve as a filter: availability,
-  the booking guard, lot operations, `visible_items` (the SQL scope of `canSeeItem`).
+  the booking guard, piece and kit operations, `visible_items` (the SQL scope of `canSeeItem`).
 - Reached in two releases (expand, then contract, ADR 0013); sharing and bookings follow the
   roadmap.
 
@@ -41,13 +47,16 @@ app has today, and with the audit's fixes.
 | Option                              | Pros                         | Cons                                                    | Why not                                   |
 |-------------------------------------|------------------------------|---------------------------------------------------------|-------------------------------------------|
 | Apply the v2 script as is           | written                      | drops 7 tables, fails on 9 replayed scenarios           | see the audit                             |
-| Keep the `⊕` owner pairs, add lots  | fewer renamed columns        | every new owner-like table repeats the pair and indexes | bookings and shares need one actor key    |
-| Lots without a location             | "not stored yet" expressible | stock that is nowhere; duplicate lots                   | ADR 0009: equipment is always somewhere   |
+| Keep the `⊕` owner pairs, add stock | fewer renamed columns        | every new owner-like table repeats the pair and indexes | bookings and shares need one actor key    |
+| Stock without a location            | "not stored yet" expressible | stock that is nowhere; duplicates                       | ADR 0009: equipment is always somewhere   |
+| Stored quantities (v2 lots) + labelled units beside | fewer rows                   | two ways to count, split and merge logic, two kinds of reports | measured: one row per piece is fast enough |
 
 ## Consequences
 
 - Every query on `owner_collectif_id`, `owner_user_id`, `locations.collectif_id/user_id` and the
-  item stock columns moves to `owner_id` and `item_lots` (data modules, permissions, import, export).
-- CSV export and import work per lot.
-- New audit actions: `lot.moved`, `condition.reported`, `share.*`, `booking.*`.
+  item stock columns moves to `owner_id` and `item_units` (data modules, permissions, import, export).
+- An import of "200" creates 200 rows; a quantity change picks which rows (unlabelled, not out,
+  outside kits first).
+- CSV export lists bulk per place and condition, and one line per labelled piece.
+- New audit actions: `unit.*`, `kit.*`, `condition.reported`, `share.*`, `booking.*`.
 - Open points: questions at the end of the target data model page.

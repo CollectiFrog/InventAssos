@@ -1,15 +1,31 @@
 ---
 title: Target data model (proposal)
-description: The v2 architecture completed with today's features, its rules, and the two releases that lead to it.
+description: The v2 architecture completed with today's features, one row per piece, kits and a computed bulk, and the two releases that lead to it.
 sidebar:
   order: 6
 ---
 
 Status: **proposed** ([ADR 0040](../../adr/0040-target-data-model/)). Base: the v2 proposal
 (`.ia/sources/data-model-v2-proposal.sql`), taken as the target architecture; completed with what
-the app does today (migrations 0001 to 0020) and fixed after its
-[audit](../data-model-v2-audit/). Nothing here is applied: `data-model.md` describes the database
-as it is.
+the app does today (migrations 0001 to 0020), fixed after its [audit](../data-model-v2-audit/),
+and reworked so that every piece of equipment can carry its own label. Nothing here is applied:
+`data-model.md` describes the database as it is.
+
+## Item, piece, kit, bulk
+
+| Word in the UI | What it is                                                 | Example                                        | In the database                   |
+|----------------|------------------------------------------------------------|------------------------------------------------|-----------------------------------|
+| Objet          | what an owner has, described once                          | LED strip 1 m                                  | `items`                           |
+| Exemplaire     | each physical piece, labelled or not                       | STRIP-07; one of 200 XLR cables                | `item_units`, one row per piece   |
+| Lot            | a named set of pieces, stored and moved together           | LOT-A "red case": STRIP-01 to 08 + 10 XLR      | `kits`                            |
+| Vrac           | the unlabelled pieces, counted                             | 190 XLR at the storage room, good condition    | view `item_stock`                 |
+
+Why one row per piece rather than a stored quantity (the v2's lot): a label can be given to any
+piece without a second model; stock, bulk and kit contents are all counts of one table, so they
+cannot disagree; history attaches to a row that never splits or merges. Cost measured on 100,000
+pieces: an item's bulk by place and condition in 0.1 ms, 400 items in 2 ms. A quantity change picks
+rows (`pick_units`: unlabelled, not out on a booking, outside kits first); "200" in an import
+creates 200 rows.
 
 ## Tables
 
@@ -22,54 +38,61 @@ as it is.
 | `locations`              | `lieu`              | v2 + today   | city required, notes, name unique per owner with `inv_fold`                                      |
 | `categories`             | enum `categorie`    | today        | admin-managed table kept (E2)                                                                    |
 | `models`                 | `modele`            | v2           | `category_id`, identity with `inv_fold`, merge check                                             |
-| `items`                  | `objet`             | v2 + today   | archive and reason, free brand and model, `ref` with `inv_fold`, `photo_key`, `unique (id, owner_id)`; no generated search column |
-| `item_lots`              | `lot`               | v2           | location required and `RESTRICT`, `NULLS NOT DISTINCT`, nullable condition (S1, S3, E1)         |
+| `items`                  | `objet`             | v2 + today   | archive and reason, free brand and model, `ref` with `inv_fold`, `photo_key`, `unique (id, owner_id)`; no stock column |
+| `item_units`             | `lot`, reworked     | v2           | one row per piece; optional label (unique per owner) and serial; location required, `RESTRICT`; retired, not deleted |
+| `kits`                   | —                   | added        | "lot" in the UI; its pieces sit where it sits (composite key, `ON UPDATE CASCADE`); may mix items |
 | `item_deletion_requests` | —                   | today        | unchanged                                                                                        |
 | `shares`                 | `partage`           | v2           | `created_by`, no self share                                                                      |
 | `bookings`               | `reservation`       | v2           | one `owner_id`, requester set null, `cancelled_by/at` (S6, S7, E5)                               |
 | `booking_lines`          | `reservation_ligne` | v2           | `owner_id` and two composite keys: lines on the owner's items only                               |
-| `condition_reports`      | `constat`           | v2           | points to the item, copies the location, lot set null (S2)                                       |
+| `booking_line_units`     | —                   | added        | labelled pieces named at check-out; a piece is out once at a time; no more than the line's quantity |
+| `condition_reports`      | `constat`           | v2           | one labelled piece or n anonymous pieces of an item; copies the location (S2)                    |
 | `sessions`, `sign_in_tokens`, `rate_limits`, `audit_log` | — | today | unchanged                                                                                     |
-| `imports`                | —                   | today        | unchanged; the import plan writes lots                                                           |
+| `imports`                | —                   | today        | unchanged; the import plan creates pieces                                                        |
 | `import_templates`       | —                   | today        | `owner_id` instead of `collectif_id ⊕ user_id`                                                   |
 
 ## Rules the database keeps
 
 - **Visibility.** `visible_items(user)` is the SQL scope of `canSeeItem`: staff; mine or my
-  collectifs'; a co-member's own item in `collectifs` visibility (the default); one of its lots in a
-  location I keep; `public` (any active account, V1.1); a share to me or my collectifs, not expired
-  (V1.1). Inactive accounts see nothing.
-- **Stock.** A lot always has a location; `move_lot` moves part or all of a lot and merges;
-  `report_condition` splits a lot and writes the report; reports survive lots.
+  collectifs'; a co-member's own item in `collectifs` visibility (the default); one of its pieces in
+  a location I keep; `public` (any active account, V1.1); a share to me or my collectifs, not
+  expired (V1.1). Inactive accounts see nothing.
+- **Stock.** A piece always has a location; a piece in a kit sits where the kit sits, and
+  `move_kit` moves the whole content. Anonymous pieces are handled by number (`move_units`,
+  `report_units`, `remove_units`), labelled ones one by one (`report_unit`, plain updates). A sold,
+  lost or broken piece is retired and keeps its history; a typo (`'error'`) is deleted.
 - **Bookings.** `requested → accepted | refused | cancelled`, `accepted → out → returned`,
-  `accepted → cancelled` keeping the decision. At commit, an `accepted` or `out` booking never
-  promises more than the lendable stock: the guard writes each item row in id order, so two
-  acceptances run one after the other in READ COMMITTED and fail with a serialization error in
-  REPEATABLE READ or SERIALIZABLE (tested). A repair is never refused; `booking_conflicts` lists
-  what it breaks.
+  `accepted → cancelled` keeping the decision. A booking asks for a quantity; at check-out labelled
+  pieces are named (`booking_line_units`), anonymous ones only counted. At commit, an `accepted` or
+  `out` booking never promises more than the lendable pieces: the guard writes each item row in id
+  order, so two acceptances run one after the other in READ COMMITTED and fail with a
+  serialization error in REPEATABLE READ or SERIALIZABLE (tested). A repair is never refused;
+  `booking_conflicts` lists what it breaks.
 
 ## Verification
 
-On PostgreSQL 16: the script below loads; the audit's scenarios T1 to T11 give the expected result
-(whole lot move, reports kept, duplicate lot refused, peak 4, overbooking refused, repair shown as a
-conflict, cancel keeps the decision, foreign line refused, location with stock not deletable, two
-concurrent acceptances: one refused at each isolation level); visibility returns the expected items
-before and after a share. Phases 1 and 2 below applied on migrations 0001 to 0020 with sample data.
-Production data not checked.
+On PostgreSQL 16: the script below loads; 50 labelled strips, 200 anonymous XLR and a kit holding
+both behave as described (kit moved with its content, a kit piece cannot move alone, 50 anonymous
+pieces moved, 3 reported for repair, 10 deleted as a typo and 10 retired as lost, labels unique per
+owner); the audit's T4 to T10 give the expected result (peak, overbooking refused, repair shown as a
+conflict, cancel keeps the decision, foreign line refused, location with stock not deletable); a
+piece cannot be named twice at check-out nor beyond the line's quantity; two concurrent
+acceptances: one refused at each isolation level; visibility returns the expected items before and
+after a share. Phase 1 and 2 below applied on migrations 0001 to 0020 with sample data
+(`quantity_mismatch = 0`). Production data not checked.
 
 ## Path from today
 
 | Phase | Release     | Change                                                                                                     |
 |-------|-------------|------------------------------------------------------------------------------------------------------------|
-| 1     | N (v0.12)   | expand: `actors` from current ids, `owner_id` columns, `item_lots`, `condition_reports`, `models`; old columns kept and written |
+| 1     | N (v0.12)   | expand: `actors` from current ids, `owner_id` columns, `item_units` (one piece per unit), `kits`, `condition_reports`, `models`; old columns kept and written |
 | 2     | N+1 (v0.13) | contract: owner pairs and item stock columns dropped, unique indexes on `owner_id` (backup first, maintainer's call) |
 | 3     | V1.1        | `shares`, visibility defaults and overrides                                                                |
-| 4     | V1.3–V1.4   | `bookings`, `booking_lines`, availability functions, guard, conflicts view                                 |
+| 4     | V1.3–V1.4   | `bookings`, `booking_lines`, `booking_line_units`, availability functions, guard, conflicts view           |
 
-Before phase 2: count duplicate location names per owner (`inv_fold(trim(name))`) and items with a
-serial number and a quantity above 1 (the serial goes to the lot's notes).
+Before phase 2: count duplicate location names per owner (`inv_fold(trim(name))`).
 
-Phase 1, actors part (lots as in the [audit's step 2](../data-model-v2-audit/#migration-plan)):
+Phase 1, actors:
 
 ```sql
 -- Phase 1 (release N): actors and lots, old columns kept and written by the app
@@ -107,6 +130,75 @@ update import_templates set owner_id = coalesce(collectif_id, user_id);
 alter table import_templates alter column owner_id set not null;
 ```
 
+Phase 1, pieces and kits (a serial number goes to the piece when the item is a single unit, else
+to every piece's notes; an archived item's pieces are retired):
+
+```sql
+-- Phase 1 (release N), after the actors part: kits and pieces, one row per unit of each item
+create table kits (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references actors (id) on delete restrict,
+  label text not null,
+  name text,
+  location_id uuid not null references locations (id) on delete restrict,
+  notes text,
+  retired_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint kits_label_ck check (label = btrim(label) and length(label) between 1 and 60),
+  constraint kits_id_owner_uq unique (id, owner_id),
+  constraint kits_id_location_uq unique (id, location_id)
+);
+create unique index kits_label_uq on kits (owner_id, inv_fold(label));
+
+create table item_units (
+  id uuid primary key default gen_random_uuid(),
+  item_id uuid not null,
+  owner_id uuid not null,
+  label text,
+  serial_number text,
+  location_id uuid not null references locations (id) on delete restrict,
+  condition text,
+  kit_id uuid,
+  notes text,
+  acquired_at date,
+  retired_at timestamptz,
+  retire_reason text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint item_units_item_fk foreign key (item_id, owner_id) references items (id, owner_id) on delete cascade,
+  constraint item_units_kit_owner_fk foreign key (kit_id, owner_id) references kits (id, owner_id),
+  constraint item_units_kit_place_fk foreign key (kit_id, location_id) references kits (id, location_id) on update cascade,
+  constraint item_units_id_item_uq unique (id, item_id),
+  constraint item_units_condition_ck check (condition in ('new', 'good', 'worn', 'repair', 'broken')),
+  constraint item_units_label_ck check (label is null or (label = btrim(label) and length(label) between 1 and 60 and label !~ '[\u0001-\u001f\u007f-\u009f]')),
+  constraint item_units_retire_ck check ((retired_at is null and retire_reason is null)
+    or (retired_at is not null and retire_reason in ('sold', 'lost', 'broken', 'other')))
+);
+create unique index item_units_label_uq on item_units (owner_id, inv_fold(label)) where label is not null;
+create unique index item_units_serial_uq on item_units (item_id, serial_number) where serial_number is not null;
+create index item_units_item_idx on item_units (item_id, location_id, condition) where retired_at is null;
+create index item_units_location_idx on item_units (location_id);
+
+-- One piece per unit. A serial number goes to the piece when the item is a
+-- single unit, else to every piece's notes. Archived items keep their pieces
+-- retired, so their history stays whole.
+insert into item_units (item_id, owner_id, serial_number, location_id, condition, notes, retired_at, retire_reason, created_at)
+select i.id, i.owner_id,
+       case when i.quantity = 1 then i.serial_number end,
+       i.location_id, i.condition,
+       case when i.quantity > 1 and i.serial_number is not null then 'N° de série : ' || i.serial_number end,
+       i.archived_at,
+       case when i.archived_at is not null then
+         case when i.archive_reason in ('sold', 'lost', 'broken') then i.archive_reason else 'other' end end,
+       i.created_at
+from items i, generate_series(1, i.quantity);
+
+-- Proof
+select count(*) as quantity_mismatch from items i
+ where quantity <> (select count(*) from item_units u where u.item_id = i.id);
+```
+
 Phase 2:
 
 ```sql
@@ -117,20 +209,22 @@ create unique index items_ref_uq on items (owner_id, inv_fold(ref)) where ref is
 alter table items drop column owner_collectif_id, drop column owner_user_id;   -- drops items_ref_*_uq too
 alter table import_templates drop column collectif_id, drop column user_id;
 alter table import_templates add constraint import_templates_owner_uq unique (owner_id);
+alter table items drop column quantity, drop column location_id, drop column condition, drop column serial_number;
 ```
 
 ## Questions
 
 1. **Phases 1 and 2 before V1.0?** Recommendation: yes, v0.12 then v0.13, after V0.11 photos.
-2. **Stock and visibility logic in SQL** (guard, availability, `move_lot`, `report_condition`,
-   `visible_items`), called from one data module per entity? Recommendation: yes for these five.
+2. **Stock and visibility logic in SQL** (guard, availability, piece and kit operations,
+   `visible_items`), called from one data module per entity? Recommendation: yes for these.
 3. **Keep the `edit` share right?** Recommendation: keep the value, expose it only with a story.
 4. **Who books on behalf of a collectif?** Recommendation: responsibles create and cancel, all
    members see.
 
 Decided by default: English names, `users` and `collectifs` keep theirs; `text` + `check`, no
-`citext` or `btree_gist`; nullable lot condition means "not stated"; two collectif roles; `public`
-means any active account; search keeps `inv_fold`.
+`citext` or `btree_gist`; a nullable condition means "not stated"; "lot" in the UI is a kit, which
+may mix items and lends whole or in part; anonymous pieces out on a booking are counted, not named;
+two collectif roles; `public` means any active account; search keeps `inv_fold`.
 
 ## Full schema
 
@@ -139,8 +233,11 @@ means any active account; search keeps `inv_fold`.
 -- AssoMatos: target data model (v2 architecture, completed)
 --
 -- Base: the v2 proposal (.ia/sources/data-model-v2-proposal.sql):
---   actors as a supertype of people and collectifs, models, items split
---   into lots, shares, bookings with lines, condition reports.
+--   actors as a supertype of people and collectifs, models, items,
+--   shares, bookings with lines, condition reports.
+-- Reworked: an item's stock is one row per piece (item_units), labelled
+--   or anonymous; pieces can be grouped in kits (« lots » in the UI);
+--   bulk (« vrac ») is a view that counts anonymous pieces.
 -- Completed with what the app does today (migrations 0001 to 0020):
 --   account and collectif life cycles, roles, sessions, sign-in tokens,
 --   rate limits, audit log, archiving, references, imports, categories.
@@ -313,7 +410,7 @@ create unique index models_identity_uq on models (inv_fold(trim(coalesce(brand, 
 create index models_category_idx on models (category_id);
 
 -- ---------------------------------------------------------------------
--- 4. Inventory: locations, items, lots, condition reports
+-- 4. Inventory: locations, items, kits, pieces
 -- ---------------------------------------------------------------------
 -- Where equipment is kept (v2: lieu). Owner and storage stay separate (ADR 0009).
 create table locations (
@@ -330,7 +427,7 @@ create table locations (
 );
 create unique index locations_name_uq on locations (owner_id, inv_fold(trim(name)));
 
--- What an owner has (v2: objet). How many, where and in which condition live in lots.
+-- What an owner has (v2: objet). How many, where and in which condition: its pieces.
 create table items (
   id                uuid primary key default gen_random_uuid(),
   owner_id          uuid not null references actors (id) on delete restrict,
@@ -371,26 +468,62 @@ create index items_owner_idx on items (owner_id);
 create index items_category_idx on items (category_id);
 create index items_model_idx on items (model_id);
 
--- A homogeneous group of an item (v2: lot): one location, one condition.
--- An item tracked unit by unit is a lot of 1 with its serial number.
-create table item_lots (
-  id            uuid primary key default gen_random_uuid(),
-  item_id       uuid not null references items (id) on delete cascade,
-  location_id   uuid not null references locations (id) on delete restrict,
-  condition     text,                             -- null: not stated
-  quantity      integer not null default 1,
-  serial_number text,
-  notes         text,
-  updated_at    timestamptz not null default now(),
-  constraint item_lots_quantity_ck check (quantity >= 1),
-  constraint item_lots_condition_ck check (condition in ('new', 'good', 'worn', 'repair', 'broken')),
-  constraint item_lots_serial_ck check (serial_number is null or quantity = 1)
+-- One row per physical piece (v2: lot, reworked). A piece may carry a label
+-- (STRIP-07) and a serial number; most pieces have neither. Counting rows
+-- gives every stock figure: bulk ("vrac") is a view, not a table.
+create table kits (
+  id          uuid primary key default gen_random_uuid(),
+  owner_id    uuid not null references actors (id) on delete restrict,
+  label       text not null,                    -- LOT-A
+  name        text,                             -- « Strips scène, valise rouge »
+  location_id uuid not null references locations (id) on delete restrict,
+  notes       text,
+  retired_at  timestamptz,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now(),
+  constraint kits_label_ck check (label = btrim(label) and length(label) between 1 and 60),
+  constraint kits_id_owner_uq unique (id, owner_id),
+  constraint kits_id_location_uq unique (id, location_id)
 );
-create unique index item_lots_group_uq on item_lots (item_id, location_id, condition)
-  nulls not distinct where serial_number is null;
-create unique index item_lots_serial_uq on item_lots (item_id, serial_number)
-  where serial_number is not null;
-create index item_lots_location_idx on item_lots (location_id);
+create unique index kits_label_uq on kits (owner_id, inv_fold(label));
+
+create table item_units (
+  id            uuid primary key default gen_random_uuid(),
+  item_id       uuid not null,
+  owner_id      uuid not null,
+  label         text,                           -- null: an anonymous piece
+  serial_number text,
+  location_id   uuid not null references locations (id) on delete restrict,
+  condition     text,                           -- null: not stated
+  kit_id        uuid,
+  notes         text,
+  acquired_at   date,
+  retired_at    timestamptz,
+  retire_reason text,
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now(),
+  constraint item_units_item_fk foreign key (item_id, owner_id)
+    references items (id, owner_id) on delete cascade,
+  constraint item_units_kit_owner_fk foreign key (kit_id, owner_id) references kits (id, owner_id),
+  -- a piece in a kit sits where the kit sits; moving the kit moves it
+  constraint item_units_kit_place_fk foreign key (kit_id, location_id)
+    references kits (id, location_id) on update cascade,
+  constraint item_units_id_item_uq unique (id, item_id),
+  constraint item_units_condition_ck check (condition in ('new', 'good', 'worn', 'repair', 'broken')),
+  constraint item_units_label_ck check (
+    label is null
+    or (label = btrim(label) and length(label) between 1 and 60 and label !~ '[\u0001-\u001f\u007f-\u009f]')
+  ),
+  constraint item_units_retire_ck check (
+    (retired_at is null and retire_reason is null)
+    or (retired_at is not null and retire_reason in ('sold', 'lost', 'broken', 'other'))
+  )
+);
+create unique index item_units_label_uq on item_units (owner_id, inv_fold(label)) where label is not null;
+create unique index item_units_serial_uq on item_units (item_id, serial_number) where serial_number is not null;
+create index item_units_item_idx on item_units (item_id, location_id, condition) where retired_at is null;
+create index item_units_location_idx on item_units (location_id);
+create index item_units_kit_idx on item_units (kit_id) where kit_id is not null;
 
 -- A member asks the responsibles to delete an item (US-0.8.10).
 create table item_deletion_requests (
@@ -471,16 +604,34 @@ create table booking_lines (
   constraint booking_lines_quantity_ck check (quantity >= 1),
   constraint booking_lines_return_ck check (returned_at is null or checked_out_at is not null),
   constraint booking_lines_returned_qty_ck check (returned_quantity is null or returned_quantity between 0 and quantity),
-  constraint booking_lines_item_uq unique (booking_id, item_id)
+  constraint booking_lines_item_uq unique (booking_id, item_id),
+  constraint booking_lines_id_item_uq unique (id, item_id)
 );
 create index booking_lines_item_idx on booking_lines (item_id);
 
--- A dated condition with its author (v2: constat). Points to the item, so
--- emptying or merging a lot keeps the history.
+-- Which pieces left for a booking line. Labelled pieces are named at
+-- check-out; anonymous ones are only counted on the line.
+create table booking_line_units (
+  booking_line_id uuid not null,
+  item_id         uuid not null,
+  unit_id         uuid not null,
+  checked_out_at  timestamptz not null default now(),
+  returned_at     timestamptz,
+  primary key (booking_line_id, unit_id),
+  constraint booking_line_units_line_fk foreign key (booking_line_id, item_id)
+    references booking_lines (id, item_id) on delete cascade,
+  constraint booking_line_units_unit_fk foreign key (unit_id, item_id)
+    references item_units (id, item_id) on delete restrict
+);
+-- a piece is out in one place at a time
+create unique index booking_line_units_out_uq on booking_line_units (unit_id) where returned_at is null;
+
+-- A dated condition with its author (v2: constat): one labelled piece, or a
+-- number of anonymous pieces of an item ("3 XLR, sheath cut").
 create table condition_reports (
   id          uuid primary key default gen_random_uuid(),
   item_id     uuid not null references items (id) on delete cascade,
-  lot_id      uuid references item_lots (id) on delete set null,
+  unit_id     uuid references item_units (id) on delete set null,
   location_id uuid references locations (id) on delete set null,
   booking_id  uuid references bookings (id) on delete set null,
   condition   text not null,
@@ -489,9 +640,11 @@ create table condition_reports (
   reported_by uuid references users (id) on delete set null,
   reported_at timestamptz not null default now(),
   constraint condition_reports_condition_ck check (condition in ('new', 'good', 'worn', 'repair', 'broken')),
-  constraint condition_reports_quantity_ck check (quantity >= 1)
+  constraint condition_reports_quantity_ck check (quantity >= 1),
+  constraint condition_reports_unit_ck check (unit_id is null or quantity = 1)
 );
 create index condition_reports_item_idx on condition_reports (item_id, reported_at desc);
+create index condition_reports_unit_idx on condition_reports (unit_id) where unit_id is not null;
 
 -- ---------------------------------------------------------------------
 -- 7. Imports (unchanged, owner as an actor)
@@ -531,14 +684,15 @@ create table import_templates (
 -- ---------------------------------------------------------------------
 create function item_quantity(p_item uuid) returns integer
 language sql stable as $$
-  select coalesce(sum(quantity), 0)::int from item_lots where item_id = p_item
+  select count(*)::int from item_units where item_id = p_item and retired_at is null
 $$;
 
--- What can leave: lots not to repair or broken (a null condition counts).
+-- What can leave: pieces not to repair or broken (a null condition counts).
 create function item_lendable_quantity(p_item uuid) returns integer
 language sql stable as $$
-  select coalesce(sum(quantity), 0)::int from item_lots
-  where item_id = p_item and (condition is null or condition not in ('repair', 'broken'))
+  select count(*)::int from item_units
+  where item_id = p_item and retired_at is null
+    and (condition is null or condition not in ('repair', 'broken'))
 $$;
 
 -- Peak quantity promised over a period (v2 algorithm): the load is a step
@@ -637,65 +791,127 @@ where b.status in ('accepted', 'out') and upper(b.period) > now()
   and item_available(l.item_id, b.period) < 0;
 
 -- ---------------------------------------------------------------------
--- 9. Lot operations: atomic, so they live next to the data
+-- 9. Piece operations. Labelled pieces are updated one by one; these
+--    functions act on n anonymous pieces, picked outside kits first.
 -- ---------------------------------------------------------------------
--- Move p_qty units of a lot to another location, merging with a matching lot.
-create function move_lot(p_lot uuid, p_to uuid, p_qty integer) returns uuid
+-- No more pieces named at check-out than the line's quantity.
+create function booking_line_units_check() returns trigger language plpgsql as $$
+begin
+  if (select count(*) from booking_line_units where booking_line_id = new.booking_line_id)
+     > (select quantity from booking_lines where id = new.booking_line_id) then
+    raise exception 'more pieces than the line''s quantity' using errcode = '23514';
+  end if;
+  return null;
+end $$;
+create constraint trigger booking_line_units_count
+  after insert on booking_line_units
+  deferrable initially deferred for each row execute function booking_line_units_check();
+
+-- Add n anonymous pieces (creation, import, purchase).
+create function add_units(p_item uuid, p_location uuid, p_qty integer,
+                          p_condition text default null, p_kit uuid default null) returns integer
 language plpgsql as $$
-declare v item_lots; target uuid;
+declare n integer;
 begin
   if p_qty < 1 then raise exception 'quantity must be at least 1'; end if;
-  select * into v from item_lots where id = p_lot for update;
-  if v.id is null then raise exception 'unknown lot'; end if;
-  if p_qty > v.quantity then raise exception 'only % unit(s) in this lot', v.quantity; end if;
-  if v.location_id = p_to then return p_lot; end if;
-  if v.serial_number is not null then
-    update item_lots set location_id = p_to, updated_at = now() where id = p_lot;
-    return p_lot;
-  end if;
-  if p_qty = v.quantity then
-    delete from item_lots where id = p_lot;
-  else
-    update item_lots set quantity = quantity - p_qty, updated_at = now() where id = p_lot;
-  end if;
-  insert into item_lots (item_id, location_id, condition, quantity)
-  values (v.item_id, p_to, v.condition, p_qty)
-  on conflict (item_id, location_id, condition) where serial_number is null
-  do update set quantity = item_lots.quantity + excluded.quantity, updated_at = now()
-  returning id into target;
-  return target;
+  insert into item_units (item_id, owner_id, location_id, condition, kit_id)
+  select i.id, i.owner_id, p_location, p_condition, p_kit
+  from items i, generate_series(1, p_qty) where i.id = p_item;
+  get diagnostics n = row_count;
+  if n = 0 then raise exception 'unknown item'; end if;
+  return n;
 end $$;
 
--- p_qty units of a lot change condition: split the lot and write the report.
-create function report_condition(p_lot uuid, p_qty integer, p_condition text, p_note text,
-                                 p_by uuid, p_booking uuid default null) returns uuid
-language plpgsql as $$
-declare v item_lots; target uuid;
+-- n anonymous pieces of one place and condition, free to act on: not out on a
+-- booking, outside kits first. Locked, so two edits never pick the same rows.
+create function pick_units(p_item uuid, p_location uuid, p_condition text, p_qty integer)
+returns setof uuid language plpgsql as $$
+declare ids uuid[];
 begin
   if p_qty < 1 then raise exception 'quantity must be at least 1'; end if;
-  select * into v from item_lots where id = p_lot for update;
-  if v.id is null then raise exception 'unknown lot'; end if;
-  if p_qty > v.quantity then raise exception 'only % unit(s) in this lot', v.quantity; end if;
-  if v.condition is not distinct from p_condition then
-    target := p_lot;
-  elsif v.serial_number is not null then
-    update item_lots set condition = p_condition, updated_at = now() where id = p_lot;
-    target := p_lot;
-  else
-    if p_qty = v.quantity then
-      delete from item_lots where id = p_lot;
-    else
-      update item_lots set quantity = quantity - p_qty, updated_at = now() where id = p_lot;
-    end if;
-    insert into item_lots (item_id, location_id, condition, quantity)
-    values (v.item_id, v.location_id, p_condition, p_qty)
-    on conflict (item_id, location_id, condition) where serial_number is null
-    do update set quantity = item_lots.quantity + excluded.quantity, updated_at = now()
-    returning id into target;
+  select array_agg(id) into ids from (
+    select u.id from item_units u
+    where u.item_id = p_item and u.location_id = p_location
+      and u.condition is not distinct from p_condition
+      and u.label is null and u.retired_at is null
+      and not exists (select 1 from booking_line_units b where b.unit_id = u.id and b.returned_at is null)
+    order by u.kit_id nulls first, u.created_at desc
+    limit p_qty
+    for update of u skip locked
+  ) picked;
+  if coalesce(array_length(ids, 1), 0) < p_qty then
+    raise exception 'only % free piece(s) there', coalesce(array_length(ids, 1), 0);
   end if;
-  insert into condition_reports (item_id, lot_id, location_id, booking_id, condition, quantity, note, reported_by)
-  values (v.item_id, target, v.location_id, p_booking, p_condition, p_qty, p_note, p_by);
-  return target;
+  return query select unnest(ids);
+end $$;
+
+-- Move n anonymous pieces (they leave their kit, if any).
+create function move_units(p_item uuid, p_from uuid, p_condition text, p_qty integer, p_to uuid)
+returns integer language plpgsql as $$
+declare n integer;
+begin
+  update item_units set location_id = p_to, kit_id = null, updated_at = now()
+  where id in (select pick_units(p_item, p_from, p_condition, p_qty));
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+-- n anonymous pieces change condition: one report for the group.
+create function report_units(p_item uuid, p_location uuid, p_from text, p_qty integer,
+                             p_condition text, p_note text, p_by uuid, p_booking uuid default null)
+returns integer language plpgsql as $$
+declare n integer;
+begin
+  update item_units set condition = p_condition, updated_at = now()
+  where id in (select pick_units(p_item, p_location, p_from, p_qty));
+  get diagnostics n = row_count;
+  insert into condition_reports (item_id, location_id, booking_id, condition, quantity, note, reported_by)
+  values (p_item, p_location, p_booking, p_condition, n, p_note, p_by);
+  return n;
+end $$;
+
+-- One labelled piece changes condition.
+create function report_unit(p_unit uuid, p_condition text, p_note text, p_by uuid,
+                            p_booking uuid default null) returns void
+language plpgsql as $$
+declare u item_units;
+begin
+  update item_units set condition = p_condition, updated_at = now()
+  where id = p_unit and retired_at is null returning * into u;
+  if u.id is null then raise exception 'unknown or retired piece'; end if;
+  insert into condition_reports (item_id, unit_id, location_id, booking_id, condition, quantity, note, reported_by)
+  values (u.item_id, u.id, u.location_id, p_booking, p_condition, 1, p_note, p_by);
+end $$;
+
+-- n anonymous pieces leave the inventory: sold, lost, broken, other. A typo is
+-- 'error': those pieces are deleted, which only works if they have no history.
+create function remove_units(p_item uuid, p_location uuid, p_condition text, p_qty integer, p_reason text)
+returns integer language plpgsql as $$
+declare n integer;
+begin
+  if p_reason = 'error' then
+    delete from item_units where id in (select pick_units(p_item, p_location, p_condition, p_qty));
+  else
+    update item_units set retired_at = now(), retire_reason = p_reason, kit_id = null, updated_at = now()
+    where id in (select pick_units(p_item, p_location, p_condition, p_qty));
+  end if;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+-- A kit moves with everything in it (the foreign key cascades).
+create function move_kit(p_kit uuid, p_to uuid) returns void
+language sql as $$
+  update kits set location_id = p_to, updated_at = now() where id = p_kit and retired_at is null
+$$;
+
+-- Put a piece in a kit: it goes where the kit is.
+create function put_in_kit(p_unit uuid, p_kit uuid) returns void
+language plpgsql as $$
+begin
+  update item_units u set kit_id = k.id, location_id = k.location_id, updated_at = now()
+  from kits k where u.id = p_unit and k.id = p_kit and k.retired_at is null and u.retired_at is null;
+  if not found then raise exception 'unknown piece or kit'; end if;
 end $$;
 
 -- ---------------------------------------------------------------------
@@ -727,8 +943,9 @@ language sql stable as $$
       or (coalesce(i.visibility, a.default_visibility) = 'collectifs'         -- a co-member's own
           and i.owner_id in (select user_id from co_members))
       or coalesce(i.visibility, a.default_visibility) = 'public'              -- V1.1
-      or exists (select 1 from item_lots l join locations lo on lo.id = l.location_id
-                 where l.item_id = i.id and lo.owner_id in (select id from my_actors))  -- I keep it
+      or exists (select 1 from item_units u join locations lo on lo.id = u.location_id
+                 where u.item_id = i.id and u.retired_at is null
+                   and lo.owner_id in (select id from my_actors))                     -- I keep a piece
       or exists (select 1 from shares s                                       -- V1.1
                  where (s.item_id = i.id or s.owner_id = i.owner_id)
                    and s.grantee_id in (select id from my_actors)
@@ -739,7 +956,17 @@ $$;
 -- ---------------------------------------------------------------------
 -- 11. Display views
 -- ---------------------------------------------------------------------
+-- Bulk ("vrac") and labelled pieces, per item, place, condition and kit.
 create view item_stock as
+select item_id, location_id, condition, kit_id,
+       count(*)::int as quantity,
+       count(label)::int as labelled,
+       (count(*) - count(label))::int as anonymous
+from item_units
+where retired_at is null
+group by item_id, location_id, condition, kit_id;
+
+create view item_summary as
 select i.id as item_id,
        item_quantity(i.id) as total,
        item_lendable_quantity(i.id) as lendable,
@@ -749,6 +976,14 @@ select i.id as item_id,
        item_available(i.id, tstzrange(now(), now() + interval '1 day')) as free_today
 from items i
 where i.archived_at is null;
+
+create view kit_contents as
+select k.id as kit_id, k.label as kit_label, u.item_id,
+       count(*)::int as quantity,
+       count(*) filter (where u.condition in ('repair', 'broken'))::int as not_lendable,
+       array_agg(u.label order by u.label) filter (where u.label is not null) as labels
+from kits k join item_units u on u.kit_id = k.id and u.retired_at is null
+group by k.id, k.label, u.item_id;
 
 create view loan_history as
 select l.item_id, b.id as booking_id, b.owner_id, b.requester_id, b.requested_by,
