@@ -31,12 +31,12 @@ creates 200 rows.
 
 | Table                    | v2 name             | Origin       | What changes from the v2                                                                         |
 |--------------------------|---------------------|--------------|--------------------------------------------------------------------------------------------------|
-| `actors`                 | `acteur`            | v2           | text + check values; replaces the `collectif_id ⊕ user_id` pairs                                 |
-| `users`                  | `personne`          | v2 + today   | `status`, `role`, `password_hash`, `phone`, `deleted_at` instead of `compte_valide`              |
+| `actors`                 | `acteur`            | v2           | text + check values; replaces the `collectif_id ⊕ user_id` pairs; no `created_at` (the subtype's) |
+| `users`                  | `personne`          | v2 + today   | `status`, `role`, `password_hash`, `phone`, `deleted_at` instead of `compte_valide`; `is_platform_admin` dropped (written, never used for a decision) |
 | `collectifs`             | `collectif`         | v2 + today   | approval life cycle, description, contact phone; city required; slug unique unless rejected     |
 | `collectif_members`      | `membre`            | v2 + today   | `status` (requests), roles member and responsible, `requested_at`/`validated_at`                |
 | `locations`              | `lieu`              | v2 + today   | city required, notes, name unique per owner with `inv_fold`                                      |
-| `categories`             | enum `categorie`    | today        | admin-managed table kept (E2)                                                                    |
+| `categories`             | enum `categorie`    | today        | admin-managed table kept (E2); `parent_id` dropped (never set, never read)                       |
 | `models`                 | `modele`            | v2           | `category_id`, identity with `inv_fold`, merge check; `specs` is the model's shared data sheet, never copied into items |
 | `items`                  | `objet`             | v2 + today   | archive and reason, free brand and model, `ref` with `inv_fold`, `photo_key`, `unique (id, owner_id)`; no stock column; lending settings moved to kits; no `fiche` (the description covers it; an override of the model's sheet comes with a story) |
 | `item_units`             | `lot`, reworked     | v2           | one row per piece; optional label (unique per owner) and serial; location required, `RESTRICT`; retired, not deleted |
@@ -46,7 +46,7 @@ creates 200 rows.
 | `bookings`               | `reservation`       | v2           | one `owner_id`, requester set null, `cancelled_by/at`, `checked_out_at`, `returned_at` (S6, S7, E5) |
 | `booking_kits`           | `reservation_ligne` | v2, reworked | the kits a booking lends; period and status copied and kept in step by the foreign key, so an exclusion constraint forbids two accepted bookings of a kit that overlap |
 | `booking_kit_units`      | —                   | added        | the content of each kit recorded at check-out; a piece not returned keeps `returned_at` empty    |
-| `condition_reports`      | `constat`           | v2           | one labelled piece or n anonymous pieces of an item; copies the location (S2)                    |
+| `condition_reports`      | `constat`           | v2           | one labelled piece or n anonymous pieces of an item; pieces are retired, never deleted, so history survives (S2) |
 | `sessions`, `sign_in_tokens`, `rate_limits`, `audit_log` | — | today | unchanged                                                                                     |
 | `imports`                | —                   | today        | unchanged; the import plan creates pieces                                                        |
 | `import_templates`       | —                   | today        | `owner_id` instead of `collectif_id ⊕ user_id`                                                   |
@@ -91,7 +91,7 @@ migrations 0001 to 0020 with sample data (`quantity_mismatch = 0`). Production d
 | Phase | Release     | Change                                                                                                     |
 |-------|-------------|------------------------------------------------------------------------------------------------------------|
 | 1     | N (v0.12)   | expand: `actors` from current ids, `owner_id` columns, `item_units` (one piece per unit), `kits`, `condition_reports`, `models`; old columns kept and written |
-| 2     | N+1 (v0.13) | contract: owner pairs and item stock columns dropped, unique indexes on `owner_id` (backup first, maintainer's call) |
+| 2     | N+1 (v0.13) | contract: owner pairs and item stock columns dropped, unique indexes on `owner_id`, dead columns `users.is_platform_admin` and `categories.parent_id` dropped (backup first, maintainer's call) |
 | 3     | V1.1        | `shares`, visibility defaults and overrides                                                                |
 | 4     | V1.3–V1.4   | `btree_gist`, `kits.lendable` and `notice_period`, `bookings`, `booking_kits` and its exclusion constraint, `booking_kit_units`, check-out, return, frozen content, warnings |
 
@@ -105,13 +105,12 @@ create table actors (
   id uuid primary key default gen_random_uuid(),
   kind text not null,
   default_visibility text not null default 'collectifs',
-  created_at timestamptz not null default now(),
   constraint actors_kind_ck check (kind in ('person', 'collectif')),
   constraint actors_visibility_ck check (default_visibility in ('private', 'collectifs', 'public')),
   constraint actors_id_kind_uq unique (id, kind)
 );
-insert into actors (id, kind, created_at) select id, 'person', created_at from users;
-insert into actors (id, kind, created_at) select id, 'collectif', created_at from collectifs;
+insert into actors (id, kind) select id, 'person' from users;
+insert into actors (id, kind) select id, 'collectif' from collectifs;
 
 alter table users add column kind text not null default 'person'
   constraint users_kind_ck check (kind = 'person');
@@ -217,6 +216,9 @@ create unique index items_ref_uq on items (owner_id, inv_fold(ref)) where ref is
 alter table items drop column owner_collectif_id, drop column owner_user_id;   -- drops items_ref_*_uq too
 alter table import_templates drop column collectif_id, drop column user_id;
 alter table import_templates add constraint import_templates_owner_uq unique (owner_id);
+-- Dead columns today: never read (is_platform_admin is only compared with itself), never set (parent_id)
+alter table users drop column is_platform_admin;
+alter table categories drop column parent_id;
 alter table items drop column quantity, drop column location_id, drop column condition, drop column serial_number;
 ```
 
@@ -231,7 +233,7 @@ alter table items drop column quantity, drop column location_id, drop column con
    members see.
 
 Decided by default: English names, `users` and `collectifs` keep theirs; `text` + `check`, no
-`citext`; a nullable condition means "not stated"; "lot" in the UI is a kit, which
+`citext`, `btree_gist` only for the booking exclusion; a nullable condition means "not stated"; "lot" in the UI is a kit, which
 may mix items and is what is lent (a piece alone becomes a kit of one, leaving its kit); a kit's
 content is recorded at check-out and frozen until return, a change before check-out is allowed and
 shown by the app; a kit holding a piece to repair stays lendable, with a warning; bulk outside a kit
@@ -282,7 +284,6 @@ create table actors (
   id                 uuid primary key default gen_random_uuid(),
   kind               text not null,
   default_visibility text not null default 'collectifs',
-  created_at         timestamptz not null default now(),
   constraint actors_kind_ck check (kind in ('person', 'collectif')),
   constraint actors_visibility_ck check (default_visibility in ('private', 'collectifs', 'public')),
   constraint actors_id_kind_uq unique (id, kind)
@@ -297,7 +298,6 @@ create table users (
   phone             text,
   status            text not null default 'pending',
   role              text not null default 'member',
-  is_platform_admin boolean not null default false,  -- last known PLATFORM_ADMIN_EMAILS state
   password_hash     text,
   rejection_reason  text,
   created_at        timestamptz not null default now(),
@@ -400,7 +400,6 @@ create index audit_log_entity_idx on audit_log (entity, entity_id, at);
 create table categories (
   id        text primary key,
   name      text not null,
-  parent_id text references categories (id),
   position  integer not null default 0
 );
 create unique index categories_name_uq on categories (inv_fold(trim(name)));
@@ -660,7 +659,6 @@ create table condition_reports (
   id          uuid primary key default gen_random_uuid(),
   item_id     uuid not null references items (id) on delete cascade,
   unit_id     uuid references item_units (id) on delete set null,
-  location_id uuid references locations (id) on delete set null,
   booking_id  uuid references bookings (id) on delete set null,
   condition   text not null,
   quantity    integer not null default 1,
@@ -897,8 +895,8 @@ begin
   update item_units set condition = p_condition, updated_at = now()
   where id in (select pick_units(p_item, p_location, p_from, p_qty));
   get diagnostics n = row_count;
-  insert into condition_reports (item_id, location_id, booking_id, condition, quantity, note, reported_by)
-  values (p_item, p_location, p_booking, p_condition, n, p_note, p_by);
+  insert into condition_reports (item_id, booking_id, condition, quantity, note, reported_by)
+  values (p_item, p_booking, p_condition, n, p_note, p_by);
   return n;
 end $$;
 
@@ -911,8 +909,8 @@ begin
   update item_units set condition = p_condition, updated_at = now()
   where id = p_unit and retired_at is null returning * into u;
   if u.id is null then raise exception 'unknown or retired piece'; end if;
-  insert into condition_reports (item_id, unit_id, location_id, booking_id, condition, quantity, note, reported_by)
-  values (u.item_id, u.id, u.location_id, p_booking, p_condition, 1, p_note, p_by);
+  insert into condition_reports (item_id, unit_id, booking_id, condition, quantity, note, reported_by)
+  values (u.item_id, u.id, p_booking, p_condition, 1, p_note, p_by);
 end $$;
 
 -- n anonymous pieces leave the inventory: sold, lost, broken, other. A typo is
