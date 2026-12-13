@@ -7,12 +7,12 @@ description: One photo per item, re-encoded without metadata, kept in a MinIO bu
 |----------|------------|------------|
 | Proposed | 2026-12-13 | @tritriper |
 
-Settles the store left open by the roadmap (V0.11, US-0.11.1) and the "object store · photos" box
+Settles the store left open by the roadmap (photos, now V0.12, US-0.12.1) and the "object store · photos" box
 of the architecture overview. Part of the [target data model](../../dev/architecture/data-model-target/).
 
 ## Context
 
-US-0.11.1: the owner or the manager of its location adds or replaces an item's photo, also from a
+US-0.12.1: the owner or the manager of its location adds or replaces an item's photo, also from a
 phone; JPEG, PNG or WebP, a size limit, resized, metadata (GPS included) stripped, deleted with the
 item. Photos of kits and condition reports may come later; they are not needed now.
 
@@ -26,8 +26,10 @@ app runs as several pods in Kubernetes, so a pod's disk cannot hold them (ADR 00
 - **Store.** A MinIO deployment next to the app, in the same cluster, with one private bucket. The
   app is its only client (access key in a Kubernetes secret); MinIO is not exposed outside the
   cluster.
-- **One photo per item**: table `item_photos` (`item_id` primary key), holding the object key,
-  size and author. A replaced photo gets a new key, so a cached copy is never stale.
+- **One photo per item for now**: table `item_photos`, created empty by the V0.11 migration, with a
+  unique key on `item_id`; allowing several photos later means dropping that key and using
+  `position`. Each row holds the object key, size and author. A replaced photo gets a new key, so a
+  cached copy is never stale.
 - **Upload.** Through a route that declares its limits with `uploadFor` (15 MB). The server decodes
   the image (the extension is not trusted), applies the phone's orientation, drops every metadata
   field, and re-encodes two WebP variants: 1600 px for the item page, 320 px for lists. Uploads are
