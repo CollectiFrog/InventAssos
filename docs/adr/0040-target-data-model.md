@@ -1,6 +1,6 @@
 ---
 title: "0040: Target data model: actors, pieces, kits, shares, bookings"
-description: The v2 architecture (actors, models, shares, bookings, condition reports) with one row per piece and kits that are lent, completed with today's features, reached in two releases.
+description: The v2 architecture (actors, models, shares, bookings, condition reports) with one row per piece and kits that are lent, completed with today's features, reached in one release (V0.11).
 ---
 
 | Status   | Date       | Deciders   |
@@ -41,8 +41,13 @@ app has today, and with the audit's fixes.
 - **Logic in the database** only where it must be atomic or serve as a filter: availability,
   check-out, return, frozen kits, piece and kit operations, `visible_items` (the SQL scope of
   `canSeeItem`).
-- Reached in two releases (expand, then contract, ADR 0013); sharing and bookings follow the
-  roadmap.
+- **One release, V0.11.** One migration moves the whole database, and the app moves with it,
+  without dual writing; the tables for photos, sharing and booking are created empty, so those
+  features need no migration. Exception to ADR 0013: V0.10 cannot run on the new schema, so rolling
+  back means restoring the backup taken just before, with the V0.10 image; the migration is
+  rehearsed on a copy of production first.
+- **Bookings** are made by any member of a collectif for it (`requester_id` is the collectif,
+  `requested_by` the member).
 
 ## Alternatives
 
@@ -53,6 +58,7 @@ app has today, and with the audit's fixes.
 | Stock without a location            | "not stored yet" expressible | stock that is nowhere; duplicates                       | ADR 0009: equipment is always somewhere   |
 | Stored quantities (v2 lots) + labelled units beside | fewer rows                   | two ways to count, split and merge logic, two kinds of reports | measured: one row per piece is fast enough |
 | Book quantities of an item (v2 lines)                 | no kit to prepare            | peak-load computation and a custom guard at commit; content named only at check-out | kits are how equipment is lent in practice |
+| Expand then contract over two releases              | V0.10 image can still run    | dual writing in the app for a whole release              | decided: one release while the model is fresh in mind; backup and rehearsal instead |
 
 ## Consequences
 

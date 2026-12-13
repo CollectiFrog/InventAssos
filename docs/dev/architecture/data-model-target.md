@@ -42,7 +42,7 @@ creates 200 rows.
 | `item_units`             | `lot`, reworked     | v2           | one row per piece; optional label (unique per owner) and serial; location required, `RESTRICT`; retired, not deleted |
 | `kits`                   | —                   | added        | "lot" in the UI and the unit of lending; its pieces sit where it sits (composite key, `ON UPDATE CASCADE`); may mix items; `lendable`, `notice_period` |
 | `item_deletion_requests` | —                   | today        | unchanged                                                                                        |
-| `item_photos`            | —                   | added (V0.11) | one photo per item (primary key = item); the file in a private MinIO bucket ([ADR 0041](../../adr/0041-item-photos-in-minio/)) |
+| `item_photos`            | —                   | added (V0.11) | one photo per item for now (unique `item_id`, dropped to allow several); the file in a private MinIO bucket ([ADR 0041](../../adr/0041-item-photos-in-minio/)) |
 | `storage_garbage`        | —                   | added (V0.11) | object-store keys to delete, queued by a trigger when a photo is replaced or its item deleted    |
 | `shares`                 | `partage`           | v2           | `created_by`, no self share                                                                      |
 | `bookings`               | `reservation`       | v2           | one `owner_id`, requester set null, `cancelled_by/at`, `checked_out_at`, `returned_at` (S6, S7, E5) |
@@ -86,7 +86,7 @@ cannot join the booking; the borrower search lists the kits holding an item with
 date; a piece reported broken shows a warning; while out the kit's content and place are frozen
 and anonymous picks never take its pieces; a missing piece shows after return; cancelling keeps the
 decision; a location with pieces cannot be deleted. Two concurrent acceptances of the same kit:
-one refused in READ COMMITTED, REPEATABLE READ and SERIALIZABLE. Phases 1 and 2 below applied on
+one refused in READ COMMITTED, REPEATABLE READ and SERIALIZABLE. Parts 1 to 3 of the migration below applied on
 migrations 0001 to 0020 with sample data (`quantity_mismatch = 0`). Production data not checked.
 
 ## Sized for 100,000 items
@@ -119,20 +119,29 @@ the app; pages render signed app URLs, so thumbnails cost no database query.
 
 ## Path from today
 
-| Phase | Release     | Change                                                                                                     |
-|-------|-------------|------------------------------------------------------------------------------------------------------------|
-| 0     | V0.11       | photos: MinIO, `item_photos`, `storage_garbage` and its job, upload and signed display routes (independent of the next phases) |
-| 1     | N (v0.12)   | expand: `actors` from current ids, `owner_id` columns, `item_units` (one piece per unit), `kits`, `condition_reports`, `models`; old columns kept and written |
-| 2     | N+1 (v0.13) | contract: owner pairs and item stock columns dropped, unique indexes on `owner_id`, dead columns `users.is_platform_admin` and `categories.parent_id` dropped (backup first, maintainer's call) |
-| 3     | V1.1        | `shares`, visibility defaults and overrides                                                                |
-| 4     | V1.3–V1.4   | `btree_gist`, `kits.lendable` and `notice_period`, `bookings`, `booking_kits` and its exclusion constraint, `booking_kit_units`, check-out, return, frozen content, warnings |
+All in **V0.11**, one release (decided on 2026-12-13, ADR 0040): one migration moves the database
+to this model, and the app moves with it, without dual writing.
 
-Before phase 2: count duplicate location names per owner (`inv_fold(trim(name))`).
+| Release | Change |
+|---------|--------|
+| V0.11   | the migration below; tables for photos, sharing and booking created empty |
+| V0.12   | photos (ADR 0041): no migration |
+| V1.1    | sharing: no migration |
+| V1.3–V1.4 | availability and booking of kits: no migration |
 
-Phase 1, actors:
+Before deploying V0.11: count duplicate location names per owner (`inv_fold(trim(name))`, the new
+unique index would refuse them), take a backup, rehearse the migration on a copy of production.
+Rolling back means restoring that backup with the V0.10 image: the migration cannot keep V0.10
+running, which ADR 0013 otherwise asks (exception recorded in ADR 0040).
+
+The migration, in order (parts 1 to 3 tested on migrations 0001 to 0020 with sample data; the
+creation of the remaining tables, functions and views is the schema below, not yet assembled into
+one file: its proof will be a schema dump equal to this page's):
+
+Part 1, actors:
 
 ```sql
--- Phase 1 (release N): actors and lots, old columns kept and written by the app
+-- Part 1: actors; owners point to them
 create table actors (
   id uuid primary key default gen_random_uuid(),
   kind text not null,
@@ -166,11 +175,11 @@ update import_templates set owner_id = coalesce(collectif_id, user_id);
 alter table import_templates alter column owner_id set not null;
 ```
 
-Phase 1, pieces and kits (a serial number goes to the piece when the item is a single unit, else
+Part 2, pieces and kits (a serial number goes to the piece when the item is a single unit, else
 to every piece's notes; an archived item's pieces are retired):
 
 ```sql
--- Phase 1 (release N), after the actors part: kits and pieces, one row per unit of each item
+-- Part 2: kits and pieces, one row per unit of each item
 create table kits (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null references actors (id) on delete restrict,
@@ -238,10 +247,10 @@ select count(*) as quantity_mismatch from items i
  where quantity <> (select count(*) from item_units u where u.item_id = i.id);
 ```
 
-Phase 2:
+Part 3, old columns and dead columns dropped:
 
 ```sql
--- Phase 2 (release N+1): the old columns go
+-- Part 3: the old columns go
 create unique index locations_name_uq on locations (owner_id, inv_fold(trim(name)));
 alter table locations drop column collectif_id, drop column user_id;
 create unique index items_ref_uq on items (owner_id, inv_fold(ref)) where ref is not null;
@@ -254,15 +263,15 @@ alter table categories drop column parent_id;
 alter table items drop column quantity, drop column location_id, drop column condition, drop column serial_number;
 ```
 
-## Questions
+## Decisions and questions
 
-1. **Phases 1 and 2 before V1.0?** Recommendation: yes, v0.12 then v0.13, after V0.11 photos.
-2. **Stock, lending and visibility logic in SQL** (check-out, return, frozen kits, availability,
-   piece and kit operations, `visible_items`), called from one data module per entity?
-   Recommendation: yes for these.
-3. **Keep the `edit` share right?** Recommendation: keep the value, expose it only with a story.
-4. **Who books on behalf of a collectif?** Recommendation: responsibles create and cancel, all
-   members see.
+Decided on 2026-12-13: the whole migration in V0.11; stock, lending and visibility rules that must
+be atomic or filter listings live in SQL functions, called from one data module per entity; any
+member of a collectif may book kits for it; one photo per item for now (`item_photos` keeps a
+unique key on `item_id`: allowing several means dropping it).
+
+Open: the `edit` share right (V1.1); the second clean-up (`models`, `item_units.acquired_at`,
+`kits.notice_period`, `kits.name`, display views kept in SQL or moved to the data modules).
 
 Decided by default: English names, `users` and `collectifs` keep theirs; `text` + `check`, no
 `citext`, `btree_gist` only for the booking exclusion; a nullable condition means "not stated"; "lot" in the UI is a kit, which
@@ -580,17 +589,22 @@ create table item_deletion_requests (
   requested_at timestamptz not null default now()
 );
 
--- One photo per item (V0.11). The file lives in the object store (MinIO),
--- private; the database only knows its key. A replaced photo gets a new key,
--- so a cached copy is never stale. Variants: <key>/1600.webp and <key>/320.webp.
+-- Item photos (US-0.12.1): one per item for now, enforced by the unique key
+-- on item_id; allowing several later means dropping that key, nothing else.
+-- The file lives in the object store (MinIO), private; the database only
+-- knows its key. A replaced photo gets a new key, so a cached copy is never
+-- stale. Variants: <key>/1600.webp and <key>/320.webp.
 create table item_photos (
-  item_id     uuid primary key references items (id) on delete cascade,
+  id          uuid primary key default gen_random_uuid(),
+  item_id     uuid not null references items (id) on delete cascade,
+  position    integer not null default 0,      -- 0: the main photo
   storage_key text not null unique,
   width       integer not null,
   height      integer not null,
   bytes       integer not null,              -- both variants
   created_by  uuid references users (id) on delete set null,
   created_at  timestamptz not null default now(),
+  constraint item_photos_one_per_item_uq unique (item_id),
   constraint item_photos_key_ck check (storage_key ~ '^items/[0-9a-f-]{36}/[0-9a-f-]{36}$'),
   constraint item_photos_size_ck check (width between 1 and 1600 and height between 1 and 1600 and bytes between 1 and 3000000)
 );
