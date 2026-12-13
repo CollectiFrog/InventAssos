@@ -1,6 +1,6 @@
 ---
 title: Target data model (proposal)
-description: The v2 architecture completed with today's features, one row per piece, kits that are stored and lent together, a computed bulk, and the two releases that lead to it.
+description: The v2 architecture completed with today's features, one row per piece, kits that are stored and lent together, a computed bulk, item photos, sized for 100,000 items.
 sidebar:
   order: 6
 ---
@@ -38,10 +38,12 @@ creates 200 rows.
 | `locations`              | `lieu`              | v2 + today   | city required, notes, name unique per owner with `inv_fold`                                      |
 | `categories`             | enum `categorie`    | today        | admin-managed table kept (E2); `parent_id` dropped (never set, never read)                       |
 | `models`                 | `modele`            | v2           | `category_id`, identity with `inv_fold`, merge check; `specs` is the model's shared data sheet, never copied into items |
-| `items`                  | `objet`             | v2 + today   | archive and reason, free brand and model, `ref` with `inv_fold`, `photo_key`, `unique (id, owner_id)`; no stock column; lending settings moved to kits; no `fiche` (the description covers it; an override of the model's sheet comes with a story) |
+| `items`                  | `objet`             | v2 + today   | archive and reason, free brand and model, `ref` with `inv_fold`, `unique (id, owner_id)`; no stock column; lending settings moved to kits; no `fiche` (the description covers it; an override of the model's sheet comes with a story) |
 | `item_units`             | `lot`, reworked     | v2           | one row per piece; optional label (unique per owner) and serial; location required, `RESTRICT`; retired, not deleted |
 | `kits`                   | —                   | added        | "lot" in the UI and the unit of lending; its pieces sit where it sits (composite key, `ON UPDATE CASCADE`); may mix items; `lendable`, `notice_period` |
 | `item_deletion_requests` | —                   | today        | unchanged                                                                                        |
+| `item_photos`            | —                   | added (V0.11) | one photo per item (primary key = item); the file in a private MinIO bucket ([ADR 0041](../../adr/0041-item-photos-in-minio/)) |
+| `storage_garbage`        | —                   | added (V0.11) | object-store keys to delete, queued by a trigger when a photo is replaced or its item deleted    |
 | `shares`                 | `partage`           | v2           | `created_by`, no self share                                                                      |
 | `bookings`               | `reservation`       | v2           | one `owner_id`, requester set null, `cancelled_by/at`, `checked_out_at`, `returned_at` (S6, S7, E5) |
 | `booking_kits`           | `reservation_ligne` | v2, reworked | the kits a booking lends; period and status copied and kept in step by the foreign key, so an exclusion constraint forbids two accepted bookings of a kit that overlap |
@@ -53,7 +55,8 @@ creates 200 rows.
 
 ## Rules the database keeps
 
-- **Visibility.** `visible_items(user)` is the SQL scope of `canSeeItem`: staff; mine or my
+- **Visibility.** `visible_items(user)` is the SQL scope of `canSeeItem`, one indexed branch per
+  rule (its cost follows what the reader may see, not the inventory's size): staff; mine or my
   collectifs'; a co-member's own item in `collectifs` visibility (the default); one of its pieces in
   a location I keep; `public` (any active account, V1.1); a share to me or my collectifs, not
   expired (V1.1). Inactive accounts see nothing.
@@ -86,10 +89,39 @@ decision; a location with pieces cannot be deleted. Two concurrent acceptances o
 one refused in READ COMMITTED, REPEATABLE READ and SERIALIZABLE. Phases 1 and 2 below applied on
 migrations 0001 to 0020 with sample data (`quantity_mismatch = 0`). Production data not checked.
 
+## Sized for 100,000 items
+
+Target: about 100,000 items, 1,000 people, 200 collectifs. The schema was filled at that scale on
+PostgreSQL 16 (300,000 pieces, 10,200 kits, 61,200 bookings, 50,000 reports: 244 MB) and the
+queries behind each page were timed:
+
+| Query                                                        | Time          |
+|--------------------------------------------------------------|---------------|
+| Visibility, member of 3 collectifs (2,250 items visible)      | 570 → 12 ms   |
+| First page sorted by name, member / admin (100,000 items)     | 13 ms / 31 ms |
+| Search "lyre 12", admin                                       | 133 → 1 ms    |
+| Search "con", member                                          | 35 ms         |
+| Collectif page: 50 items with their piece counts              | 2 ms          |
+| Item page: bulk by place and condition                        | 0.4 ms        |
+| Lendable kits holding an item, free or not                    | 0.6 ms        |
+| Kit free? next free date?                                     | 1.8 ms        |
+| Accept a request (exclusion check)                            | 0.1 ms        |
+| Warnings for every booked kit                                 | 67 ms         |
+
+Two changes came from it. `visible_items` tested every rule on every item (570 ms for a member);
+it now unions one indexed branch per rule, and returns the same items as before for the 400 people
+compared (public and private items, item and inventory shares, an expired share, a disabled
+account). Name search uses a trigram index on `inv_fold(name)` (`pg_trgm`). Listings still page
+(keyset on the sort key): no page loads a whole inventory.
+
+Photos (ADR 0041): about 250 KB per item for both sizes, 25 GB at 100,000 photos, in MinIO next to
+the app; pages render signed app URLs, so thumbnails cost no database query.
+
 ## Path from today
 
 | Phase | Release     | Change                                                                                                     |
 |-------|-------------|------------------------------------------------------------------------------------------------------------|
+| 0     | V0.11       | photos: MinIO, `item_photos`, `storage_garbage` and its job, upload and signed display routes (independent of the next phases) |
 | 1     | N (v0.12)   | expand: `actors` from current ids, `owner_id` columns, `item_units` (one piece per unit), `kits`, `condition_reports`, `models`; old columns kept and written |
 | 2     | N+1 (v0.13) | contract: owner pairs and item stock columns dropped, unique indexes on `owner_id`, dead columns `users.is_platform_admin` and `categories.parent_id` dropped (backup first, maintainer's call) |
 | 3     | V1.1        | `shares`, visibility defaults and overrides                                                                |
@@ -238,7 +270,7 @@ may mix items and is what is lent (a piece alone becomes a kit of one, leaving i
 content is recorded at check-out and frozen until return, a change before check-out is allowed and
 shown by the app; a kit holding a piece to repair stays lendable, with a warning; bulk outside a kit
 is not lent;
-two collectif roles; `public` means any active account; search keeps `inv_fold`.
+two collectif roles; `public` means any active account; search compares with `inv_fold`, through a trigram index.
 
 ## Full schema
 
@@ -266,6 +298,7 @@ two collectif roles; `public` means any active account; search keeps `inv_fold`.
 -- =====================================================================
 
 create extension if not exists btree_gist;   -- kit + period exclusion
+create extension if not exists pg_trgm;      -- search inside names at 100,000 items
 
 create function inv_fold(value text) returns text
 language sql immutable parallel safe
@@ -289,6 +322,7 @@ create table actors (
   constraint actors_id_kind_uq unique (id, kind)
 );
 
+create index actors_public_idx on actors (id) where default_visibility = 'public';
 -- A person with an account (v2: personne). Life cycle and roles as today.
 create table users (
   id                uuid primary key,
@@ -453,7 +487,6 @@ create table items (
   model             text,
   ref               text,                         -- the owner's own label
   replacement_value numeric(10, 2),
-  photo_key         text,                         -- V0.11
   visibility        text,                         -- null: the owner's default
   archived_at       timestamptz,
   archive_reason    text,
@@ -477,6 +510,8 @@ create unique index items_ref_uq on items (owner_id, inv_fold(ref)) where ref is
 create index items_owner_idx on items (owner_id);
 create index items_category_idx on items (category_id);
 create index items_model_idx on items (model_id);
+create index items_public_idx on items (id) where visibility = 'public';
+create index items_name_trgm on items using gin (inv_fold(name) gin_trgm_ops);
 
 -- One row per physical piece (v2: lot, reworked). A piece may carry a label
 -- (STRIP-07) and a serial number; most pieces have neither. Counting rows
@@ -545,6 +580,38 @@ create table item_deletion_requests (
   requested_at timestamptz not null default now()
 );
 
+-- One photo per item (V0.11). The file lives in the object store (MinIO),
+-- private; the database only knows its key. A replaced photo gets a new key,
+-- so a cached copy is never stale. Variants: <key>/1600.webp and <key>/320.webp.
+create table item_photos (
+  item_id     uuid primary key references items (id) on delete cascade,
+  storage_key text not null unique,
+  width       integer not null,
+  height      integer not null,
+  bytes       integer not null,              -- both variants
+  created_by  uuid references users (id) on delete set null,
+  created_at  timestamptz not null default now(),
+  constraint item_photos_key_ck check (storage_key ~ '^items/[0-9a-f-]{36}/[0-9a-f-]{36}$'),
+  constraint item_photos_size_ck check (width between 1 and 1600 and height between 1 and 1600 and bytes between 1 and 3000000)
+);
+
+-- Files to delete from the object store: a photo replaced, or gone with its
+-- item. A job empties the queue every few minutes.
+create table storage_garbage (
+  storage_key text primary key,
+  queued_at   timestamptz not null default now()
+);
+
+create function item_photos_garbage() returns trigger language plpgsql as $$
+begin
+  if tg_op = 'DELETE' or new.storage_key <> old.storage_key then
+    insert into storage_garbage (storage_key) values (old.storage_key) on conflict do nothing;
+  end if;
+  return null;
+end $$;
+create trigger item_photos_garbage after update of storage_key or delete on item_photos
+  for each row execute function item_photos_garbage();
+
 -- ---------------------------------------------------------------------
 -- 5. Sharing (v2: partage), V1.1
 -- ---------------------------------------------------------------------
@@ -564,6 +631,7 @@ create table shares (
 create unique index shares_inventory_uq on shares (owner_id, grantee_id, access) where owner_id is not null;
 create unique index shares_item_uq on shares (item_id, grantee_id, access) where item_id is not null;
 create index shares_grantee_idx on shares (grantee_id);
+create index shares_owner_idx on shares (owner_id) where owner_id is not null;
 
 -- ---------------------------------------------------------------------
 -- 6. Bookings (v2: reservation, reservation_ligne), V1.3 to V1.4
@@ -948,40 +1016,58 @@ end $$;
 -- 10. Visibility: the SQL scope of canSeeItem (app/permissions.ts stays the
 --     rule's home; listings filter through this one function)
 -- ---------------------------------------------------------------------
+-- Each rule is a branch that starts from an index (my collectifs, my
+-- locations, my shares) instead of testing every item: the cost follows
+-- what I may see, not the size of the inventory.
 create function visible_items(p_user uuid) returns setof items
-language sql stable as $$
-  with me as (
-    select id, role from users where id = p_user and status = 'active'
-  ),
-  my_collectifs as (
+language plpgsql stable as $$
+declare v_role text;
+begin
+  select role into v_role from users where id = p_user and status = 'active';
+  if not found then return; end if;                        -- inactive accounts see nothing
+  if v_role in ('moderator', 'admin') then                 -- staff (ADR 0025)
+    return query select * from items;
+    return;
+  end if;
+  return query
+  with my_collectifs as (
     select m.collectif_id from collectif_members m
     join collectifs c on c.id = m.collectif_id and c.status = 'active'
     where m.user_id = p_user and m.status = 'active'
   ),
-  my_actors as (                      -- me and the collectifs I belong to
-    select id from me union select collectif_id from my_collectifs
+  my_actors as (                                           -- me and the collectifs I belong to
+    select p_user as id union select collectif_id from my_collectifs
   ),
-  co_members as (                     -- people who share a collectif with me
+  co_members as (                                          -- people who share a collectif with me
     select distinct m.user_id from collectif_members m
     where m.status = 'active' and m.collectif_id in (select collectif_id from my_collectifs)
+  ),
+  ids as (
+    select i.id from items i where i.owner_id in (select id from my_actors)            -- mine, my collectifs'
+    union
+    select i.id from items i join actors a on a.id = i.owner_id                       -- a co-member's own
+    where i.owner_id in (select user_id from co_members)
+      and coalesce(i.visibility, a.default_visibility) in ('collectifs', 'public')
+    union
+    select u.item_id from item_units u join locations lo on lo.id = u.location_id     -- I keep a piece
+    where u.retired_at is null and lo.owner_id in (select id from my_actors)
+    union
+    select i.id from items i where i.visibility = 'public'                            -- V1.1
+    union
+    select i.id from items i join actors a on a.id = i.owner_id
+    where i.visibility is null and a.default_visibility = 'public'
+    union
+    select s.item_id from shares s                                                    -- V1.1: one item
+    where s.item_id is not null and s.grantee_id in (select id from my_actors)
+      and (s.expires_at is null or s.expires_at > now())
+    union
+    select i.id from shares s join items i on i.owner_id = s.owner_id                 -- V1.1: an inventory
+    where s.grantee_id in (select id from my_actors)
+      and (s.expires_at is null or s.expires_at > now())
   )
-  select i.* from items i join actors a on a.id = i.owner_id
-  where exists (select 1 from me)
-    and (
-      exists (select 1 from me where role in ('moderator', 'admin'))           -- staff (ADR 0025)
-      or i.owner_id in (select id from my_actors)                             -- mine, my collectifs'
-      or (coalesce(i.visibility, a.default_visibility) = 'collectifs'         -- a co-member's own
-          and i.owner_id in (select user_id from co_members))
-      or coalesce(i.visibility, a.default_visibility) = 'public'              -- V1.1
-      or exists (select 1 from item_units u join locations lo on lo.id = u.location_id
-                 where u.item_id = i.id and u.retired_at is null
-                   and lo.owner_id in (select id from my_actors))                     -- I keep a piece
-      or exists (select 1 from shares s                                       -- V1.1
-                 where (s.item_id = i.id or s.owner_id = i.owner_id)
-                   and s.grantee_id in (select id from my_actors)
-                   and (s.expires_at is null or s.expires_at > now()))
-    )
-$$;
+  select i.* from items i where i.id in (select id from ids);
+end $$;
+
 
 -- ---------------------------------------------------------------------
 -- 11. Display views
