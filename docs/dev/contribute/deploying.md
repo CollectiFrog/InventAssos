@@ -20,9 +20,10 @@ the ones below are a complete starting point to copy there. The proof of concept
 | Ingress      | TLS termination for the public host; it forwards plain HTTP to the container; bodies up to 3 MB  |
 | A DNS record | the public host, which becomes `APP_URL`                                                         |
 
-The database user needs no superuser right and no extension: migrations only create tables,
-indexes and one SQL function (`inv_fold`, written without `unaccent` so that a managed
-PostgreSQL works). Back the database up like any other: see [GDPR checklist](../../product/gdpr-checklist/)
+The database user needs no superuser right, but must own the database: from V0.11 the
+migrations install two trusted extensions, `pg_trgm` (name search) and `btree_gist` (bookings that
+must not overlap), which PostgreSQL lets the database owner install. Everything else is tables,
+indexes and SQL functions (`inv_fold` is written without `unaccent`, which is not trusted). Back the database up like any other: see [GDPR checklist](../../product/gdpr-checklist/)
 for retention.
 
 ## Image
