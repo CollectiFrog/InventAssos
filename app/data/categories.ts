@@ -35,7 +35,7 @@ export async function createCategory(db: Database, name: string): Promise<Catego
   for (let n = 2; await findCategory(db, id); n++) id = `${base}-${n}`
   const last = await db.exec(sql`select coalesce(max(position), 0) as p from categories`)
   const position = Number(last.rows?.[0]?.p ?? 0) + 1
-  return db.create(categories, { id, name, parent_id: null, position }, { returnRow: true })
+  return db.create(categories, { id, name, position }, { returnRow: true })
 }
 
 /** Changes a category's French name; its key stays. */

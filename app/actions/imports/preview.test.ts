@@ -98,8 +98,8 @@ describe('import, step 4: preview and confirmation (US-0.10.1 to US-0.10.3, ADR 
     const response = await confirm(importId)
     assert.equal(response.location, routes.collectifs.show.href({ slug: frog.slug }))
     assert.equal((await findItemById(db, amp.id))?.quantity, 3)
-    const created = await db.exec(sql`select id, owner_collectif_id from items where name = 'Lyre'`)
-    assert.equal(created.rows?.[0]?.owner_collectif_id, frog.id)
+    const created = await db.exec(sql`select id, owner_id from items where name = 'Lyre'`)
+    assert.equal(created.rows?.[0]?.owner_id, frog.id)
     const log = await db.exec(sql`select action, payload from audit_log
       where action in ('item.created', 'item.updated', 'import.confirmed') order by action`)
     assert.deepEqual(
@@ -242,8 +242,8 @@ describe('import, step 4: preview and confirmation (US-0.10.1 to US-0.10.3, ADR 
     const importId = importIdOf(response.location)
     const done = await confirm(importId)
     assert.equal(done.location, routes.items.index.href())
-    const owner = await db.exec(sql`select owner_user_id from items where name = 'Perceuse'`)
-    assert.equal(owner.rows?.[0]?.owner_user_id, rita.id)
+    const owner = await db.exec(sql`select owner_id from items where name = 'Perceuse'`)
+    assert.equal(owner.rows?.[0]?.owner_id, rita.id)
   })
 
   it('offers « Importer un fichier » to the collectif’s responsibles and in Mon matériel', async () => {
