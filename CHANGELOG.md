@@ -8,6 +8,7 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 ### Changed
 
+- Two places of the same owner can no longer share a name (case and accents ignored); existing duplicates get a number, « Local (2) ».
 - Collecti'FROG's frog is the logo everywhere: sidebar, top bar, sign-in pages and the browser tab.
 
 ## [0.10.3] - 2026-11-19

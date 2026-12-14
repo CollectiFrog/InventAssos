@@ -113,17 +113,15 @@ describe('add an item (US-0.5.1)', () => {
     assert.match(response.text, /Montant invalide/)
   })
 
-  it('refuses, in the database, an item with two owners, none, or a quantity of 0', async () => {
+  it('refuses, in the database, an item with no owner, an unknown owner, or a quantity of 0', async () => {
     const base = sql`insert into items (name, category_id, location_id`
     await assert.rejects(db.exec(sql`${base}) values ('x', 'other', ${garage.id})`))
     await assert.rejects(
-      db.exec(sql`${base}, owner_user_id, owner_collectif_id)
-        values ('x', 'other', ${garage.id}, ${max.id}, ${collectif.id})`),
+      db.exec(sql`${base}, owner_id)
+        values ('x', 'other', ${garage.id}, gen_random_uuid())`),
     )
     await assert.rejects(
-      db.exec(
-        sql`${base}, owner_user_id, quantity) values ('x', 'other', ${garage.id}, ${max.id}, 0)`,
-      ),
+      db.exec(sql`${base}, owner_id, quantity) values ('x', 'other', ${garage.id}, ${max.id}, 0)`),
     )
   })
 

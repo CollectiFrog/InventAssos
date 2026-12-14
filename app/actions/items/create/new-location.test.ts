@@ -7,6 +7,7 @@ import { signIn } from '../../../../test/auth.ts'
 import { createActiveCollectif } from '../../../../test/collectifs.ts'
 import { openTestDatabase, resetDatabase } from '../../../../test/database.ts'
 import { itemFormFields } from '../../../../test/items.ts'
+import { createTestLocation } from '../../../../test/locations.ts'
 import { createActiveUser } from '../../../../test/users.ts'
 import { findItemById } from '../../../data/items.ts'
 import { findLocationById } from '../../../data/locations.ts'
@@ -44,6 +45,22 @@ describe('create a location while adding (US-0.7.4)', () => {
       html,
       /<label for="field-newLocationName">Nom du lieu<span title="Garage, cave, local de répétition…" class="hint-mark"/,
     )
+  })
+
+  it('refuses a new location named like one the owner already has (US-0.11.1)', async () => {
+    await createTestLocation(db, { userId: lou.id }, 'Cave de Lou')
+    const response = await louClient.post(
+      routes.items.create.action.href(),
+      itemFormFields({
+        locationId: 'nouveau',
+        newLocationOwner: 'me',
+        newLocationName: 'CAVE DE LOU',
+        newLocationCity: 'Vitré',
+        owner: 'me',
+      }),
+    )
+    assert.equal(response.status, 400)
+    assert.match(response.text, /Vous avez déjà un lieu de ce nom/)
   })
 
   it('creates the location and the item together, and logs both', async () => {

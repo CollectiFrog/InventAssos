@@ -1,5 +1,5 @@
 // Data access for storage locations: the only module that reads or writes `locations`.
-import { type Database, inList, or, sql } from 'remix/data-table'
+import { type Database, sql } from 'remix/data-table'
 
 import { isUuid } from './ids.ts'
 import { type Location, locations } from './tables.ts'
@@ -15,9 +15,42 @@ export interface LocationFields {
   notes: string | null
 }
 
+/** The owner's ID, whichever kind it is: persons and collectifs share one ID space (ADR 0040). */
+export function ownerIdOf(owner: LocationOwner): string {
+  return 'collectifId' in owner ? owner.collectifId : owner.userId
+}
+
+/** A location row with its owner split by kind, as `Location` carries it. */
+const locationColumns = sql`
+  l.*, lc.id as collectif_id, lu.id as user_id
+`
+const locationOwnerJoins = sql`
+  left join collectifs lc on lc.id = l.owner_id
+  left join users lu on lu.id = l.owner_id
+`
+
+function toLocation(row: Record<string, unknown>): Location {
+  const location = row as unknown as Location
+  return {
+    ...location,
+    collectif_id: row.collectif_id == null ? null : String(row.collectif_id),
+    user_id: row.user_id == null ? null : String(row.user_id),
+  }
+}
+
+async function selectLocations(db: Database, where: ReturnType<typeof sql>): Promise<Location[]> {
+  const result = await db.exec(sql`
+    select ${locationColumns} from locations l ${locationOwnerJoins}
+    where ${where}
+    order by l.name, l.id
+  `)
+  return (result.rows ?? []).map(toLocation)
+}
+
 /** Finds a location by ID. */
 export async function findLocationById(db: Database, id: string): Promise<Location | null> {
-  return isUuid(id) ? db.find(locations, id) : null
+  if (!isUuid(id)) return null
+  return (await selectLocations(db, sql`l.id = ${id}`))[0] ?? null
 }
 
 /** Creates a location for its owner. */
@@ -26,15 +59,38 @@ export async function createLocation(
   owner: LocationOwner,
   fields: LocationFields,
 ): Promise<Location> {
-  return db.create(
+  const row = await db.create(
     locations,
-    {
-      ...fields,
-      collectif_id: 'collectifId' in owner ? owner.collectifId : null,
-      user_id: 'userId' in owner ? owner.userId : null,
-    },
+    { ...fields, owner_id: ownerIdOf(owner) },
     { returnRow: true },
   )
+  return {
+    ...row,
+    collectif_id: 'collectifId' in owner ? owner.collectifId : null,
+    user_id: 'userId' in owner ? owner.userId : null,
+  }
+}
+
+/** The message shown when an owner already has a location of that name (US-0.11.1). */
+export const locationNameTakenMessage = 'Vous avez déjà un lieu de ce nom.'
+
+/**
+ * Whether the owner already has another location of that name, compared as the unique index does
+ * (`inv_fold`, trimmed): « Cave à vin » and « CAVE A VIN » collide.
+ */
+export async function locationNameTaken(
+  db: Database,
+  owner: LocationOwner,
+  name: string,
+  exceptLocationId: string | null = null,
+): Promise<boolean> {
+  const result = await db.exec(sql`
+    select 1 from locations
+    where owner_id = ${ownerIdOf(owner)} and inv_fold(trim(name)) = inv_fold(trim(${name}))
+      and (${exceptLocationId}::uuid is null or id <> ${exceptLocationId}::uuid)
+    limit 1
+  `)
+  return (result.rows?.length ?? 0) > 0
 }
 
 /** Updates a location's fields; the owner never changes. */
@@ -43,7 +99,10 @@ export async function updateLocation(
   id: string,
   fields: LocationFields,
 ): Promise<Location> {
-  return db.update(locations, id, { ...fields, updated_at: new Date() })
+  await db.update(locations, id, { ...fields, updated_at: new Date() })
+  const location = await findLocationById(db, id)
+  if (location === null) throw new Error(`location ${id} vanished during its update`)
+  return location
 }
 
 /** Deletes a location. From V0.5, PostgreSQL refuses it while items are stored there. */
@@ -56,7 +115,7 @@ export async function listCollectifLocations(
   db: Database,
   collectifId: string,
 ): Promise<Location[]> {
-  return db.findMany(locations, { where: { collectif_id: collectifId }, orderBy: ['name', 'asc'] })
+  return selectLocations(db, sql`l.owner_id = ${collectifId}`)
 }
 
 /** A location with the display name of its owner. */
@@ -68,13 +127,8 @@ export async function listLocationsOwnedBy(
   userId: string,
   collectifIds: readonly string[],
 ): Promise<LocationWithOwner[]> {
-  const rows = await db.findMany(locations, {
-    where:
-      collectifIds.length > 0
-        ? or({ user_id: userId }, inList(locations.collectif_id, [...collectifIds]))
-        : { user_id: userId },
-    orderBy: ['name', 'asc'],
-  })
+  const owners = [userId, ...collectifIds]
+  const rows = await selectLocations(db, sql`l.owner_id = any(${owners}::uuid[])`)
   if (rows.length === 0) return []
 
   const names = await db.exec(sql`
@@ -105,18 +159,15 @@ export async function findLocationWithOwner(
 ): Promise<(Location & { ownerName: string; ownerSlug: string | null }) | null> {
   if (!isUuid(id)) return null
   const result = await db.exec(sql`
-    select l.*, coalesce(c.name, u.name) as owner_name, c.slug as owner_slug
-    from locations l
-    left join collectifs c on c.id = l.collectif_id
-    left join users u on u.id = l.user_id
+    select ${locationColumns}, coalesce(lc.name, lu.name) as owner_name, lc.slug as owner_slug
+    from locations l ${locationOwnerJoins}
     where l.id = ${id}
   `)
   const row = result.rows?.[0]
   if (row === undefined) return null
-  const location = await findLocationById(db, id)
-  if (location === null) return null
+  const { owner_name: _name, owner_slug: _slug, ...rest } = row
   return {
-    ...location,
+    ...toLocation(rest),
     ownerName: String(row.owner_name ?? ''),
     ownerSlug: row.owner_slug == null ? null : String(row.owner_slug),
   }
@@ -125,12 +176,12 @@ export async function findLocationWithOwner(
 /** Every location with its owner's name; for platform admins, who may store items anywhere. */
 export async function listAllLocations(db: Database): Promise<LocationWithOwner[]> {
   const result = await db.exec(sql`
-    select l.id::text, coalesce(c.name, u.name) as owner_name
-    from locations l
-    left join collectifs c on c.id = l.collectif_id
-    left join users u on u.id = l.user_id
+    select ${locationColumns}, coalesce(lc.name, lu.name) as owner_name
+    from locations l ${locationOwnerJoins}
+    order by l.name, l.id
   `)
-  const owners = new Map((result.rows ?? []).map((r) => [String(r.id), String(r.owner_name)]))
-  const rows = await db.findMany(locations, { orderBy: ['name', 'asc'] })
-  return rows.map((row) => ({ ...row, ownerName: owners.get(row.id) ?? '' }))
+  return (result.rows ?? []).map(({ owner_name, ...row }) => ({
+    ...toLocation(row),
+    ownerName: String(owner_name ?? ''),
+  }))
 }

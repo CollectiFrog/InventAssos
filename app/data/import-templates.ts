@@ -3,6 +3,7 @@
 import { type Database, sql } from 'remix/data-table'
 
 import type { ItemOwner } from './items.ts'
+import { ownerIdOf } from './locations.ts'
 
 /** Saved choices: column title keys to fields, value keys to categories, conditions, locations. */
 export interface ImportTemplate {
@@ -39,9 +40,7 @@ function strings(raw: unknown): Record<string, string> {
 }
 
 function ownerCondition(owner: ItemOwner) {
-  return 'collectifId' in owner
-    ? sql`collectif_id = ${owner.collectifId}`
-    : sql`user_id = ${owner.userId}`
+  return sql`owner_id = ${ownerIdOf(owner)}`
 }
 
 /** The owner's template, or an empty one. */
@@ -80,17 +79,12 @@ export async function saveTemplate(
     condition: merge(old.valueMap.condition, choices.valueMap?.condition ?? {}, maxValues),
     location: merge(old.valueMap.location, choices.valueMap?.location ?? {}, maxValues),
   }
-  const collectifId = 'collectifId' in owner ? owner.collectifId : null
-  const userId = 'userId' in owner ? owner.userId : null
   // One row per owner: two saves at once update it in turn instead of colliding.
-  const conflict = collectifId
-    ? sql`(collectif_id) where collectif_id is not null`
-    : sql`(user_id) where user_id is not null`
   await db.exec(sql`
-    insert into import_templates (collectif_id, user_id, column_map, value_map, updated_by)
-    values (${collectifId}, ${userId}, ${JSON.stringify(columnMap)}::jsonb,
+    insert into import_templates (owner_id, column_map, value_map, updated_by)
+    values (${ownerIdOf(owner)}, ${JSON.stringify(columnMap)}::jsonb,
       ${JSON.stringify(valueMap)}::jsonb, ${updatedBy})
-    on conflict ${conflict} do update
+    on conflict (owner_id) do update
     set column_map = excluded.column_map, value_map = excluded.value_map,
         updated_by = excluded.updated_by, updated_at = now()
   `)

@@ -528,7 +528,7 @@ const rules: Rule[] = [
       ),
     happened: async (db, w) => {
       const rows = await db.exec(
-        sql`select 1 from items where name = 'Ajout de C' and owner_collectif_id = ${w.c.id}`,
+        sql`select 1 from items where name = 'Ajout de C' and owner_id = ${w.c.id}`,
       )
       return (rows.rows?.length ?? 0) > 0
     },
@@ -562,7 +562,7 @@ const rules: Rule[] = [
       ),
     happened: async (db, w) => {
       const rows = await db.exec(
-        sql`select 1 from items where name = 'Dépôt de Val' and owner_user_id = ${w.val.id}`,
+        sql`select 1 from items where name = 'Dépôt de Val' and owner_id = ${w.val.id}`,
       )
       return (rows.rows?.length ?? 0) > 0
     },

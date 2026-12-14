@@ -16,7 +16,7 @@ is read once at startup (`loadConfig()`), and every request checks the signed-in
 that list (`context.currentUser.isAdmin`). A listed e-mail becomes an active account at its first
 sign-in, without approval. Adding or removing an e-mail takes effect when the app restarts, which
 is how a changed environment variable reaches a container anyway; from then on, a removed e-mail
-loses the rights at its next request. `users.is_platform_admin` only records the last known state.
+loses the rights at its next request. The list is never stored in the database.
 An admin may also be **named in the app** (`users.role = 'admin'`, US-0.10.7,
 [ADR 0028](../../adr/0028-admins-named-in-the-app/)), with the same rights; "Platform admin" below
 means both. Nobody changes their own role, and a listed admin is never removed from the app.

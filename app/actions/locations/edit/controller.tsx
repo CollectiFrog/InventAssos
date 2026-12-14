@@ -3,7 +3,12 @@ import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 
 import { logAction } from '../../../data/audit-log.ts'
-import { findLocationById, updateLocation } from '../../../data/locations.ts'
+import {
+  findLocationById,
+  locationNameTaken,
+  locationNameTakenMessage,
+  updateLocation,
+} from '../../../data/locations.ts'
 import { canManageLocation } from '../../../permissions.ts'
 import { routes } from '../../../routes.ts'
 import { formValue, parseForm } from '../../../validation.ts'
@@ -49,7 +54,16 @@ export default createController(routes.locations.edit, {
       if (location === null) return notFound(context)
       if (!canManageLocation(actor, location)) return forbidden(context)
 
-      const parsed = parseForm(locationSchema, formData)
+      const checked = parseForm(locationSchema, formData)
+      const owner =
+        location.collectif_id !== null
+          ? { collectifId: location.collectif_id }
+          : { userId: location.user_id ?? '' }
+      // US-0.11.1: two locations of one owner never share a name (an import maps them by name).
+      const parsed =
+        checked.ok && (await locationNameTaken(db, owner, checked.value.name, location.id))
+          ? { ok: false as const, errors: { name: locationNameTakenMessage } }
+          : checked
       if (!parsed.ok) {
         return context.render(
           <LocationEditorPage
