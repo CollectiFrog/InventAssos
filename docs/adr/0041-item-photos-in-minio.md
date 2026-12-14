@@ -30,7 +30,7 @@ app runs as several pods in Kubernetes, so a pod's disk cannot hold them (ADR 00
   unique key on `item_id`; allowing several photos later means dropping that key and using
   `position`. Each row holds the object key, size and author. A replaced photo gets a new key, so a
   cached copy is never stale.
-- **Upload.** Through a route that declares its limits with `uploadFor` (15 MB). The server decodes
+- **Upload.** Through a route that declares its limits with `uploadFor` (10 MB, decided on 2026-12-14). The server decodes
   the image (the extension is not trusted), applies the phone's orientation, drops every metadata
   field, and re-encodes two WebP variants: 1600 px for the item page, 320 px for lists. Uploads are
   rate-limited with the existing `rate_limits` counters. Image processing uses `sharp`.
