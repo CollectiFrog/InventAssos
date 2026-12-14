@@ -15,6 +15,8 @@ COPY package.json tsconfig.json server.ts ./
 COPY app ./app
 COPY db/migrations ./db/migrations
 COPY public ./public
+# sharp ships a native library per platform: fail the build, not the first upload, if Alpine's is missing.
+RUN node -e "require('sharp')"
 # The image runs as the unprivileged user shipped with the Node image.
 USER node
 EXPOSE 3000

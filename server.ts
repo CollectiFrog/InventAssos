@@ -9,6 +9,8 @@ import { loadConfig } from './app/config.ts'
 import { migrateDatabase, openDatabase } from './app/db.ts'
 import { createLogMailer, createSmtpMailer } from './app/mail/mailer.ts'
 import { purgeExpiredData, startPeriodicPurge } from './app/maintenance.ts'
+import { createPhotoStore } from './app/photos/store.ts'
+import { startPhotoSweeps } from './app/photos/sweep.ts'
 import { createAppRouter } from './app/router.ts'
 
 const config = loadConfig()
@@ -28,6 +30,13 @@ if (config.production && !config.trustProxy) {
   console.warn('TRUST_PROXY is not set: per-client rate limits see the ingress, not the visitor.')
 }
 
+// Item photos need the MinIO bucket (ADR 0041); without it the app runs, with photos off.
+const photos = config.photoBucket
+  ? createPhotoStore(config.photoBucket, config.sessionSecret)
+  : null
+if (!photos) console.log('S3_* are not set: item photos are off.')
+const stopPhotoSweeps = photos ? startPhotoSweeps(db, photos.files) : async () => {}
+
 const background = createBackgroundTasks()
 const router = createAppRouter({
   db,
@@ -39,6 +48,7 @@ const router = createAppRouter({
   },
   sessionSecret: config.sessionSecret,
   background,
+  photos,
 })
 const handler: FetchHandler = (request, client) =>
   router.fetch(withClientAddress(request, client.address))
@@ -54,9 +64,10 @@ function shutdown() {
   if (shuttingDown) return
   shuttingDown = true
   const purgeStopped = stopPurge()
+  const sweepsStopped = stopPhotoSweeps()
   server.close(() => {
     // E-mails still being sent after their response, and a running purge, finish before the database closes.
-    Promise.all([background.idle(), purgeStopped])
+    Promise.all([background.idle(), purgeStopped, sweepsStopped])
       .then(() => db.close())
       .catch((error: unknown) => console.error('Error while closing the database', error))
       .finally(() => process.exit(0))

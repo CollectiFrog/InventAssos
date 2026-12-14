@@ -33,6 +33,9 @@ export const itemHistoryActions = [
   'item.updated',
   'item.moved',
   'item.archived',
+  'photo.added',
+  'photo.replaced',
+  'photo.removed',
 ] as const
 
 function place(name: string | null | undefined): string {
@@ -60,6 +63,12 @@ export function describe(entry: HistoryEntry): string {
       const reason = archiveReasonLabels[p.reason as keyof typeof archiveReasonLabels]
       return `Archivé${reason ? ` (${reason.toLowerCase()})` : ''}`
     }
+    case 'photo.added':
+      return 'Photo ajoutée'
+    case 'photo.replaced':
+      return 'Photo remplacée'
+    case 'photo.removed':
+      return 'Photo retirée'
     default:
       return entry.action
   }

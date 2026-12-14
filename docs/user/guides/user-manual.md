@@ -266,6 +266,18 @@ lieu). Sur la page d'un lot : ajouter des exemplaires (ils rejoignent le lieu du
 déplacer le lot avec tout son contenu, le renommer ou le défaire (ses exemplaires restent où ils
 sont). Un exemplaire rangé dans un lot ne se déplace qu'avec lui.
 
+## La photo d'un objet
+
+Une photo aide à reconnaître un objet. Sur sa page, **Ajouter une photo** (ou **Changer la photo**
+sous celle qui existe) ouvre la page **Photo** : choisissez une image JPEG, PNG ou WebP de 10 Mo au
+plus. Depuis un téléphone, vous pouvez la prendre directement. Un objet a une photo à la fois : une
+nouvelle remplace l'ancienne, **Retirer la photo** l'enlève.
+
+La photo est redimensionnée, et la position GPS que le téléphone y écrit est retirée, comme toutes
+les autres informations du fichier : elle ne révèle pas où le matériel est rangé. Ceux qui voient
+l'objet voient sa photo ; ceux qui peuvent le modifier la changent. L'ajout, le remplacement et le
+retrait sont notés dans l'historique de l'objet.
+
 ## Archiver du matériel
 
 Un objet vendu, perdu ou cassé s'**archive** depuis sa page (même droits que pour le modifier) :

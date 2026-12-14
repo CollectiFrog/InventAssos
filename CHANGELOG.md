@@ -6,6 +6,10 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 ## [Unreleased]
 
+### Added
+
+- An item can have a photo: **Ajouter une photo** on its page, JPEG, PNG or WebP up to 10 MB, taken straight from a phone. The photo is resized and stripped of its GPS position and every other detail of the file; whoever sees the item sees it, whoever may change the item replaces or removes it.
+
 ## [0.11.0] - 2026-12-14
 
 ### Added

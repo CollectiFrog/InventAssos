@@ -70,6 +70,7 @@ choose a password (ADR 0029).
 | Edit, move, archive an item                               | yes                              | if owner, or in own location        | if in C's location or owned by C                      | if owned by C, or owner, or in own location           | if owner, or in own location |
 | Move an item to a location                                | yes                              | if own location                     | if C's location                                       | if C's location or own location                       | if own location              |
 | Move, re-state, label or remove some of an item's pieces  | yes                              | if owner, or in own location        | if in C's location or owned by C                      | if owned by C, or owner, or in own location           | if owner, or in own location |
+| Add, replace or remove an item's photo                    | yes                              | if owner, or in own location        | if in C's location or owned by C                      | if owned by C, or owner, or in own location           | if owner, or in own location |
 | Edit, move or archive an archived item                    | no                               | no                                  | no                                                    | no                                                    | no                           |
 | Create, fill, move, rename or dissolve C's kit            | yes                              | no                                  | yes                                                   | yes                                                   | no                           |
 | Create, fill, move, rename or dissolve own kit            | yes                              | yes                                 | yes                                                   | yes                                                   | yes                          |
@@ -126,3 +127,8 @@ What "edit, move, archive" covers: whoever may edit an item may change **every**
 location they manage. So a responsible of C may change the condition of a person's item deposited
 in C's location, or move it to another of C's locations or to their own home; the person stays the
 owner, and still sees and edits the item. Only the owner never changes.
+
+An item's photo (US-0.12.1, ADR 0041) follows the item: whoever may change the item adds, replaces
+or removes it; whoever may see the item sees it. The page that shows the item signs the photo's
+URL for one to two hours, so the photo route itself checks the signature only, with no session and
+no query; a URL copied elsewhere works until it expires.

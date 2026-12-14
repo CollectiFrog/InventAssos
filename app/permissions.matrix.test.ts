@@ -12,6 +12,7 @@ import { openTestDatabase, resetDatabase } from '../test/database.ts'
 import { csvFile, uploadFile } from '../test/imports.ts'
 import { createTestItem, itemFormFields } from '../test/items.ts'
 import { createTestLocation } from '../test/locations.ts'
+import { phonePhoto } from '../test/photos.ts'
 import { createActiveUser } from '../test/users.ts'
 import { findCategory, listCategories } from './data/categories.ts'
 import { findCollectifById } from './data/collectifs.ts'
@@ -25,6 +26,7 @@ import {
   requestMembership,
   setResponsible,
 } from './data/members.ts'
+import { findItemPhoto } from './data/photos.ts'
 import { createUser, findUserById, setUserRole, setUserStatus } from './data/users.ts'
 import { routes } from './routes.ts'
 
@@ -589,6 +591,18 @@ const rules: Rule[] = [
         conditionValue: 'repair',
       }),
     happened: async (db, w) => (await findItemById(db, w.item.id))?.condition === 'repair',
+  },
+  {
+    // US-0.12.1: the photo follows its item's rule.
+    row: "Add, replace or remove an item's photo",
+    allowed: ['admin', 'responsibleOfC', 'memberOfC'],
+    act: async (c, w) => {
+      const body = new FormData()
+      body.set('intent', 'upload')
+      body.set('photo', await phonePhoto({ width: 40, height: 30 }))
+      return c.postForm(routes.items.photo.action.href({ itemId: w.item.id }), body)
+    },
+    happened: async (db, w) => (await findItemPhoto(db, w.item.id)) !== null,
   },
   {
     row: 'Edit, move, archive an item (archive)',
