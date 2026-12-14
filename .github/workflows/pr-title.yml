@@ -1,9 +1,10 @@
 # PRs into dev are squash-merged, so the PR title becomes the commit: it must be a Conventional Commit.
-# Checked inline: no third-party action, so the repository's Actions policy cannot block it.
+# Checked inline, with no token and no checkout: a plain pull_request run is enough, also from forks.
+# (pull_request_target runs stopped starting on 2026-12-06; pull_request runs still do.)
 name: PR title
 
 on:
-  pull_request_target: # no code is checked out: safe for PRs from forks
+  pull_request:
     types: [opened, edited, synchronize, reopened]
 
 permissions: {}
