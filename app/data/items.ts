@@ -262,10 +262,13 @@ export async function updateImportedItem(
   fields: ItemFields,
   locationId: string | null,
 ): Promise<void> {
+  const before = await findItemById(db, itemId)
   await db.update(items, itemId, { ...toColumns(fields), updated_at: new Date() })
   await setStock(db, itemId, {
     quantity: fields.quantity,
-    condition: fields.condition,
+    // A file that repeats the item's usual condition leaves each piece's own.
+    condition:
+      before !== null && before.condition === fields.condition ? undefined : fields.condition,
     serialNumber: fields.serialNumber,
     locationId,
   })
@@ -482,7 +485,8 @@ export async function updateItemFields(
   if (stockChanged.length > 0) {
     await setStock(db, item.id, {
       quantity: fields.quantity,
-      condition: fields.condition,
+      // Unchanged in the form: each piece keeps its own condition.
+      condition: stockChanged.includes('condition') ? fields.condition : undefined,
       serialNumber: fields.serialNumber,
       locationId: null,
     })

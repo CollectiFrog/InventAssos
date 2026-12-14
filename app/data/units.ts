@@ -57,7 +57,11 @@ export async function addPieces(db: Database, list: readonly NewPieces[]): Promi
 /** What an item's form or an import sets on its stock; null leaves that part as it is. */
 export interface StockChange {
   quantity: number
-  condition: ItemCondition | null
+  /**
+   * The condition every piece takes; `undefined` leaves each piece's own, so a quantity change
+   * never erases « 2 to repair » among 40 good ones. New pieces take it, or the most common one.
+   */
+  condition: ItemCondition | null | undefined
   serialNumber: string | null
   /** Where the pieces go; null keeps them where they are. */
   locationId: string | null
@@ -75,17 +79,22 @@ export async function setStock(db: Database, itemId: string, change: StockChange
   if (ownerId == null) return
   const item = { id: itemId, owner_id: String(ownerId) }
   if (change.locationId !== null) await movePieces(db, item.id, change.locationId)
-  await db.exec(sql`
-    update item_units set condition = ${change.condition}, updated_at = now()
-    where item_id = ${item.id} and retired_at is null and condition is distinct from ${change.condition}
-  `)
+  if (change.condition !== undefined) {
+    await db.exec(sql`
+      update item_units set condition = ${change.condition}, updated_at = now()
+      where item_id = ${item.id} and retired_at is null
+        and condition is distinct from ${change.condition}
+    `)
+  }
   const counted = await db.exec(sql`
     select count(*)::int as n,
-           mode() within group (order by location_id) as location_id
+           mode() within group (order by location_id) as location_id,
+           mode() within group (order by condition) as condition
     from item_units where item_id = ${item.id} and retired_at is null
   `)
   const current = Number(counted.rows?.[0]?.n ?? 0)
   const here = counted.rows?.[0]?.location_id
+  const usual = (counted.rows?.[0]?.condition ?? null) as ItemCondition | null
   const locationId = change.locationId ?? (here == null ? null : String(here))
   if (change.quantity > current && locationId !== null) {
     await addPieces(db, [
@@ -94,7 +103,7 @@ export async function setStock(db: Database, itemId: string, change: StockChange
         ownerId: item.owner_id,
         locationId,
         quantity: change.quantity - current,
-        condition: change.condition,
+        condition: change.condition === undefined ? usual : change.condition,
         serialNumber: null,
       },
     ])
