@@ -4,7 +4,7 @@
 import type { ItemFields } from '../../data/items.ts'
 import { type ItemCondition, itemConditions } from '../../data/tables.ts'
 import { parseForm } from '../../validation.ts'
-import { itemFieldsSchema } from '../items/schema.ts'
+import { itemFieldsSchema, serialNumberShared } from '../items/schema.ts'
 import { fold } from './fold.ts'
 import { type InventoryField, inventoryHeaders } from './format.ts'
 import { parseEuros, parseQuantity } from './parse.ts'
@@ -363,7 +363,7 @@ export function planImport(
     const quantityCell = cellOf(cells, 'quantity') ?? ''
     const quantity = parseQuantity(quantityCell)
     if (quantity === null) {
-      errors.push(`Quantité « ${quantityCell} » : indiquez un nombre entier de 1 à 999 999.`)
+      errors.push(`Quantité « ${quantityCell} » : indiquez un nombre entier de 1 à 9 999.`)
     } else if (!quantity.blank) set('quantity', String(quantity.value))
 
     const valueCell = cellOf(cells, 'replacementValue') ?? ''
@@ -419,7 +419,12 @@ export function planImport(
         )
       }
     }
-    const fields = parsed.ok ? parsed.value : null
+    if (parsed.ok && serialNumberShared(parsed.value)) {
+      errors.push(
+        `${fieldLabels.serialNumber} : un seul exemplaire par numéro ; mettez la quantité à 1.`,
+      )
+    }
+    const fields = parsed.ok && !serialNumberShared(parsed.value) ? parsed.value : null
     row.name = fields?.name ?? base.name
     row.categoryName = categoryName.get(base.categoryId) ?? ''
     row.quantity = base.quantity

@@ -40,9 +40,9 @@ describe('Rechercher and a collectif’s equipment as dense tables (US-0.7.13)',
         owner: { collectifId: frog.id },
         createdBy: ritaUser.id,
         name,
+        quantity,
       })
-      await db.exec(sql`update items set quantity = ${quantity}, category_id = ${category}
-        where id = ${item.id}`)
+      await db.exec(sql`update items set category_id = ${category} where id = ${item.id}`)
     }
     await add('Barnum', vitre.id, 2, 'structure')
     await add('Console', rennes.id, 1, 'sound')

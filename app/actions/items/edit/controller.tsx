@@ -28,6 +28,8 @@ import {
   itemFieldsSchema,
   refOwnerOnlyMessage,
   refTakenMessage,
+  serialNumberQuantityMessage,
+  serialNumberShared,
 } from '../schema.ts'
 
 /** Edit form of an item (US-0.5.3). */
@@ -127,6 +129,9 @@ export default createController(routes.items.edit, {
       const errors: FieldErrors = parsed.ok ? {} : { ...parsed.errors }
       if (parsed.ok && !categoryIds.has(parsed.value.categoryId)) {
         errors.categoryId = 'Catégorie inconnue.'
+      }
+      if (parsed.ok && serialNumberShared(parsed.value)) {
+        errors.serialNumber = serialNumberQuantityMessage
       }
       // US-0.10.3: a reference names one object of its owner, archived ones included.
       const owner = item.owner_collectif_id

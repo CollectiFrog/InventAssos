@@ -185,7 +185,7 @@ describe('planning an import, row by row (US-0.10.2, ADR 0027)', () => {
     ]).rows
     assert.equal(bad?.state, 'invalid')
     const text = bad?.errors.join(' | ') ?? ''
-    assert.match(text, /Quantité « deux » : indiquez un nombre entier de 1 à 999 999\./)
+    assert.match(text, /Quantité « deux » : indiquez un nombre entier de 1 à 9 999\./)
     assert.match(text, /Valeur « beaucoup » : montant non reconnu/)
     assert.match(text, /Nom manquant\./)
     assert.match(text, /Marque : 120 caractères au maximum\./)

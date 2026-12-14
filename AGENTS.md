@@ -100,8 +100,9 @@ Project-specific rules go below this line, kept short.
   pass every location through `redactLocation(location, canSeeFullAddress(actor, location))`.
 - **Inventory stays within collectifs** until V1.1: every page and listing filters items with
   `canSeeItem`'s rule; a non-member gets 404 (`docs/adr/0021-inventory-within-collectifs.md`).
-- **Ownership ≠ storage.** An item has one owner (collectif xor person) and one location; never merge
-  the two (`docs/adr/0009-ownership-and-locations.md`).
+- **Ownership ≠ storage.** An item has one owner (collectif xor person); each of its pieces
+  (`item_units`) has one location; never merge the two (`docs/adr/0009-ownership-and-locations.md`,
+  ADR 0040).
 - **One responsive interface.** Pages follow `docs/dev/architecture/ui.md` and reuse the shared pieces
   in `app/ui/`; no separate mobile UI (`docs/adr/0019-interface-conventions.md`).
 - **Design tokens only.** Colours, sizes, radii and durations come from `public/tokens.css`, never

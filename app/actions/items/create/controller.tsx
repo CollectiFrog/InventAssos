@@ -36,6 +36,8 @@ import {
   newLocationSchema,
   refOwnerOnlyMessage,
   refTakenMessage,
+  serialNumberQuantityMessage,
+  serialNumberShared,
 } from '../schema.ts'
 
 /** Fields of the add form besides the item's own (owner, location, new location). */
@@ -153,6 +155,9 @@ export default createController(routes.items.create, {
       if (!parsed.ok) Object.assign(errors, parsed.errors)
       if (parsed.ok && !categoryIds.has(parsed.value.categoryId)) {
         errors.categoryId = 'Catégorie inconnue.'
+      }
+      if (parsed.ok && serialNumberShared(parsed.value)) {
+        errors.serialNumber = serialNumberQuantityMessage
       }
       // US-0.10.3: a reference names one object of its owner, archived ones included.
       if (parsed.ok && owner !== null && parsed.value.ref !== null) {
