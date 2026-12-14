@@ -23,12 +23,19 @@ export function itemFormFields(overrides: Record<string, string> = {}): Record<s
 /** Creates an item directly in the database. */
 export async function createTestItem(
   db: Database,
-  input: { locationId: string; owner: ItemOwner; createdBy: string; name?: string; ref?: string },
+  input: {
+    locationId: string
+    owner: ItemOwner
+    createdBy: string
+    name?: string
+    ref?: string
+    quantity?: number
+  },
 ): Promise<Item> {
   const fields: ItemFields = {
     name: input.name ?? 'Projecteur',
     categoryId: 'lighting',
-    quantity: 1,
+    quantity: input.quantity ?? 1,
     brand: null,
     model: null,
     serialNumber: null,

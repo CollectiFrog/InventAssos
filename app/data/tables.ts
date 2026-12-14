@@ -184,12 +184,8 @@ export const items = table({
     category_id: c.text(),
     brand: c.text().nullable(),
     model: c.text().nullable(),
-    serial_number: c.text().nullable(),
     ref: c.text().nullable(),
-    quantity: c.integer(),
-    condition: c.enum(itemConditions).nullable(),
     replacement_value: c.decimal(10, 2).nullable(),
-    location_id: c.uuid(),
     /** The owning actor: a collectif or a person (ADR 0040). */
     owner_id: c.uuid(),
     archived_at: c.timestamp({ withTimezone: true }).nullable(),
@@ -200,8 +196,19 @@ export const items = table({
   },
 })
 
-/** An item as the app reads it: the row, plus its owner split by kind (exactly one is set). */
+/**
+ * An item as the app reads it: the row, its owner split by kind (exactly one is set), and its stock
+ * read from its pieces (`item_units`): how many, where most of them are, their most common
+ * condition, and the serial number of a single piece.
+ */
 export type Item = TableRow<typeof items> & {
   owner_collectif_id: string | null
   owner_user_id: string | null
+  quantity: number
+  location_id: string
+  condition: ItemCondition | null
+  serial_number: string | null
 }
+
+/** Most pieces one item may have: each is a row (US-0.11.1). */
+export const maxItemQuantity = 9999

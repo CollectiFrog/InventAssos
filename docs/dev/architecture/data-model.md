@@ -5,8 +5,9 @@ sidebar:
   order: 2
 ---
 
-Ownership and storage are separate (ADR 0009): an item has one owner, a collectif **or** a user,
-and always sits in one location, itself owned by a collectif **or** a user. From V0.11 every owner
+Ownership and storage are separate (ADR 0009): an item has one owner, a collectif **or** a user;
+each of its pieces (`item_units`, V0.11) always sits in one location, itself owned by a collectif
+**or** a user. From V0.11 every owner
 is an **actor** (ADR 0040): a person and a collectif share one ID space, and `owner_id` points to
 `actors`; the data modules split it back by kind for the permission rules.
 
@@ -17,8 +18,11 @@ erDiagram
   users ||--o{ collectif_members : "belongs"
   collectifs ||--o{ collectif_members : "has"
   actors ||--o{ locations : "owns"
-  locations ||--o{ items : "stores"
   actors ||--o{ items : "owns"
+  items ||--o{ item_units : "has"
+  locations ||--o{ item_units : "stores"
+  kits ||--o{ item_units : "groups"
+  locations ||--o{ kits : "stores"
   categories ||--o{ items : "classifies"
 ```
 
@@ -30,7 +34,10 @@ erDiagram
 | `collectif_members` | user_id, collectif_id, role, status, requested_at, validated_by, validated_at                                                                                                                                          | (user_id, collectif_id) primary key; role ∈ member, responsible; status ∈ pending, active, rejected, removed; an active collectif keeps ≥ 1 active responsible (checked in the removal transaction, rows locked `FOR UPDATE`)|
 | `locations`      | id, name, city, address, notes, owner_id | owner_id → actors, deleted with it; name unique per owner, compared with `inv_fold` (US-0.11.1) |
 | `categories`     | id (text key), name (French), position | seeded by migration 0007 (sound, lighting, video, structure, scenery, power, cabling, other); from V0.7 managed by admins; `name` unique; a category used by an item cannot be deleted (move its items first) |
-| `items`          | id, name, description, category_id, brand, model, serial_number, ref, quantity, condition, replacement_value, location_id, owner_id, archived_at, archive_reason, created_by, created_at, updated_at | quantity ≥ 1; location_id required, `ON DELETE RESTRICT`; owner_id → actors, `RESTRICT`; condition ∈ new, good, worn, repair, broken; archive_reason ∈ sold, lost, broken, other, moderated, set iff archived_at; ref (≤ 60 chars, stored NFC, no C0/DEL/C1 control character) unique per owner with `inv_fold`, archived items included (US-0.10.3) |
+| `items`          | id, name, description, category_id, brand, model, ref, replacement_value, owner_id, archived_at, archive_reason, created_by, created_at, updated_at | owner_id → actors, `RESTRICT`; archive_reason ∈ sold, lost, broken, other, moderated, set iff archived_at; ref (≤ 60 chars, stored NFC, no C0/DEL/C1 control character) unique per owner with `inv_fold`, archived items included (US-0.10.3). Quantity, location, condition and serial number are read from its pieces: count, most common location and condition, the single piece's serial |
+| `item_units`     | id, item_id, owner_id, label, serial_number, location_id, condition, kit_id, notes, acquired_at, retired_at, retire_reason, created_at, updated_at | one row per physical piece (US-0.11.1); (item_id, owner_id) → items; location required, `RESTRICT`; condition ∈ new, good, worn, repair, broken or null; label unique per owner with `inv_fold`; serial unique per item; a piece in a kit sits where the kit sits ((kit_id, location_id) → kits, `ON UPDATE CASCADE`); retired with a reason ∈ sold, lost, broken, other, never deleted once it has a history; at most 9,999 per item |
+| `kits`           | id, owner_id, label, location_id, lendable, notes, retired_at, created_at, updated_at | « lots » in the UI: a named set of pieces of one owner, possibly of several items; label unique per owner with `inv_fold`; lendable from V1.4 |
+| `condition_reports` | id, item_id, unit_id, booking_id, condition, quantity, note, reported_by, reported_at | a dated condition with its author: one labelled piece (`unit_id`, quantity 1) or a number of unlabelled pieces of an item |
 | `sessions`       | id, user_id, data (jsonb), expires_at, created_at                                                                                                                                                                      | signed-in sessions only (visitors' stay in the cookie); user_id → users, deleted with the user; expired rows purged hourly (ADR 0017)                                                                         |
 | `sign_in_tokens` | token_hash, user_id, purpose, expires_at, used_at, created_at                                                                                                                                                          | only the SHA-256 of the token is stored; single use; purpose ∈ sign_in (15 min), password_reset (30 min)                                                                                                      |
 | `rate_limits`    | key_hash, hits, reset_at                                                                                                                                                                                               | key_hash is a SHA-256 of the limited key (no address stored); purged hourly once reset_at passed (ADR 0018)                                                                                                   |

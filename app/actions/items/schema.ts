@@ -1,7 +1,7 @@
 import * as s from 'remix/data-schema'
 import * as f from 'remix/data-schema/form-data'
 
-import { itemConditions } from '../../data/tables.ts'
+import { itemConditions, maxItemQuantity } from '../../data/tables.ts'
 import { optionalLine, optionalText, requiredText } from '../../validation.ts'
 
 const quantity = s
@@ -10,6 +10,7 @@ const quantity = s
   .refine((value) => /^\d{1,6}$/.test(value), 'Indiquez un nombre entier.')
   .transform(Number)
   .refine((value) => value >= 1, 'Au moins 1.')
+  .refine((value) => value <= maxItemQuantity, 'Au plus 9 999.')
 
 const euros = s
   .defaulted(s.string(), '')
@@ -38,6 +39,18 @@ export const itemFieldsSchema = f.object({
   replacementValue: f.field(euros),
   description: f.field(optionalText(2000)),
 })
+
+/** Error under « Numéro de série » when several pieces would share it (US-0.11.1). */
+export const serialNumberQuantityMessage =
+  'Un numéro de série désigne un seul exemplaire : mettez la quantité à 1, ou laissez ce champ vide.'
+
+/** True when a serial number is given for more than one piece. */
+export function serialNumberShared(fields: {
+  quantity: number
+  serialNumber: string | null
+}): boolean {
+  return fields.quantity > 1 && fields.serialNumber !== null
+}
 
 /** Error under « Référence » when the actor is not the owner (US-0.10.3). */
 export const refOwnerOnlyMessage =
