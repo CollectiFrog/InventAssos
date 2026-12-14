@@ -477,7 +477,8 @@ optional label; a **lot** (kit) is a named set of pieces stored, moved and later
       means restoring that backup with the previous image (ADR 0040).
 - **US-0.11.2 Where the pieces are.** As a member, I want an item's page to show how many pieces are
   where and in which condition, so that I know there are 2 in Rennes, 7 in Chartres and 1 to repair.
-    - Adding an item with a quantity creates that many unlabelled pieces at the chosen location.
+    - Adding an item with a quantity creates that many unlabelled pieces at the chosen location,
+      with the purchase date if given (optional field of the add form).
     - Lists show the total; the item page shows each group (place, condition, kit) and the labelled
       pieces.
 - **US-0.11.3 Move pieces, record their condition.** As the owner or the manager of a location, I
@@ -491,8 +492,8 @@ optional label; a **lot** (kit) is a named set of pieces stored, moved and later
     - Optional; a label is unique per owner, case and accents ignored, like item references.
 - **US-0.11.5 Kits.** As the owner or the manager of a location, I want to group pieces in a named
   kit (« lot »), so that a case and its content are stored and moved as one.
-    - Create, rename, add or remove pieces (labelled ones, or a number of unlabelled ones), move the
-      kit with its content, dissolve it.
+    - Create, rename (one name, « LOT-A valise rouge »), add or remove pieces (labelled ones, or a
+      number of unlabelled ones), move the kit with its content, dissolve it.
     - A kit may hold pieces of several items, all of the same owner; a piece is in one kit at most.
     - « Mettre à part » turns one piece into a kit of one.
     - A kit page lists its content and the condition of each piece.
@@ -543,7 +544,9 @@ These stories complement the [GDPR checklist](../gdpr-checklist/).
 | US-0.11.7 | Export format once items have pieces?            | one line per item, place and condition; labels in a column                   |
 | US-0.11.5 | Who manages a collectif's kits?                  | as for its items: its members and responsibles                               |
 | V1.4      | Who books kits for a collectif?                  | decided: any member of the collectif (2026-12-13)                            |
-| V1.1      | Can a share let another collectif edit an item?  | open: the target model has an `edit` share right                             |
+| V1.1      | Can a share let another collectif edit an item?  | decided: no; shares grant seeing or borrowing (2026-12-14)                   |
+| —         | How is the models catalogue fed and kept clean?  | open: anyone proposes, the add form finds existing models first; who merges? |
+| V1.3      | How early must a kit be requested?               | decided: a notice period per owner (collectif or person), not per kit        |
 | US-0.6.3  | Contact when there is no phone?                  | a form that e-mails the owner without revealing their address                |
 | US-0.2.4  | Can a rejected account apply again?              | yes                                                                          |
 | US-0.2.2  | Link and session duration?                       | link 15 min, single use; session 30 days                                     |

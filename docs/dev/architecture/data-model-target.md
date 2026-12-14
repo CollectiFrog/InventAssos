@@ -31,20 +31,20 @@ creates 200 rows.
 
 | Table                    | v2 name             | Origin       | What changes from the v2                                                                         |
 |--------------------------|---------------------|--------------|--------------------------------------------------------------------------------------------------|
-| `actors`                 | `acteur`            | v2           | text + check values; replaces the `collectif_id ⊕ user_id` pairs; no `created_at` (the subtype's) |
+| `actors`                 | `acteur`            | v2           | text + check values; replaces the `collectif_id ⊕ user_id` pairs; no `created_at` (the subtype's); `notice_period`: how early the owner wants kit requests |
 | `users`                  | `personne`          | v2 + today   | `status`, `role`, `password_hash`, `phone`, `deleted_at` instead of `compte_valide`; `is_platform_admin` dropped (written, never used for a decision) |
 | `collectifs`             | `collectif`         | v2 + today   | approval life cycle, description, contact phone; city required; slug unique unless rejected     |
 | `collectif_members`      | `membre`            | v2 + today   | `status` (requests), roles member and responsible, `requested_at`/`validated_at`                |
 | `locations`              | `lieu`              | v2 + today   | city required, notes, name unique per owner with `inv_fold`                                      |
 | `categories`             | enum `categorie`    | today        | admin-managed table kept (E2); `parent_id` dropped (never set, never read)                       |
-| `models`                 | `modele`            | v2           | `category_id`, identity with `inv_fold`, merge check; `specs` is the model's shared data sheet, never copied into items |
+| `models`                 | `modele`            | v2           | the shared catalogue: brand, `product_line` (« gamme »), model, data sheet (`specs`), never copied into items; identity brand + model with `inv_fold`; a trigram index lets the add form find a model before creating one; curation open |
 | `items`                  | `objet`             | v2 + today   | archive and reason, free brand and model, `ref` with `inv_fold`, `unique (id, owner_id)`; no stock column; lending settings moved to kits; no `fiche` (the description covers it; an override of the model's sheet comes with a story) |
-| `item_units`             | `lot`, reworked     | v2           | one row per piece; optional label (unique per owner) and serial; location required, `RESTRICT`; retired, not deleted |
-| `kits`                   | —                   | added        | "lot" in the UI and the unit of lending; its pieces sit where it sits (composite key, `ON UPDATE CASCADE`); may mix items; `lendable`, `notice_period` |
+| `item_units`             | `lot`, reworked     | v2           | one row per piece; optional label (unique per owner) and serial; purchase date (`acquired_at`, asked when adding an item); location required, `RESTRICT`; retired, not deleted |
+| `kits`                   | —                   | added        | "lot" in the UI and the unit of lending; one name (`label`, « LOT-A valise rouge »); its pieces sit where it sits (composite key, `ON UPDATE CASCADE`); may mix items; `lendable` |
 | `item_deletion_requests` | —                   | today        | unchanged                                                                                        |
 | `item_photos`            | —                   | added (V0.11) | one photo per item for now (unique `item_id`, dropped to allow several); the file in a private MinIO bucket ([ADR 0041](../../adr/0041-item-photos-in-minio/)) |
 | `storage_garbage`        | —                   | added (V0.11) | object-store keys to delete, queued by a trigger when a photo is replaced or its item deleted    |
-| `shares`                 | `partage`           | v2           | `created_by`, no self share                                                                      |
+| `shares`                 | `partage`           | v2           | rights `see` and `borrow` (the v2's `editer` dropped); `created_by`, no self share |
 | `bookings`               | `reservation`       | v2           | one `owner_id`, requester set null, `cancelled_by/at`, `checked_out_at`, `returned_at` (S6, S7, E5) |
 | `booking_kits`           | `reservation_ligne` | v2, reworked | the kits a booking lends; period and status copied and kept in step by the foreign key, so an exclusion constraint forbids two accepted bookings of a kit that overlap |
 | `booking_kit_units`      | —                   | added        | the content of each kit recorded at check-out; a piece not returned keeps `returned_at` empty    |
@@ -69,7 +69,7 @@ creates 200 rows.
   keeping the decision. Requests may overlap; acceptance is exclusive: an exclusion constraint on
   `(kit_id, period)` refuses a second accepted or out booking of the same kit over overlapping dates.
   PostgreSQL enforces it under concurrency at every isolation level (tested). A kit that is not
-  lendable, retired, or asked for within its notice period is refused. At check-out
+  lendable, retired, or asked for within its owner's notice period is refused. At check-out
   (`check_out_booking`) the content of each kit is recorded in `booking_kit_units` and frozen until
   return: nothing enters or leaves the kit, the kit does not move. `return_booking` closes the
   booking and lists the missing pieces (`missing_after_return`). A booked kit holding a piece to
@@ -81,7 +81,7 @@ On PostgreSQL 16: the script below loads; 50 labelled strips, 200 anonymous XLR 
 both behave as described (kit moved with its content, a kit piece cannot move alone, anonymous
 pieces moved, reported, deleted as a typo or retired as lost, labels unique per owner). Bookings:
 LOT-A and a kit of one lent from 10 to 13 April; an overlapping request accepted second is refused;
-a kit that is not lendable, or asked within its 7-day notice, is refused; a kit of another owner
+a kit that is not lendable, or asked within its owner's 7-day notice, is refused; a kit of another owner
 cannot join the booking; the borrower search lists the kits holding an item with their next free
 date; a piece reported broken shows a warning; while out the kit's content and place are frozen
 and anonymous picks never take its pieces; a missing piece shows after return; cancelling keeps the
@@ -141,11 +141,12 @@ one file: its proof will be a schema dump equal to this page's):
 Part 1, actors:
 
 ```sql
--- Part 1: actors; owners point to them
+-- Phase 1 (release N): actors and lots, old columns kept and written by the app
 create table actors (
   id uuid primary key default gen_random_uuid(),
   kind text not null,
   default_visibility text not null default 'collectifs',
+  notice_period interval not null default '0 days',
   constraint actors_kind_ck check (kind in ('person', 'collectif')),
   constraint actors_visibility_ck check (default_visibility in ('private', 'collectifs', 'public')),
   constraint actors_id_kind_uq unique (id, kind)
@@ -179,20 +180,17 @@ Part 2, pieces and kits (a serial number goes to the piece when the item is a si
 to every piece's notes; an archived item's pieces are retired):
 
 ```sql
--- Part 2: kits and pieces, one row per unit of each item
+-- Phase 1 (release N), after the actors part: kits and pieces, one row per unit of each item
 create table kits (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null references actors (id) on delete restrict,
   label text not null,
-  name text,
   location_id uuid not null references locations (id) on delete restrict,
   lendable boolean not null default false,
-  notice_period interval not null default '0 days',
   notes text,
   retired_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint kits_notice_ck check (notice_period >= interval '0'),
   constraint kits_label_ck check (label = btrim(label) and length(label) between 1 and 60),
   constraint kits_id_owner_uq unique (id, owner_id),
   constraint kits_id_location_uq unique (id, location_id)
@@ -270,8 +268,13 @@ be atomic or filter listings live in SQL functions, called from one data module 
 member of a collectif may book kits for it; one photo per item for now (`item_photos` keeps a
 unique key on `item_id`: allowing several means dropping it).
 
-Open: the `edit` share right (V1.1); the second clean-up (`models`, `item_units.acquired_at`,
-`kits.notice_period`, `kits.name`, display views kept in SQL or moved to the data modules).
+Decided on 2026-12-14: shares grant `see` or `borrow`, no `edit`; the catalogue (`models`) stays,
+with a range (`product_line`) and a search index, its curation to define; the purchase date stays on
+pieces and is asked when adding an item; the notice period is the owner's (`actors`), not each
+kit's; a kit has one name (`label`).
+
+Open: how the catalogue is fed and kept free of duplicates (proposed, validated, merged: by whom);
+display views kept in SQL or moved to the data modules.
 
 Decided by default: English names, `users` and `collectifs` keep theirs; `text` + `check`, no
 `citext`, `btree_gist` only for the booking exclusion; a nullable condition means "not stated"; "lot" in the UI is a kit, which
@@ -326,6 +329,8 @@ create table actors (
   id                 uuid primary key default gen_random_uuid(),
   kind               text not null,
   default_visibility text not null default 'collectifs',
+  notice_period      interval not null default '0 days',   -- how early to ask for a kit
+  constraint actors_notice_ck check (notice_period >= interval '0'),
   constraint actors_kind_ck check (kind in ('person', 'collectif')),
   constraint actors_visibility_ck check (default_visibility in ('private', 'collectifs', 'public')),
   constraint actors_id_kind_uq unique (id, kind)
@@ -447,10 +452,16 @@ create table categories (
 );
 create unique index categories_name_uq on categories (inv_fold(trim(name)));
 
+-- The shared catalogue: what a model of equipment is (brand, range, model,
+-- data sheet). Open to every user, with no duplicate: identity is brand +
+-- model, case and accents ignored, and the trigram index lets the add form
+-- find an existing model before creating one. How it is curated is an open
+-- point (proposed, validated, merged).
 create table models (
   id                 uuid primary key default gen_random_uuid(),
   category_id        text not null references categories (id),
   brand              text,
+  product_line       text,                         -- « gamme »
   model              text not null,
   replacement_value  numeric(10, 2),
   specs              jsonb not null default '{}',   -- the model's data sheet, shared
@@ -465,6 +476,7 @@ create table models (
 );
 create unique index models_identity_uq on models (inv_fold(trim(coalesce(brand, ''))), inv_fold(trim(model)));
 create index models_category_idx on models (category_id);
+create index models_search_trgm on models using gin ((inv_fold(coalesce(brand, '') || ' ' || coalesce(product_line, '') || ' ' || model)) gin_trgm_ops);
 
 -- ---------------------------------------------------------------------
 -- 4. Inventory: locations, items, kits, pieces
@@ -528,16 +540,13 @@ create index items_name_trgm on items using gin (inv_fold(name) gin_trgm_ops);
 create table kits (
   id          uuid primary key default gen_random_uuid(),
   owner_id    uuid not null references actors (id) on delete restrict,
-  label       text not null,                    -- LOT-A
-  name        text,                             -- « Strips scène, valise rouge »
+  label       text not null,                    -- « LOT-A valise rouge »
   location_id uuid not null references locations (id) on delete restrict,
   lendable    boolean not null default false,
-  notice_period interval not null default '0 days',
   notes       text,
   retired_at  timestamptz,
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now(),
-  constraint kits_notice_ck check (notice_period >= interval '0'),
   constraint kits_label_ck check (label = btrim(label) and length(label) between 1 and 60),
   constraint kits_id_owner_uq unique (id, owner_id),
   constraint kits_id_location_uq unique (id, location_id)
@@ -639,7 +648,7 @@ create table shares (
   created_by  uuid references users (id) on delete set null,
   created_at  timestamptz not null default now(),
   constraint shares_target_ck check (num_nonnulls(owner_id, item_id) = 1),
-  constraint shares_access_ck check (access in ('see', 'borrow', 'edit')),
+  constraint shares_access_ck check (access in ('see', 'borrow')),
   constraint shares_self_ck check (owner_id is distinct from grantee_id)
 );
 create unique index shares_inventory_uq on shares (owner_id, grantee_id, access) where owner_id is not null;
@@ -719,16 +728,18 @@ create table booking_kit_units (
 );
 create index booking_kit_units_unit_idx on booking_kit_units (unit_id);
 
--- A request may only name a lendable kit, not retired, asked early enough.
+-- A request may only name a lendable kit, not retired, asked early enough
+-- (the owner's notice period).
 create function booking_kits_check() returns trigger language plpgsql as $$
-declare k kits;
+declare k kits; v_notice interval;
 begin
   select * into k from kits where id = new.kit_id;
+  select notice_period into v_notice from actors where id = k.owner_id;
   if not k.lendable or k.retired_at is not null then
     raise exception 'kit % is not lendable', k.label using errcode = '23514';
   end if;
-  if tg_op = 'INSERT' and new.status = 'requested' and lower(new.period) < now() + k.notice_period then
-    raise exception 'kit % needs % notice', k.label, k.notice_period using errcode = '23514';
+  if tg_op = 'INSERT' and new.status = 'requested' and lower(new.period) < now() + v_notice then
+    raise exception 'kit % needs % notice', k.label, v_notice using errcode = '23514';
   end if;
   return new;
 end $$;
@@ -919,15 +930,17 @@ begin
   update kits set retired_at = now(), lendable = false, updated_at = now() where id = p_kit;
 end $$;
 
--- Add n anonymous pieces (creation, import, purchase).
+-- Add n anonymous pieces (creation, import, purchase), with their purchase
+-- date when it is known.
 create function add_units(p_item uuid, p_location uuid, p_qty integer,
-                          p_condition text default null, p_kit uuid default null) returns integer
+                          p_condition text default null, p_kit uuid default null,
+                          p_acquired_at date default null) returns integer
 language plpgsql as $$
 declare n integer;
 begin
   if p_qty < 1 then raise exception 'quantity must be at least 1'; end if;
-  insert into item_units (item_id, owner_id, location_id, condition, kit_id)
-  select i.id, i.owner_id, p_location, p_condition, p_kit
+  insert into item_units (item_id, owner_id, location_id, condition, kit_id, acquired_at)
+  select i.id, i.owner_id, p_location, p_condition, p_kit, p_acquired_at
   from items i, generate_series(1, p_qty) where i.id = p_item;
   get diagnostics n = row_count;
   if n = 0 then raise exception 'unknown item'; end if;
