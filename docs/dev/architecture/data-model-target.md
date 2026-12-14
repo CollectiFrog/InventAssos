@@ -18,7 +18,7 @@ and reworked so that every piece of equipment can carry its own label. Nothing h
 | Objet          | what an owner has, described once                          | LED strip 1 m                                  | `items`                           |
 | Exemplaire     | each physical piece, labelled or not                       | STRIP-07; one of 200 XLR cables                | `item_units`, one row per piece   |
 | Lot            | a named set of pieces, stored, moved and lent together     | LOT-A "red case": STRIP-01 to 08 + 10 XLR; STRIP-09 alone, a kit of one | `kits`              |
-| Vrac           | the unlabelled pieces, counted                             | 190 XLR at the storage room, good condition    | view `item_stock`                 |
+| Vrac           | the unlabelled pieces, counted                             | 190 XLR at the storage room, good condition    | query `itemStock` (pieces module) |
 
 Why one row per piece rather than a stored quantity (the v2's lot): a label can be given to any
 piece without a second model; stock, bulk and kit contents are all counts of one table, so they
@@ -72,8 +72,8 @@ creates 200 rows.
   lendable, retired, or asked for within its owner's notice period is refused. At check-out
   (`check_out_booking`) the content of each kit is recorded in `booking_kit_units` and frozen until
   return: nothing enters or leaves the kit, the kit does not move. `return_booking` closes the
-  booking and lists the missing pieces (`missing_after_return`). A booked kit holding a piece to
-  repair is shown in `booked_kit_warnings`, never blocked.
+  booking and lists the missing pieces (`missingAfterReturn` in the bookings module). A booked kit
+  holding a piece to repair is shown by `bookedKitWarnings`, never blocked.
 
 ## Verification
 
@@ -135,7 +135,7 @@ Rolling back means restoring that backup with the V0.10 image: the migration can
 running, which ADR 0013 otherwise asks (exception recorded in ADR 0040).
 
 The migration, in order (parts 1 to 3 tested on migrations 0001 to 0020 with sample data; the
-creation of the remaining tables, functions and views is the schema below, not yet assembled into
+creation of the remaining tables and functions is the schema below, not yet assembled into
 one file: its proof will be a schema dump equal to this page's):
 
 Part 1, actors:
@@ -273,8 +273,12 @@ with a range (`product_line`) and a search index, its curation to define; the pu
 pieces and is asked when adding an item; the notice period is the owner's (`actors`), not each
 kit's; a kit has one name (`label`).
 
-Open: how the catalogue is fed and kept free of duplicates (proposed, validated, merged: by whom);
-display views kept in SQL or moved to the data modules.
+No views in the database (decided on 2026-12-14): stock, bulk, kit contents, loan history and the
+booking warnings are queries in one data module each, listed at the end of the schema. A view
+would run at the same speed; a query in the module changes with its page, in an ordinary PR,
+without a migration.
+
+Open: how the catalogue is fed and kept free of duplicates (proposed, validated, merged: by whom).
 
 Decided by default: English names, `users` and `collectifs` keep theirs; `text` + `check`, no
 `citext`, `btree_gist` only for the booking exclusion; a nullable condition means "not stated"; "lot" in the UI is a kit, which
@@ -885,25 +889,7 @@ begin
   return n;
 end $$;
 
--- Booked kits whose content cannot all leave: shown, never blocking.
-create view booked_kit_warnings as
-select bk.booking_id, bk.kit_id, k.label, lower(bk.period) as starts_at,
-       count(u.id)::int as pieces,
-       count(u.id) filter (where u.condition in ('repair', 'broken'))::int as not_lendable
-from booking_kits bk
-join kits k on k.id = bk.kit_id
-left join item_units u on u.kit_id = bk.kit_id and u.retired_at is null
-where bk.status = 'accepted' and upper(bk.period) > now()
-group by bk.booking_id, bk.kit_id, k.label, bk.period
-having count(u.id) = 0 or count(u.id) filter (where u.condition in ('repair', 'broken')) > 0;
 
--- Pieces that did not come back.
-create view missing_after_return as
-select b.id as booking_id, b.owner_id, b.requester_id, bku.kit_id, bku.unit_id, u.item_id, u.label, b.returned_at
-from booking_kit_units bku
-join bookings b on b.id = bku.booking_id and b.status = 'returned'
-join item_units u on u.id = bku.unit_id
-where bku.returned_at is null;
 
 -- ---------------------------------------------------------------------
 -- 9. Piece operations. Labelled pieces are updated one by one; these
@@ -1096,40 +1082,8 @@ begin
 end $$;
 
 
--- ---------------------------------------------------------------------
--- 11. Display views
--- ---------------------------------------------------------------------
--- Bulk ("vrac") and labelled pieces, per item, place, condition and kit.
-create view item_stock as
-select item_id, location_id, condition, kit_id,
-       count(*)::int as quantity,
-       count(label)::int as labelled,
-       (count(*) - count(label))::int as anonymous
-from item_units
-where retired_at is null
-group by item_id, location_id, condition, kit_id;
 
-create view item_summary as
-select i.id as item_id,
-       item_quantity(i.id) as total,
-       item_lendable_quantity(i.id) as in_state,
-       (select count(*) from item_units u join kits k on k.id = u.kit_id
-        where u.item_id = i.id and u.retired_at is null and k.lendable and k.retired_at is null)::int as in_lendable_kits,
-       (select count(*) from booking_kit_units bku join bookings b on b.id = bku.booking_id
-        join item_units u on u.id = bku.unit_id
-        where u.item_id = i.id and b.status = 'out')::int as out_now
-from items i
-where i.archived_at is null;
 
--- What a kit holds, per item.
-create view kit_contents as
-select k.id as kit_id, k.label as kit_label, u.item_id,
-       count(*)::int as quantity,
-       count(*) filter (where u.condition in ('repair', 'broken'))::int as not_lendable,
-       array_agg(u.label order by u.label) filter (where u.label is not null) as labels
-from kits k join item_units u on u.kit_id = k.id and u.retired_at is null
-where k.retired_at is null
-group by k.id, k.label, u.item_id;
 
 -- For a borrower: the lendable kits holding an item, and whether each is free.
 create function kits_for_item(p_item uuid, p_period tstzrange)
@@ -1144,9 +1098,17 @@ language sql stable as $$
   group by k.id, k.label
 $$;
 
-create view loan_history as
-select bk.kit_id, k.label as kit_label, b.id as booking_id, b.owner_id, b.requester_id, b.requested_by,
-       lower(b.period) as starts_at, upper(b.period) as ends_at,
-       b.checked_out_at, b.returned_at, b.status, b.purpose, b.decided_at, b.decision_note
-from booking_kits bk join bookings b on b.id = bk.booking_id join kits k on k.id = bk.kit_id;
+-- ---------------------------------------------------------------------
+-- 11. Queries owned by the data modules (no views in the database)
+-- ---------------------------------------------------------------------
+-- Stock, kit contents, loan history and the booking warnings are plain
+-- queries in one data module each (decided on 2026-12-14): they change with
+-- their page, in an ordinary PR, without a migration. A view would run at the
+-- same speed; the module keeps one definition per query all the same.
+--   app/data/units.ts     itemStock(item)      bulk: pieces per place, condition, kit
+--                         itemSummary(items)   total, in state, in lendable kits, out now
+--   app/data/kits.ts      kitContents(kit)     pieces per item, not lendable, labels
+--   app/data/bookings.ts  loanHistory(kit)     the kit's bookings
+--                         bookedKitWarnings(owner)   booked kits holding a piece to repair
+--                         missingAfterReturn(owner)  pieces that did not come back
 ```
