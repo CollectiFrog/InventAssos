@@ -32,7 +32,6 @@ describe('platform admins from PLATFORM_ADMIN_EMAILS (US-0.2.5)', () => {
 
     const user = await findUserByEmail(db, 'boss@example.org')
     assert.equal(user?.status, 'active')
-    assert.equal(user?.is_platform_admin, true)
     assert.equal(user?.name, 'boss')
     const account = await client.get(routes.account.profile.index.href())
     assert.equal(account.status, 200)
@@ -47,7 +46,6 @@ describe('platform admins from PLATFORM_ADMIN_EMAILS (US-0.2.5)', () => {
 
     const user = await findUserByEmail(db, 'boss@example.org')
     assert.equal(user?.status, 'active')
-    assert.equal(user?.is_platform_admin, true)
   })
 
   it('never gives admin rights to an e-mail that is not listed', async () => {
@@ -58,7 +56,6 @@ describe('platform admins from PLATFORM_ADMIN_EMAILS (US-0.2.5)', () => {
 
     await signIn(app, client, 'pat@example.org')
 
-    assert.equal((await findUserByEmail(db, 'pat@example.org'))?.is_platform_admin, false)
     const account = await client.get(routes.account.profile.index.href())
     assert.doesNotMatch(account.text, adminBadge)
   })
@@ -78,7 +75,6 @@ describe('platform admins from PLATFORM_ADMIN_EMAILS (US-0.2.5)', () => {
     assert.doesNotMatch(await account.text(), adminBadge)
 
     await signIn(unlisted, unlisted.client(), 'boss@example.org')
-    assert.equal((await findUserByEmail(db, 'boss@example.org'))?.is_platform_admin, false)
   })
 
   it('does not create an account for an unknown e-mail that is not listed', async () => {

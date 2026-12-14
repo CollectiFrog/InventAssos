@@ -5,7 +5,13 @@ import { createController } from 'remix/router'
 import { logAction } from '../../../data/audit-log.ts'
 import { listCategories } from '../../../data/categories.ts'
 import { createItem, type ItemOwner, isRefConflict, refTaken } from '../../../data/items.ts'
-import { createLocation, findLocationById, type LocationOwner } from '../../../data/locations.ts'
+import {
+  createLocation,
+  findLocationById,
+  type LocationOwner,
+  locationNameTaken,
+  locationNameTakenMessage,
+} from '../../../data/locations.ts'
 import { findUserByEmail, normalizeEmail } from '../../../data/users.ts'
 import type { CurrentUser } from '../../../middleware/current-user.ts'
 import type { AppContext } from '../../../middleware/index.ts'
@@ -30,6 +36,8 @@ import {
   newLocationSchema,
   refOwnerOnlyMessage,
   refTakenMessage,
+  serialNumberQuantityMessage,
+  serialNumberShared,
 } from '../schema.ts'
 
 /** Fields of the add form besides the item's own (owner, location, new location). */
@@ -117,6 +125,10 @@ export default createController(routes.items.create, {
         const described = parseForm(newLocationSchema, formData)
         if (described.ok) {
           const { newLocationName: name, newLocationCity: city } = described.value
+          // US-0.11.1: two locations of one owner never share a name.
+          if (await locationNameTaken(db, owner, name)) {
+            errors.newLocationName = locationNameTakenMessage
+          }
           newLocation = { owner, name, city }
         } else Object.assign(errors, described.errors)
       } else {
@@ -143,6 +155,9 @@ export default createController(routes.items.create, {
       if (!parsed.ok) Object.assign(errors, parsed.errors)
       if (parsed.ok && !categoryIds.has(parsed.value.categoryId)) {
         errors.categoryId = 'Catégorie inconnue.'
+      }
+      if (parsed.ok && serialNumberShared(parsed.value)) {
+        errors.serialNumber = serialNumberQuantityMessage
       }
       // US-0.10.3: a reference names one object of its owner, archived ones included.
       if (parsed.ok && owner !== null && parsed.value.ref !== null) {

@@ -32,7 +32,7 @@ per story when its version is planned; the issue links back here.
 | UC18 | Browse and search the inventory                 | Validated user                | V0.6    |
 | UC30 | Browse the collectifs directory                 | Validated user                | V0.7    |
 | UC19 | See an item and contact its owner               | Validated user                | V0.6    |
-| UC20 | Add or change an item's photo                   | Owner, location manager       | V0.11   |
+| UC20 | Add or change an item's photo                   | Owner, location manager       | V0.12   |
 | UC21 | Import a CSV or Excel inventory                 | Responsible, validated user   | V0.10   |
 | UC22 | Export an inventory                             | Responsible, validated user   | V0.10   |
 | UC23 | Export own data or delete own account           | Validated user                | V1.0    |
@@ -46,6 +46,9 @@ per story when its version is planned; the issue links back here.
 | UC31 | Delete an item, or ask to delete it             | Responsible, owner, member    | V0.8    |
 | UC32 | Name or remove an admin                         | Admin                         | V0.10.x |
 | UC33 | Sign in with a password                         | User                          | V0.10.x |
+| UC34 | Move pieces or record their condition           | Owner, location manager       | V0.11   |
+| UC35 | Label a piece                                   | Owner, location manager       | V0.11   |
+| UC36 | Group pieces in a kit, move or dissolve a kit   | Owner, location manager       | V0.11   |
 
 ## V0.1 — Foundations
 
@@ -445,15 +448,74 @@ Remarks gathered from the first weeks of use, shipped together as one patch.
       (link to the repository), « Un projet Collecti’FROG », « Mentions légales ».
     - « Mentions légales » opens `/mentions-legales`, a page under construction until V1.0.
     - Signed-in users keep their dashboard; pending accounts keep the short presentation.
+- **US-0.10.25 Collecti'FROG's frog as the logo.** As a user, I want the same logo wherever I meet
+  AssoMatos, so that I recognise the service and who runs it.
+    - The frog, in the accent purple of the theme, replaces « AM » in the sidebar and the rail, and
+      stands before « AssoMatos » in the top bar (phones, sign-in and sign-up pages).
+    - The browser tab shows the frog in white on a purple square.
 
-## V0.11 — Photos
+## V0.11 — Data model
 
-Moved from V0.9: photos wait for the re-architecture of storage and backups (the store, MinIO or
-another, is chosen then).
+The whole database moves to the [target data model](../../architecture/data-model-target/) in one
+release ([ADR 0040](../../adr/0040-target-data-model/)). Words used below, as on screen: an
+**objet** (item) is what an owner has; an **exemplaire** (piece) is each physical piece, with an
+optional label; a **lot** (kit) is a named set of pieces stored, moved and later lent together; the
+**vrac** (bulk) is the unlabelled pieces, counted.
 
-- **US-0.11.1 Item photo.** As the owner or the manager of its location, I want to add or replace an
+- **US-0.11.1 Same app, new model.** As a member, I want everything I did in V0.10 to work the same
+  after the change, so that the migration goes unnoticed.
+    - One migration creates the target model and moves the data; it runs at startup, inside one
+      transaction.
+    - Each item gets as many pieces as its quantity, at its location and in its condition; a serial
+      number goes to the piece when the quantity is 1, else to every piece's notes; an archived
+      item's pieces are retired. Proof queries after the move return 0 (`quantity_mismatch`, owners).
+    - Owners and location owners become actors; who sees and edits what does not change, except
+      "stored in a location I keep", which now reads "one of its pieces is in a location I keep".
+      The permissions page and matrix follow.
+    - The tables for photos, sharing and booking are created empty; no screen uses them yet.
+    - Before deploying: a backup, and the migration rehearsed on a copy of production. Rolling back
+      means restoring that backup with the previous image (ADR 0040).
+- **US-0.11.2 Where the pieces are.** As a member, I want an item's page to show how many pieces are
+  where and in which condition, so that I know there are 2 in Rennes, 7 in Chartres and 1 to repair.
+    - Adding an item with a quantity creates that many unlabelled pieces at the chosen location,
+      with the purchase date if given (optional field of the add form).
+    - Lists show the total; the item page shows each group (place, condition, kit) and the labelled
+      pieces.
+- **US-0.11.3 Move pieces, record their condition.** As the owner or the manager of a location, I
+  want to move some of an item's pieces, or mark some as to repair, so that the inventory says where
+  and in which state each piece is.
+    - Replaces "move an item" and the item's condition field.
+    - A condition change writes a dated report with its author, shown in the item's history.
+    - A piece in a kit moves only with its kit.
+- **US-0.11.4 Label a piece.** As the owner or the manager of its location, I want to give one piece
+  its own label (STRIP-07) and serial number, so that I follow that piece.
+    - Optional; a label is unique per owner, case and accents ignored, like item references.
+- **US-0.11.5 Kits.** As the owner or the manager of a location, I want to group pieces in a named
+  kit (« lot »), so that a case and its content are stored and moved as one.
+    - Create, rename (one name, « LOT-A valise rouge »), add or remove pieces (labelled ones, or a
+      number of unlabelled ones), move the kit with its content, dissolve it.
+    - A kit may hold pieces of several items, all of the same owner; a piece is in one kit at most.
+    - « Mettre à part » turns one piece into a kit of one.
+    - A kit page lists its content and the condition of each piece.
+- **US-0.11.6 Pieces that leave.** As the owner or the manager of their location, I want to record
+  pieces sold, lost or broken, or remove pieces entered by mistake, so that the count is right and the
+  history kept.
+    - Sold, lost or broken pieces are retired and stay in the history; a mistake is removed only if
+      the piece has no history.
+- **US-0.11.7 Import and export with pieces.** As a responsible, I want import and export to keep
+  working, so that my spreadsheets still round-trip.
+    - Import: the quantity column creates unlabelled pieces; re-import by reference is unchanged.
+    - Export: one line per item, place and condition, labels in a column (open point).
+
+## V0.12 — Photos
+
+Needs no migration: the tables are created in V0.11. The store is a private MinIO bucket next to the
+app ([ADR 0041](../../adr/0041-item-photos-in-minio/)).
+
+- **US-0.12.1 Item photo.** As the owner or the manager of its location, I want to add or replace an
   item's photo, also from my phone, so that it is recognisable.
     - JPEG, PNG, WebP; size limit; resized; metadata (GPS included) stripped; deleted with the item.
+    - One photo per item for now; several later need no restructuring.
 
 ## V1.0 — Compliance
 
@@ -479,6 +541,12 @@ These stories complement the [GDPR checklist](../gdpr-checklist/).
 | Story     | Question                                         | Proposal                                                                     |
 |-----------|--------------------------------------------------|------------------------------------------------------------------------------|
 | US-1.0.4  | What happens to a leaving person's items?        | items stored at a collectif go to the collectif; others archived then purged |
+| US-0.11.7 | Export format once items have pieces?            | one line per item, place and condition; labels in a column                   |
+| US-0.11.5 | Who manages a collectif's kits?                  | as for its items: its members and responsibles                               |
+| V1.4      | Who books kits for a collectif?                  | decided: any member of the collectif (2026-12-13)                            |
+| V1.1      | Can a share let another collectif edit an item?  | decided: no; shares grant seeing or borrowing (2026-12-14)                   |
+| —         | How is the models catalogue fed and kept clean?  | open: anyone proposes, the add form finds existing models first; who merges? |
+| V1.3      | How early must a kit be requested?               | decided: a notice period per owner (collectif or person), not per kit        |
 | US-0.6.3  | Contact when there is no phone?                  | a form that e-mails the owner without revealing their address                |
 | US-0.2.4  | Can a rejected account apply again?              | yes                                                                          |
 | US-0.2.2  | Link and session duration?                       | link 15 min, single use; session 30 days                                     |

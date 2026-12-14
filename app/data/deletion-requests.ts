@@ -51,7 +51,7 @@ export async function listDeletionRequests(
     from item_deletion_requests r
     join items i on i.id = r.item_id
     join users u on u.id = r.requested_by
-    where i.owner_collectif_id = ${collectifId}
+    where i.owner_id = ${collectifId}
     order by r.requested_at, i.id
   `)
   return (result.rows ?? []).map((row) => ({

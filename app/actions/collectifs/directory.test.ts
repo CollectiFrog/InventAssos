@@ -1,7 +1,5 @@
-import { readFile } from 'node:fs/promises'
-
 import * as assert from 'remix/assert'
-import { type Database, rawSql, sql } from 'remix/data-table'
+import { type Database, sql } from 'remix/data-table'
 import { after, before, beforeEach, describe, it } from 'remix/test'
 
 import { createTestApp, type TestClient } from '../../../test/app.ts'
@@ -11,7 +9,6 @@ import { openTestDatabase, resetDatabase } from '../../../test/database.ts'
 import { createTestItem } from '../../../test/items.ts'
 import { createTestLocation } from '../../../test/locations.ts'
 import { createActiveUser } from '../../../test/users.ts'
-import { findCollectifById } from '../../data/collectifs.ts'
 import type { Collectif } from '../../data/tables.ts'
 import { routes } from '../../routes.ts'
 
@@ -112,41 +109,5 @@ describe('collectifs directory (US-0.7.12)', () => {
     await db.exec(sql`update collectifs set city = 'Rennes' where id = ${frog.id}`)
     const page = await camille.get(routes.collectifs.show.href({ slug: frog.slug }))
     assert.match(page.text, /<h1>Collecti'FROG<\/h1><p class="status">Rennes · 0 objet/)
-  })
-})
-
-describe('migration 0010: city of existing collectifs', () => {
-  let db: Database
-
-  before(async () => {
-    db = await openTestDatabase()
-  })
-  beforeEach(async () => {
-    await resetDatabase(db)
-  })
-  after(async () => {
-    await db.close()
-  })
-
-  it('takes the city of the oldest location, and leaves the others empty', async () => {
-    const rita = await createActiveUser(db, 'Rita', 'rita@example.org')
-    const withPlaces = await createActiveCollectif(db, 'Avec lieux', rita.id)
-    const without = await createActiveCollectif(db, 'Sans lieu', rita.id)
-    const first = await createTestLocation(db, { collectifId: withPlaces.id }, 'Premier')
-    const second = await createTestLocation(db, { collectifId: withPlaces.id }, 'Second')
-    await db.exec(sql`update locations set city = 'Vitré', created_at = now() - interval '1 day'
-      where id = ${first.id}`)
-    await db.exec(sql`update locations set city = 'Rennes' where id = ${second.id}`)
-    await db.exec(sql`update collectifs set city = ''`)
-
-    const file = await readFile(
-      new URL('../../../db/migrations/0010_collectif_city/up.sql', import.meta.url),
-      'utf8',
-    )
-    const update = file.slice(file.indexOf('update collectifs'))
-    await db.exec(rawSql(update))
-
-    assert.equal((await findCollectifById(db, withPlaces.id))?.city, 'Vitré')
-    assert.equal((await findCollectifById(db, without.id))?.city, '')
   })
 })

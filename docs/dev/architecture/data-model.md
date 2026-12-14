@@ -5,35 +5,52 @@ sidebar:
   order: 2
 ---
 
-Ownership and storage are separate (ADR 0009): an item has one owner, a collectif **or** a user,
-and always sits in one location, itself owned by a collectif **or** a user.
+Ownership and storage are separate (ADR 0009): an item has one owner, a collectif **or** a user;
+each of its pieces (`item_units`, V0.11) always sits in one location, itself owned by a collectif
+**or** a user. From V0.11 every owner
+is an **actor** (ADR 0040): a person and a collectif share one ID space, and `owner_id` points to
+`actors`; the data modules split it back by kind for the permission rules.
 
 ```mermaid
 erDiagram
+  actors ||--o| users : "is"
+  actors ||--o| collectifs : "is"
   users ||--o{ collectif_members : "belongs"
   collectifs ||--o{ collectif_members : "has"
-  collectifs ||--o{ locations : "owns"
-  users ||--o{ locations : "owns"
-  locations ||--o{ items : "stores"
-  collectifs ||--o{ items : "owns"
-  users ||--o{ items : "owns"
+  actors ||--o{ locations : "owns"
+  actors ||--o{ items : "owns"
+  items ||--o{ item_units : "has"
+  locations ||--o{ item_units : "stores"
+  kits ||--o{ item_units : "groups"
+  locations ||--o{ kits : "stores"
   categories ||--o{ items : "classifies"
 ```
 
 | Table            | Key fields                                                                                                                                                                                                             | Constraints                                                                                                                                                                                                   |
 |------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `users`          | id, email, name, phone (optional), status, is_platform_admin, role, password_hash (optional, scrypt), rejection_reason, created_at, updated_at, deleted_at                                                             | email unique and lower-case; status ∈ pending, active, rejected, disabled, deleted; role ∈ member, moderator (V0.8), admin (named in the app, V0.10.x; `PLATFORM_ADMIN_EMAILS` adds the listed ones)          |
-| `collectifs`     | id, name, slug, city, description, contact_phone (optional), status, requested_by, validated_by, validated_at, rejection_reason                                                                                        | slug unique among pending and active collectifs (a rejected request frees it); status ∈ pending, active, rejected                                                                                             |
+| `actors`         | id, kind, default_visibility, notice_period | kind ∈ person, collectif; one per account and per collectif, same ID (ADR 0040); visibility and notice period unused until V1.1 and V1.3 |
+| `users`          | id, kind, email, name, phone (optional), status, role, password_hash (optional, scrypt), rejection_reason, created_at, updated_at, deleted_at | (id, kind) → actors, created and deleted with its actor; email unique and lower-case; status ∈ pending, active, rejected, disabled, deleted; role ∈ member, moderator (V0.8), admin (named in the app, V0.10.x; `PLATFORM_ADMIN_EMAILS` adds the listed ones, read on every request, never stored) |
+| `collectifs`     | id, kind, name, slug, city, description, contact_phone (optional), status, requested_by, validated_by, validated_at, rejection_reason | (id, kind) → actors, created and deleted with its actor; slug unique among pending and active collectifs (a rejected request frees it); status ∈ pending, active, rejected |
 | `collectif_members` | user_id, collectif_id, role, status, requested_at, validated_by, validated_at                                                                                                                                          | (user_id, collectif_id) primary key; role ∈ member, responsible; status ∈ pending, active, rejected, removed; an active collectif keeps ≥ 1 active responsible (checked in the removal transaction, rows locked `FOR UPDATE`)|
-| `locations`      | id, name, city, address, notes, collectif_id, user_id                                                                                                                                                                  | exactly one of collectif_id / user_id                                                                                                                                                                         |
-| `categories`     | id (text key), name (French), parent_id, position                                                                                                                                                                      | seeded by migration 0007 (sound, lighting, video, structure, scenery, power, cabling, other); from V0.7 managed by admins; `name` unique; a category used by an item cannot be deleted (move its items first) |
-| `items`          | id, name, description, category_id, brand, model, serial_number, ref, quantity, condition, replacement_value, location_id, owner_collectif_id, owner_user_id, archived_at, archive_reason, created_by, created_at, updated_at | quantity ≥ 1; location_id required, `ON DELETE RESTRICT`; exactly one owner; condition ∈ new, good, worn, repair, broken; archive_reason ∈ sold, lost, broken, other, moderated, set iff archived_at; ref (≤ 60 chars, stored NFC, no C0/DEL/C1 control character) unique per owner with `inv_fold`, archived items included (US-0.10.3) |
+| `locations`      | id, name, city, address, notes, owner_id | owner_id → actors, deleted with it; name unique per owner, compared with `inv_fold` (US-0.11.1) |
+| `categories`     | id (text key), name (French), position | seeded by migration 0007 (sound, lighting, video, structure, scenery, power, cabling, other); from V0.7 managed by admins; `name` unique; a category used by an item cannot be deleted (move its items first) |
+| `items`          | id, name, description, category_id, brand, model, ref, replacement_value, owner_id, archived_at, archive_reason, created_by, created_at, updated_at | owner_id → actors, `RESTRICT`; archive_reason ∈ sold, lost, broken, other, moderated, set iff archived_at; ref (≤ 60 chars, stored NFC, no C0/DEL/C1 control character) unique per owner with `inv_fold`, archived items included (US-0.10.3). Quantity, location, condition and serial number are read from its pieces: count, most common location and condition, the single piece's serial; `inv_fold(name)` has a trigram index (`pg_trgm`) |
+| `item_units`     | id, item_id, owner_id, label, serial_number, location_id, condition, kit_id, notes, acquired_at, retired_at, retire_reason, created_at, updated_at | one row per physical piece (US-0.11.1); (item_id, owner_id) → items; location required, `RESTRICT`; condition ∈ new, good, worn, repair, broken or null; label unique per owner with `inv_fold`; serial unique per item; a piece in a kit sits where the kit sits ((kit_id, location_id) → kits, `ON UPDATE CASCADE`); retired with a reason ∈ sold, lost, broken, other, never deleted once it has a history; at most 9,999 per item |
+| `kits`           | id, owner_id, label, location_id, lendable, notes, retired_at, created_at, updated_at | « lots » in the UI: a named set of pieces of one owner, possibly of several items; label unique per owner with `inv_fold`; lendable from V1.4 |
+| `condition_reports` | id, item_id, unit_id, booking_id, condition, quantity, note, reported_by, reported_at | a dated condition with its author: one labelled piece (`unit_id`, quantity 1) or a number of unlabelled pieces of an item |
+| `models`         | id, category_id, brand, product_line, model, replacement_value, specs, status, merged_into, created_by | the shared catalogue; brand + model unique with `inv_fold`; status ∈ proposed, validated, merged; `items.model_id` → models, `SET NULL`; created empty in V0.11, how it is fed is an open point |
+| `item_photos`    | id, item_id, position, storage_key, width, height, bytes, created_by | V0.12; one per item (unique item_id); the file is in MinIO (ADR 0041), key `items/<item>/<photo>`; a replaced or deleted photo's key goes to `storage_garbage` (trigger) |
+| `storage_garbage` | storage_key, queued_at | files left to delete from the object store |
+| `shares`         | id, owner_id, item_id, grantee_id, access, expires_at, created_by | V1.1; a whole inventory (owner_id) xor one item; access ∈ see, borrow (never edit); not to oneself |
+| `bookings`       | id, owner_id, requester_id, requested_by, period, purpose, status, decided_*, cancelled_*, checked_out_at, returned_at | V1.3 to V1.4; one owner per booking; status ∈ requested, accepted, refused, cancelled, out, returned, each with its dates |
+| `booking_kits`   | booking_id, owner_id, kit_id, period, status | the kits lent; period and status copied from the booking by an `ON UPDATE CASCADE` key; exclusion (`btree_gist`): one kit is never accepted or out twice over overlapping periods; trigger: lendable, not retired, asked within the owner's notice period |
+| `booking_kit_units` | booking_id, kit_id, unit_id, returned_at | the pieces that left at check-out, ticked at return |
 | `sessions`       | id, user_id, data (jsonb), expires_at, created_at                                                                                                                                                                      | signed-in sessions only (visitors' stay in the cookie); user_id → users, deleted with the user; expired rows purged hourly (ADR 0017)                                                                         |
 | `sign_in_tokens` | token_hash, user_id, purpose, expires_at, used_at, created_at                                                                                                                                                          | only the SHA-256 of the token is stored; single use; purpose ∈ sign_in (15 min), password_reset (30 min)                                                                                                      |
 | `rate_limits`    | key_hash, hits, reset_at                                                                                                                                                                                               | key_hash is a SHA-256 of the limited key (no address stored); purged hourly once reset_at passed (ADR 0018)                                                                                                   |
 | `item_deletion_requests` | item_id, requested_by, requested_at                                                                                                                                                                                    | one open request per item (item_id primary key); deleted with the item (US-0.8.10)                                                                                                                            |
 | `imports`                | id, created_by, location_id, file_name, header, rows, row_count, column_mapping, value_mapping, forced_rows, created_at, expires_at                                                                                    | one per author (a new file replaces it); ≤ 2,000 rows; lives one hour, purged hourly; deleted with its author or location (ADR 0026)                                                                          |
-| `import_templates`       | id, collectif_id, user_id, column_map, value_map, updated_by, updated_at                                                                                                                                               | one per owner (collectif xor person); the choices validated last, merged, at most 100 titles and 300 values per kind (ADR 0027)                                                                               |
+| `import_templates`       | id, owner_id, column_map, value_map, updated_by, updated_at | one per owner (collectif xor person); the choices validated last, merged, at most 100 titles and 300 values per kind (ADR 0027)                                                                               |
 | `audit_log`      | id, actor_id, action, entity, entity_id, payload (jsonb), at                                                                                                                                                           | append only; IDs only, no personal data (ADR 0010)                                                                                                                                                            |
 
 `audit_log` actions so far: `account.approved|rejected|disabled|enabled`,
@@ -51,7 +68,8 @@ Added later:
 
 | Version | Change                                                                                                                                         |
 |---------|------------------------------------------------------------------------------------------------------------------------------------------------|
-| V0.11   | `items.photo_key` (object key in the photo store, chosen with the storage re-architecture)                                                     |
+| V0.11   | the [target data model](../data-model-target/): actors, pieces, kits, condition reports; empty tables for photos, sharing, booking (ADR 0040, proposed) |
+| V0.12   | photos in `item_photos`, files in a private MinIO bucket ([ADR 0041](../../adr/0041-item-photos-in-minio/), proposed)                         |
 | V1.1    | sharing tables (defaults per collectif, circles, per-item overrides); until then visibility derives from membership (ADR 0021)                 |
 
 References are compared as `inv_fold` does: case and the accents of its list are ignored (`É`,

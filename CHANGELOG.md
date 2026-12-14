@@ -6,6 +6,20 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-14
+
+### Added
+
+- An item's page shows where its pieces are: how many at each place, in which condition, in which kit. From there, move some of them, record a change of condition with a dated note, give one its own label and serial number, or record pieces sold, lost or entered by mistake.
+- Kits (« lots »): a named set of pieces stored and moved together, such as a case of 8 LED strips and 10 cables. Mon matériel › Lots lists them; a kit is created, filled, emptied, moved with its content, renamed or dissolved.
+
+### Changed
+
+- An item holds at most 9 999 pieces, and a serial number belongs to a single piece: an item of several pieces has none (existing ones are kept in the pieces' notes).
+- Two places of the same owner can no longer share a name (case and accents ignored); existing duplicates get a number, « Local (2) ».
+- Deployment: the database user must own the database, which now gets two trusted PostgreSQL extensions (`pg_trgm`, `btree_gist`). The tables for photos, sharing and booking are created, empty.
+- Collecti'FROG's frog is the logo everywhere: sidebar, top bar, sign-in pages and the browser tab.
+
 ## [0.10.3] - 2026-11-19
 
 ### Added
@@ -177,7 +191,8 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 [X.Y.Z]: https://github.com/CollectiFrog/InventAssos/compare/vX.Y.(Z-1)...vX.Y.Z
 -->
 
-[Unreleased]: https://github.com/CollectiFrog/InventAssos/compare/v0.10.3...HEAD
+[Unreleased]: https://github.com/CollectiFrog/InventAssos/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/CollectiFrog/InventAssos/compare/v0.10.3...v0.11.0
 [0.10.3]: https://github.com/CollectiFrog/InventAssos/compare/v0.10.2...v0.10.3
 [0.10.2]: https://github.com/CollectiFrog/InventAssos/compare/v0.10.1...v0.10.2
 [0.10.1]: https://github.com/CollectiFrog/InventAssos/compare/v0.10.0...v0.10.1

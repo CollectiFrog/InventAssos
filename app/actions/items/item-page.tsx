@@ -296,6 +296,12 @@ export function ItemPage(handle: Handle<ItemPageProps>) {
                   </a>{' '}
                   · {item.city}
                 </dd>
+                <dt>Exemplaires</dt>
+                <dd>
+                  <a href={routes.items.pieces.index.href({ itemId: item.id })}>
+                    {item.quantity} · où ils sont
+                  </a>
+                </dd>
                 {phone ? (
                   <>
                     <dt>Téléphone</dt>

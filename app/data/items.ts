@@ -2,11 +2,50 @@
 import { type Database, sql } from 'remix/data-table'
 
 import { isUuid } from './ids.ts'
+import { ownerIdOf } from './locations.ts'
 import { likeLiteral } from './search.ts'
 import { type Item, items } from './tables.ts'
+import {
+  addPieces,
+  locationHoldsPieces,
+  movePieces,
+  retirePiecesOf,
+  setStock,
+  stockColumns,
+  stockJoin,
+} from './units.ts'
 
 /** Owner of an item: a collectif or a person, never both (ADR 0009). */
 export type ItemOwner = { collectifId: string } | { userId: string }
+
+/**
+ * An item row with its owner split by kind, as `Item` carries it: persons and collectifs share one
+ * ID space, so a left join on each kind finds the owner (ADR 0040).
+ */
+const itemColumns = sql`i.*, oc.id as owner_collectif_id, ou.id as owner_user_id, ${stockColumns}`
+const itemOwnerJoins = sql`
+  left join collectifs oc on oc.id = i.owner_id
+  left join users ou on ou.id = i.owner_id
+`
+/** The owner and the stock of `items i`, for `itemColumns`. */
+const itemJoins = sql`${itemOwnerJoins} ${stockJoin}`
+/** The location's owner split by kind, for `canChangeItem` and the location rules. */
+const locationOwnerJoins = sql`
+  left join collectifs lc on lc.id = l.owner_id
+  left join users lu on lu.id = l.owner_id
+`
+
+function toItem(row: Record<string, unknown>): Item {
+  return {
+    ...(row as unknown as Item),
+    owner_collectif_id: row.owner_collectif_id == null ? null : String(row.owner_collectif_id),
+    owner_user_id: row.owner_user_id == null ? null : String(row.owner_user_id),
+    quantity: Number(row.quantity ?? 0),
+    location_id: String(row.location_id ?? ''),
+    condition: (row.condition ?? null) as Item['condition'],
+    serial_number: row.serial_number == null ? null : String(row.serial_number),
+  }
+}
 
 /** The fields a person fills in for an item; owner and location are handled apart. */
 export interface ItemFields {
@@ -27,12 +66,9 @@ function toColumns(fields: ItemFields) {
   return {
     name: fields.name,
     category_id: fields.categoryId,
-    quantity: fields.quantity,
     brand: fields.brand,
     model: fields.model,
-    serial_number: fields.serialNumber,
     ref: fields.ref,
-    condition: fields.condition,
     replacement_value: fields.replacementValue,
     description: fields.description,
   }
@@ -43,17 +79,25 @@ export async function createItem(
   db: Database,
   input: { fields: ItemFields; locationId: string; owner: ItemOwner; createdBy: string },
 ): Promise<Item> {
-  return db.create(
+  const ownerId = ownerIdOf(input.owner)
+  const row = await db.create(
     items,
-    {
-      ...toColumns(input.fields),
-      location_id: input.locationId,
-      owner_collectif_id: 'collectifId' in input.owner ? input.owner.collectifId : null,
-      owner_user_id: 'userId' in input.owner ? input.owner.userId : null,
-      created_by: input.createdBy,
-    },
+    { ...toColumns(input.fields), owner_id: ownerId, created_by: input.createdBy },
     { returnRow: true },
   )
+  await addPieces(db, [
+    {
+      itemId: row.id,
+      ownerId,
+      locationId: input.locationId,
+      quantity: input.fields.quantity,
+      condition: input.fields.condition,
+      serialNumber: input.fields.serialNumber,
+    },
+  ])
+  const item = await findItemById(db, row.id)
+  if (item === null) throw new Error(`item ${row.id} vanished during its creation`)
+  return item
 }
 
 /**
@@ -66,13 +110,9 @@ export async function refTaken(
   ref: string,
   exceptItemId: string | null = null,
 ): Promise<boolean> {
-  const ownerCondition =
-    'collectifId' in owner
-      ? sql`owner_collectif_id = ${owner.collectifId}`
-      : sql`owner_user_id = ${owner.userId}`
   const result = await db.exec(sql`
     select 1 from items
-    where ${ownerCondition} and ref is not null and inv_fold(ref) = inv_fold(${ref})
+    where owner_id = ${ownerIdOf(owner)} and ref is not null and inv_fold(ref) = inv_fold(${ref})
       and (${exceptItemId}::uuid is null or id <> ${exceptItemId}::uuid)
     limit 1
   `)
@@ -88,14 +128,14 @@ export interface ImportCandidate {
 }
 
 const candidateColumns = sql`
-  i.*, l.name as location_name, l.collectif_id as location_collectif_id,
-  l.user_id as location_user_id
+  ${itemColumns}, l.name as location_name, lc.id as location_collectif_id,
+  lu.id as location_user_id
 `
 
 function toCandidate(row: Record<string, unknown>): ImportCandidate {
   const { location_name, location_collectif_id, location_user_id, ...item } = row
   return {
-    item: item as unknown as Item,
+    item: toItem(item),
     locationName: String(location_name),
     locationCollectifId: location_collectif_id == null ? null : String(location_collectif_id),
     locationUserId: location_user_id == null ? null : String(location_user_id),
@@ -103,9 +143,7 @@ function toCandidate(row: Record<string, unknown>): ImportCandidate {
 }
 
 function ownerCondition(owner: ItemOwner) {
-  return 'collectifId' in owner
-    ? sql`i.owner_collectif_id = ${owner.collectifId}`
-    : sql`i.owner_user_id = ${owner.userId}`
+  return sql`i.owner_id = ${ownerIdOf(owner)}`
 }
 
 /**
@@ -126,7 +164,9 @@ export async function matchRefs(
     from unnest(${distinct}::text[]) as r(ref)
     left join items i on ${ownerCondition(owner)} and i.ref is not null
       and inv_fold(i.ref) = inv_fold(r.ref)
-    left join locations l on l.id = i.location_id
+    ${itemJoins}
+    left join locations l on l.id = st.location_id
+    ${locationOwnerJoins}
   `)
   for (const row of result.rows ?? []) {
     const { file_ref, file_key, ...rest } = row
@@ -147,7 +187,8 @@ export async function findOwnerItems(
   const valid = [...new Set(ids.map((id) => id.toLowerCase()).filter(isUuid))]
   if (valid.length === 0) return []
   const result = await db.exec(sql`
-    select ${candidateColumns} from items i join locations l on l.id = i.location_id
+    select ${candidateColumns} from items i ${itemJoins}
+    join locations l on l.id = st.location_id ${locationOwnerJoins}
     where ${ownerCondition(owner)} and i.id = any(${valid}::uuid[])
   `)
   return (result.rows ?? []).map(toCandidate)
@@ -160,8 +201,9 @@ export async function listActiveItemNames(
 ): Promise<{ locationId: string; name: string }[]> {
   if (locationIds.length === 0) return []
   const result = await db.exec(sql`
-    select location_id, name from items
-    where archived_at is null and location_id = any(${[...locationIds]}::uuid[])
+    select distinct u.location_id, i.name from items i
+    join item_units u on u.item_id = i.id and u.retired_at is null
+    where i.archived_at is null and u.location_id = any(${[...locationIds]}::uuid[])
   `)
   return (result.rows ?? []).map((row) => ({
     locationId: String(row.location_id),
@@ -195,32 +237,51 @@ export async function createItems(db: Database, list: readonly NewItem[]): Promi
       list.slice(start, start + 500).map((item) => ({
         id: item.id,
         ...toColumns(item.fields),
-        location_id: item.locationId,
-        owner_collectif_id: 'collectifId' in item.owner ? item.owner.collectifId : null,
-        owner_user_id: 'userId' in item.owner ? item.owner.userId : null,
+        owner_id: ownerIdOf(item.owner),
         created_by: item.createdBy,
       })),
     )
   }
+  await addPieces(
+    db,
+    list.map((item) => ({
+      itemId: item.id,
+      ownerId: ownerIdOf(item.owner),
+      locationId: item.locationId,
+      quantity: item.fields.quantity,
+      condition: item.fields.condition,
+      serialNumber: item.fields.serialNumber,
+    })),
+  )
 }
 
-/** Writes an import's update of one item: its fields, and its location when it moves. */
+/** Writes an import's update of one item: its fields, its stock, and its location when it moves. */
 export async function updateImportedItem(
   db: Database,
   itemId: string,
   fields: ItemFields,
   locationId: string | null,
 ): Promise<void> {
-  await db.update(items, itemId, {
-    ...toColumns(fields),
-    ...(locationId ? { location_id: locationId } : {}),
-    updated_at: new Date(),
+  const before = await findItemById(db, itemId)
+  await db.update(items, itemId, { ...toColumns(fields), updated_at: new Date() })
+  await setStock(db, itemId, {
+    quantity: fields.quantity,
+    // A file that repeats the item's usual condition leaves each piece's own.
+    condition:
+      before !== null && before.condition === fields.condition ? undefined : fields.condition,
+    serialNumber: fields.serialNumber,
+    locationId,
   })
 }
 
 /** Finds an item by ID, archived or not. */
 export async function findItemById(db: Database, id: string): Promise<Item | null> {
-  return isUuid(id) ? db.find(items, id) : null
+  if (!isUuid(id)) return null
+  const result = await db.exec(
+    sql`select ${itemColumns} from items i ${itemJoins} where i.id = ${id}`,
+  )
+  const row = result.rows?.[0]
+  return row === undefined ? null : toItem(row)
 }
 
 /** An item with the names needed to display it. */
@@ -257,15 +318,17 @@ function toSummary(row: Record<string, unknown>): ItemSummary {
 }
 
 const summaryColumns = sql`
-  i.id, i.name, i.quantity, i.location_id, i.archived_at, i.owner_user_id, i.owner_collectif_id,
+  i.id, i.name, coalesce(st.quantity, 0) as quantity, st.location_id, i.archived_at,
+  ou.id as owner_user_id,
+  oc.id as owner_collectif_id,
   cat.name as category_name, l.name as location_name, l.city,
   coalesce(oc.name, ou.name) as owner_name
 `
 const summaryJoins = sql`
   join categories cat on cat.id = i.category_id
-  join locations l on l.id = i.location_id
-  left join collectifs oc on oc.id = i.owner_collectif_id
-  left join users ou on ou.id = i.owner_user_id
+  ${stockJoin}
+  join locations l on l.id = st.location_id
+  ${itemOwnerJoins}
 `
 
 /** Columns a list of items can be sorted by (`?tri=`, US-0.7.13). */
@@ -282,7 +345,7 @@ function orderBy(sort: ItemSort = { column: 'nom', descending: false }) {
   const expression = {
     nom: sql`lower(i.name)`,
     categorie: sql`cat.position`,
-    quantite: sql`i.quantity`,
+    quantite: sql`st.quantity`,
     ville: sql`lower(l.city)`,
     proprietaire: sql`lower(coalesce(oc.name, ou.name))`,
   }[sort.column]
@@ -297,22 +360,26 @@ export type ItemScope =
   | { everything: false; userId: string; collectifIds: readonly string[] }
 
 /**
- * The SQL side of `canSeeItem` (ADR 0021), over `items i` joined to `locations l`. Keep both in
- * step: app/data/items.visibility.test.ts compares them.
+ * The SQL side of `canSeeItem` (ADR 0021), over `items i`. Keep both in step:
+ * app/data/items.visibility.test.ts compares them. « Stored in a location I keep » reads the
+ * item's pieces (an archived item's retired ones too, as its page does).
  */
 function visibleIn(scope: ItemScope) {
   if (scope.everything) return sql`true`
   const ids = [...scope.collectifIds]
   return sql`(
-    i.owner_user_id = ${scope.userId}
-    or i.owner_collectif_id = any(${ids}::uuid[])
+    i.owner_id = ${scope.userId}
+    or i.owner_id = any(${ids}::uuid[])
     or exists (
       select 1 from collectif_members vr
-      where vr.user_id = i.owner_user_id and vr.status = 'active'
+      where vr.user_id = i.owner_id and vr.status = 'active'
         and vr.collectif_id = any(${ids}::uuid[])
     )
-    or l.user_id = ${scope.userId}
-    or l.collectif_id = any(${ids}::uuid[])
+    or exists (
+      select 1 from item_units vu join locations vl on vl.id = vu.location_id
+      where vu.item_id = i.id and (vu.retired_at is null or i.archived_at is not null)
+        and (vl.owner_id = ${scope.userId} or vl.owner_id = any(${ids}::uuid[]))
+    )
   )`
 }
 
@@ -328,7 +395,7 @@ export async function listItemsStoredAtHomeOf(
 ): Promise<ItemSummary[]> {
   const result = await db.exec(sql`
     select ${summaryColumns} from items i ${summaryJoins}
-    where i.archived_at is null and l.user_id = ${userId}
+    where i.archived_at is null and l.owner_id = ${userId}
     order by lower(i.name), i.id
   `)
   return (result.rows ?? []).map(toSummary)
@@ -357,15 +424,15 @@ export async function findItemDetails(db: Database, id: string): Promise<ItemDet
   if (item === null) return null
   const result = await db.exec(sql`
     select cat.name as category_name, l.name as location_name, l.city,
-           l.collectif_id as location_collectif_id, l.user_id as location_user_id,
+           lc.id as location_collectif_id, lu.id as location_user_id,
            coalesce(oc.name, ou.name) as owner_name, oc.slug as owner_slug,
-           case when i.owner_collectif_id is not null then oc.contact_phone
+           case when oc.id is not null then oc.contact_phone
                 when ou.status = 'active' then ou.phone end as contact_phone,
            (select string_agg(r.collectif_id::text, ',') from collectif_members r
             join collectifs rc on rc.id = r.collectif_id
-            where r.user_id = i.owner_user_id and r.status = 'active' and rc.status = 'active'
+            where r.user_id = i.owner_id and r.status = 'active' and rc.status = 'active'
            ) as owner_collectif_ids
-    from items i ${summaryJoins}
+    from items i ${summaryJoins} ${locationOwnerJoins}
     where i.id = ${id}
   `)
   const row = result.rows?.[0] ?? {}
@@ -387,18 +454,20 @@ export async function findItemDetails(db: Database, id: string): Promise<ItemDet
 
 /** True when items, archived ones included, are stored in the location: it cannot be deleted. */
 export async function locationHoldsItems(db: Database, locationId: string): Promise<boolean> {
-  const item = await db.findOne(items, { where: { location_id: locationId } })
-  return item !== null
+  return locationHoldsPieces(db, locationId)
 }
 
-/** Updates the descriptive fields; returns the names of the fields that changed (for the log). */
+/** The stock fields of the item form, as `Item` names them (for the log). */
+const stockKeys = ['quantity', 'serial_number', 'condition'] as const
+
+/** Updates the item's fields and stock; returns the names of the fields that changed (for the log). */
 export async function updateItemFields(
   db: Database,
   item: Item,
   fields: ItemFields,
 ): Promise<string[]> {
   const next = toColumns(fields)
-  const changed = (Object.keys(next) as (keyof typeof next)[]).filter((key) => {
+  const changed: string[] = (Object.keys(next) as (keyof typeof next)[]).filter((key) => {
     const before = item[key]
     const after = next[key]
     if (key === 'replacement_value') {
@@ -406,13 +475,43 @@ export async function updateItemFields(
     }
     return before !== after
   })
+  const stock = {
+    quantity: fields.quantity,
+    serial_number: fields.serialNumber,
+    condition: fields.condition,
+  }
+  const stockChanged = stockKeys.filter((key) => item[key] !== stock[key])
   if (changed.length > 0) await db.update(items, item.id, { ...next, updated_at: new Date() })
-  return changed
+  if (stockChanged.length > 0) {
+    await setStock(db, item.id, {
+      quantity: fields.quantity,
+      // Unchanged in the form: each piece keeps its own condition.
+      condition: stockChanged.includes('condition') ? fields.condition : undefined,
+      serialNumber: fields.serialNumber,
+      locationId: null,
+    })
+    if (changed.length === 0) await db.update(items, item.id, { updated_at: new Date() })
+  }
+  // In the form's order, as the history shows them.
+  const order = [
+    'name',
+    'category_id',
+    'quantity',
+    'brand',
+    'model',
+    'serial_number',
+    'ref',
+    'condition',
+    'replacement_value',
+    'description',
+  ]
+  return [...changed, ...stockChanged].sort((a, b) => order.indexOf(a) - order.indexOf(b))
 }
 
-/** Stores the item in another location. */
+/** Stores the item in another location: its pieces move, except those in a kit. */
 export async function moveItem(db: Database, itemId: string, locationId: string): Promise<void> {
-  await db.update(items, itemId, { location_id: locationId, updated_at: new Date() })
+  await movePieces(db, itemId, locationId)
+  await db.update(items, itemId, { updated_at: new Date() })
 }
 
 /** Takes an item out of the inventory, keeping its row and history (no hard delete in V0.x). */
@@ -426,6 +525,7 @@ export async function archiveItem(
     archive_reason: reason,
     updated_at: new Date(),
   })
+  await retirePiecesOf(db, itemId, reason)
 }
 
 /**
@@ -468,7 +568,7 @@ export async function listInventory(
       like '%' || inv_fold(${likeLiteral(f.query)}) || '%'`)
   }
   if (f.categoryId) conditions.push(sql`i.category_id = ${f.categoryId}`)
-  if (f.collectifId) conditions.push(sql`i.owner_collectif_id = ${f.collectifId}::uuid`)
+  if (f.collectifId) conditions.push(sql`i.owner_id = ${f.collectifId}::uuid`)
   if (f.city) conditions.push(sql`inv_fold(l.city) = inv_fold(${f.city})`)
   let where = sql`where ${conditions[0] ?? sql`true`}`
   for (const condition of conditions.slice(1)) where = sql`${where} and ${condition}`
@@ -486,7 +586,7 @@ export async function listInventory(
 /** Cities that hold at least one active item the scope may see, for the city filter. */
 export async function listInventoryCities(db: Database, scope: ItemScope): Promise<string[]> {
   const result = await db.exec(sql`
-    select distinct l.city from items i join locations l on l.id = i.location_id
+    select distinct l.city from items i ${stockJoin} join locations l on l.id = st.location_id
     where i.archived_at is null and ${visibleIn(scope)} order by l.city
   `)
   return (result.rows ?? []).map((row) => String(row.city))
@@ -517,22 +617,19 @@ export async function listItemsForExport(
   owner: ItemOwner,
   scope: ItemScope,
 ): Promise<{ item: Item; categoryName: string; locationName: string }[]> {
-  const condition =
-    'collectifId' in owner
-      ? sql`i.owner_collectif_id = ${owner.collectifId}`
-      : sql`i.owner_user_id = ${owner.userId}`
   const result = await db.exec(sql`
-    select i.*, cat.name as category_name, l.name as location_name
+    select ${itemColumns}, cat.name as category_name, l.name as location_name
     from items i
     join categories cat on cat.id = i.category_id
-    join locations l on l.id = i.location_id
-    where i.archived_at is null and ${condition} and ${visibleIn(scope)}
+    ${itemJoins}
+    join locations l on l.id = st.location_id
+    where i.archived_at is null and ${ownerCondition(owner)} and ${visibleIn(scope)}
     order by lower(i.name), i.id
   `)
   return (result.rows ?? []).map((row) => {
     const { category_name, location_name, ...item } = row
     return {
-      item: item as unknown as Item,
+      item: toItem(item),
       categoryName: String(category_name),
       locationName: String(location_name),
     }
@@ -546,13 +643,9 @@ export async function listItemsOwnedBy(
   scope: ItemScope,
   sort?: ItemSort,
 ): Promise<ItemSummary[]> {
-  const condition =
-    'collectifId' in owner
-      ? sql`i.owner_collectif_id = ${owner.collectifId}`
-      : sql`i.owner_user_id = ${owner.userId}`
   const result = await db.exec(sql`
     select ${summaryColumns} from items i ${summaryJoins}
-    where i.archived_at is null and ${condition} and ${visibleIn(scope)}
+    where i.archived_at is null and ${ownerCondition(owner)} and ${visibleIn(scope)}
     ${orderBy(sort)}
   `)
   return (result.rows ?? []).map(toSummary)
@@ -565,8 +658,12 @@ export async function locationShowsItemTo(
   scope: ItemScope,
 ): Promise<boolean> {
   const result = await db.exec(sql`
-    select 1 from items i join locations l on l.id = i.location_id
-    where i.location_id = ${locationId} and i.archived_at is null and ${visibleIn(scope)}
+    select 1 from items i
+    where i.archived_at is null and ${visibleIn(scope)}
+      and exists (
+        select 1 from item_units u
+        where u.item_id = i.id and u.retired_at is null and u.location_id = ${locationId}
+      )
     limit 1
   `)
   return (result.rows?.length ?? 0) > 0
@@ -594,11 +691,11 @@ export async function countItemsOwnedBy(
 ): Promise<Map<string, number>> {
   const ids = [...collectifIds]
   const result = await db.exec(sql`
-    select owner_collectif_id, count(*)::int as n from items
-    where archived_at is null and owner_collectif_id = any(${ids}::uuid[])
-    group by owner_collectif_id
+    select owner_id, count(*)::int as n from items
+    where archived_at is null and owner_id = any(${ids}::uuid[])
+    group by owner_id
   `)
-  return new Map((result.rows ?? []).map((row) => [String(row.owner_collectif_id), Number(row.n)]))
+  return new Map((result.rows ?? []).map((row) => [String(row.owner_id), Number(row.n)]))
 }
 
 /** Active items stored in a collectif's locations but owned by someone else: its deposits. */
@@ -609,8 +706,8 @@ export async function listItemsDepositedAt(
 ): Promise<ItemSummary[]> {
   const result = await db.exec(sql`
     select ${summaryColumns} from items i ${summaryJoins}
-    where i.archived_at is null and l.collectif_id = ${collectifId}
-      and i.owner_collectif_id is distinct from ${collectifId}::uuid and ${visibleIn(scope)}
+    where i.archived_at is null and l.owner_id = ${collectifId}
+      and i.owner_id <> ${collectifId}::uuid and ${visibleIn(scope)}
     order by lower(i.name), i.id
   `)
   return (result.rows ?? []).map(toSummary)
@@ -643,7 +740,7 @@ export async function countVisibleItems(
   db: Database,
   scope: ItemScope,
 ): Promise<{ byCategory: Map<string, number>; byCity: Map<string, number> }> {
-  const visible = sql`from items i join locations l on l.id = i.location_id
+  const visible = sql`from items i ${stockJoin} join locations l on l.id = st.location_id
     where i.archived_at is null and ${visibleIn(scope)}`
   const categories = await db.exec(sql`select i.category_id as k, count(*)::int as n ${visible}
     group by i.category_id`)

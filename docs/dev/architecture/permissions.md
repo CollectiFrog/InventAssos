@@ -16,7 +16,7 @@ is read once at startup (`loadConfig()`), and every request checks the signed-in
 that list (`context.currentUser.isAdmin`). A listed e-mail becomes an active account at its first
 sign-in, without approval. Adding or removing an e-mail takes effect when the app restarts, which
 is how a changed environment variable reaches a container anyway; from then on, a removed e-mail
-loses the rights at its next request. `users.is_platform_admin` only records the last known state.
+loses the rights at its next request. The list is never stored in the database.
 An admin may also be **named in the app** (`users.role = 'admin'`, US-0.10.7,
 [ADR 0028](../../adr/0028-admins-named-in-the-app/)), with the same rights; "Platform admin" below
 means both. Nobody changes their own role, and a listed admin is never removed from the app.
@@ -69,7 +69,11 @@ choose a password (ADR 0029).
 | Add an item to a location                                 | yes                              | if own location                     | if C's location                                       | if C's location or own location                       | if own location              |
 | Edit, move, archive an item                               | yes                              | if owner, or in own location        | if in C's location or owned by C                      | if owned by C, or owner, or in own location           | if owner, or in own location |
 | Move an item to a location                                | yes                              | if own location                     | if C's location                                       | if C's location or own location                       | if own location              |
+| Move, re-state, label or remove some of an item's pieces  | yes                              | if owner, or in own location        | if in C's location or owned by C                      | if owned by C, or owner, or in own location           | if owner, or in own location |
 | Edit, move or archive an archived item                    | no                               | no                                  | no                                                    | no                                                    | no                           |
+| Create, fill, move, rename or dissolve C's kit            | yes                              | no                                  | yes                                                   | yes                                                   | no                           |
+| Create, fill, move, rename or dissolve own kit            | yes                              | yes                                 | yes                                                   | yes                                                   | yes                          |
+| See C's kit                                               | yes                              | yes                                 | yes                                                   | yes                                                   | no                           |
 | Give or change an item's reference                        | yes                              | if owner                            | if owned by C, or owner                               | if owned by C, or owner                               | if owner                     |
 | Archive an abusive item (owner e-mailed)                  | yes                              | yes                                 | no                                                    | no                                                    | no                           |
 | Delete an item (final)                                    | yes                              | yes                                 | if owned by C, or owner                               | if owner                                              | if owner                     |

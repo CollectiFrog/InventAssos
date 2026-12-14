@@ -93,13 +93,16 @@ Project-specific rules go below this line, kept short.
   `docs/dev/architecture/permissions.md`; the UI is never the only barrier. Each rule has a unit test
   and a row in `app/permissions.matrix.test.ts`.
 - **Data access goes through one module per entity.** No SQL in routes or components.
+  A rule that must be atomic or that filters listings may be a SQL function created by a migration
+  (ADR 0040); only data modules call it, and its tests run against PostgreSQL.
 - **Audit log stores IDs only**: never a name, e-mail or phone (`docs/adr/0010-personal-data-retention.md`).
 - **Exact addresses never leave the owner.** Other users, exports and APIs get the city only:
   pass every location through `redactLocation(location, canSeeFullAddress(actor, location))`.
 - **Inventory stays within collectifs** until V1.1: every page and listing filters items with
   `canSeeItem`'s rule; a non-member gets 404 (`docs/adr/0021-inventory-within-collectifs.md`).
-- **Ownership ≠ storage.** An item has one owner (collectif xor person) and one location; never merge
-  the two (`docs/adr/0009-ownership-and-locations.md`).
+- **Ownership ≠ storage.** An item has one owner (collectif xor person); each of its pieces
+  (`item_units`) has one location; never merge the two (`docs/adr/0009-ownership-and-locations.md`,
+  ADR 0040).
 - **One responsive interface.** Pages follow `docs/dev/architecture/ui.md` and reuse the shared pieces
   in `app/ui/`; no separate mobile UI (`docs/adr/0019-interface-conventions.md`).
 - **Design tokens only.** Colours, sizes, radii and durations come from `public/tokens.css`, never

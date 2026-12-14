@@ -60,6 +60,32 @@ describe('personal locations (US-0.4.2)', () => {
     assert.equal(await findLocationById(db, id), null)
   })
 
+  it('refuses a second location of the same name, case and accents ignored (US-0.11.1)', async () => {
+    const client = await clientFor('max@example.org')
+    await client.post(routes.locations.create.action.href(), { owner: 'me', ...fields })
+
+    const again = await client.post(routes.locations.create.action.href(), {
+      owner: 'me',
+      ...fields,
+      name: 'MON GARAGE',
+    })
+    assert.equal(again.status, 400)
+    assert.match(again.text, /Vous avez déjà un lieu de ce nom/)
+
+    const cave = await createTestLocation(db, { userId: max.id }, 'Cave')
+    const rename = await client.post(routes.locations.edit.action.href({ locationId: cave.id }), {
+      ...fields,
+      name: 'mon garage',
+    })
+    assert.equal(rename.status, 400)
+    assert.equal((await findLocationById(db, cave.id))?.name, 'Cave')
+    const keep = await client.post(routes.locations.edit.action.href({ locationId: cave.id }), {
+      ...fields,
+      name: 'Cave',
+    })
+    assert.equal(keep.status, 303)
+  })
+
   it("refuses to edit or delete someone else's personal location (403), even for an admin", async () => {
     const location = await createTestLocation(db, { userId: max.id }, 'Garage de Max')
 

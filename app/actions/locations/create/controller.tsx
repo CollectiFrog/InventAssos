@@ -3,7 +3,11 @@ import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 
 import { logAction } from '../../../data/audit-log.ts'
-import { createLocation } from '../../../data/locations.ts'
+import {
+  createLocation,
+  locationNameTaken,
+  locationNameTakenMessage,
+} from '../../../data/locations.ts'
 import { isValidatedUser } from '../../../permissions.ts'
 import { routes } from '../../../routes.ts'
 import { formValue, parseForm } from '../../../validation.ts'
@@ -57,7 +61,12 @@ export default createController(routes.locations.create, {
       // Deny by default: an owner the actor does not manage is refused, not ignored.
       if (owner === null) return forbidden(context)
 
-      const parsed = parseForm(locationSchema, formData)
+      const checked = parseForm(locationSchema, formData)
+      // US-0.11.1: two locations of one owner never share a name (an import maps them by name).
+      const parsed =
+        checked.ok && (await locationNameTaken(db, owner, checked.value.name))
+          ? { ok: false as const, errors: { name: locationNameTakenMessage } }
+          : checked
       if (!parsed.ok) {
         return context.render(
           <LocationEditorPage

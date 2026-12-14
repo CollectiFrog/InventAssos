@@ -528,7 +528,7 @@ const rules: Rule[] = [
       ),
     happened: async (db, w) => {
       const rows = await db.exec(
-        sql`select 1 from items where name = 'Ajout de C' and owner_collectif_id = ${w.c.id}`,
+        sql`select 1 from items where name = 'Ajout de C' and owner_id = ${w.c.id}`,
       )
       return (rows.rows?.length ?? 0) > 0
     },
@@ -562,7 +562,7 @@ const rules: Rule[] = [
       ),
     happened: async (db, w) => {
       const rows = await db.exec(
-        sql`select 1 from items where name = 'Dépôt de Val' and owner_user_id = ${w.val.id}`,
+        sql`select 1 from items where name = 'Dépôt de Val' and owner_id = ${w.val.id}`,
       )
       return (rows.rows?.length ?? 0) > 0
     },
@@ -576,6 +576,19 @@ const rules: Rule[] = [
         itemFormFields({ name: 'Édité' }),
       ),
     happened: async (db, w) => (await findItemById(db, w.item.id))?.name === 'Édité',
+  },
+  {
+    // US-0.11.3 to US-0.11.6: the pieces follow their item's rule.
+    row: "Move, re-state, label or remove some of an item's pieces",
+    allowed: ['admin', 'responsibleOfC', 'memberOfC'],
+    act: (c, w) =>
+      c.post(routes.items.pieces.action.href({ itemId: w.item.id }), {
+        intent: 'condition',
+        conditionGroup: `${w.local.id}|`,
+        conditionCount: '1',
+        conditionValue: 'repair',
+      }),
+    happened: async (db, w) => (await findItemById(db, w.item.id))?.condition === 'repair',
   },
   {
     row: 'Edit, move, archive an item (archive)',
@@ -685,6 +698,19 @@ const rules: Rule[] = [
     act: (c, w) =>
       c.post(routes.collectifs.deletions.approve.href({ slug: w.c.slug, itemId: w.cAtVal.id })),
     happened: async (db, w) => (await findItemById(db, w.cAtVal.id)) === null,
+  },
+  {
+    // US-0.11.5: whoever may own items as C manages C's kits.
+    row: "Create, fill, move, rename or dissolve C's kit",
+    allowed: ['admin', 'responsibleOfC', 'memberOfC'],
+    act: (c, w) =>
+      c.post(routes.kits.create.action.href(), {
+        owner: `collectif:${w.c.id}`,
+        label: 'Valise de C',
+        locationId: w.local.id,
+      }),
+    happened: async (db) =>
+      ((await db.exec(sql`select 1 from kits where label = 'Valise de C'`)).rows?.length ?? 0) > 0,
   },
   {
     // US-0.5.5: an archived item has left the inventory; nobody changes it any more (review F6).

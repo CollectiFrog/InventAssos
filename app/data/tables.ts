@@ -21,7 +21,6 @@ export const users = table({
     name: c.text(),
     phone: c.text().nullable(),
     status: c.enum(userStatuses),
-    is_platform_admin: c.boolean(),
     role: c.enum(userRoles),
     /** scrypt hash of the password (ADR 0029); null until the person chooses one. */
     password_hash: c.text().nullable(),
@@ -138,21 +137,27 @@ export const locations = table({
     city: c.text(),
     address: c.text().nullable(),
     notes: c.text().nullable(),
-    collectif_id: c.uuid().nullable(),
-    user_id: c.uuid().nullable(),
+    /** The owning actor: a collectif or a person (ADR 0040). */
+    owner_id: c.uuid(),
     created_at: c.timestamp({ withTimezone: true }),
     updated_at: c.timestamp({ withTimezone: true }),
   },
 })
 
-export type Location = TableRow<typeof locations>
+/**
+ * A location as the app reads it: the row, plus its owner split by kind (exactly one is set), which
+ * the permission rules read. The data module derives them from `owner_id`.
+ */
+export type Location = TableRow<typeof locations> & {
+  collectif_id: string | null
+  user_id: string | null
+}
 
 export const categories = table({
   name: 'categories',
   columns: {
     id: c.text(),
     name: c.text(),
-    parent_id: c.text().nullable(),
     position: c.integer(),
   },
 })
@@ -179,14 +184,10 @@ export const items = table({
     category_id: c.text(),
     brand: c.text().nullable(),
     model: c.text().nullable(),
-    serial_number: c.text().nullable(),
     ref: c.text().nullable(),
-    quantity: c.integer(),
-    condition: c.enum(itemConditions).nullable(),
     replacement_value: c.decimal(10, 2).nullable(),
-    location_id: c.uuid(),
-    owner_collectif_id: c.uuid().nullable(),
-    owner_user_id: c.uuid().nullable(),
+    /** The owning actor: a collectif or a person (ADR 0040). */
+    owner_id: c.uuid(),
     archived_at: c.timestamp({ withTimezone: true }).nullable(),
     archive_reason: c.enum(archiveReasons).nullable(),
     created_by: c.uuid().nullable(),
@@ -195,4 +196,19 @@ export const items = table({
   },
 })
 
-export type Item = TableRow<typeof items>
+/**
+ * An item as the app reads it: the row, its owner split by kind (exactly one is set), and its stock
+ * read from its pieces (`item_units`): how many, where most of them are, their most common
+ * condition, and the serial number of a single piece.
+ */
+export type Item = TableRow<typeof items> & {
+  owner_collectif_id: string | null
+  owner_user_id: string | null
+  quantity: number
+  location_id: string
+  condition: ItemCondition | null
+  serial_number: string | null
+}
+
+/** Most pieces one item may have: each is a row (US-0.11.1). */
+export const maxItemQuantity = 9999

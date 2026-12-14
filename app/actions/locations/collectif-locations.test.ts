@@ -44,12 +44,11 @@ describe("a collectif's locations (US-0.4.1)", () => {
 
   const fields = { name: 'Local Dupont', city: 'Rennes', address: '1 rue X', notes: '' }
 
-  it('refuses, in the database, a location with two owners or none', async () => {
+  it('refuses, in the database, a location with no owner or an unknown one', async () => {
     await assert.rejects(db.exec(sql`insert into locations (name, city) values ('x', 'y')`))
     await assert.rejects(
       db.exec(sql`
-        insert into locations (name, city, collectif_id, user_id)
-        values ('x', 'y', ${grenouilles.id}, ${rita.id})
+        insert into locations (name, city, owner_id) values ('x', 'y', gen_random_uuid())
       `),
     )
   })
