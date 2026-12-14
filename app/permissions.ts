@@ -301,6 +301,29 @@ export function canAssignItemOwner(
   return actor.isAdmin || actor.memberCollectifIds.has(owner.collectifId)
 }
 
+/** A kit's owner, as the kit rules read it (US-0.11.5). */
+export interface KitAccess {
+  ownerCollectifId: string | null
+  ownerUserId: string | null
+}
+
+/**
+ * "Create, fill, move, rename or dissolve a kit" (US-0.11.5): whoever may own items as its owner,
+ * so the person for their own kits, the members and responsibles of C for C's, and the admins.
+ */
+export function canManageKit(actor: Actor, kit: KitAccess): boolean {
+  if (kit.ownerUserId !== null) return canAssignItemOwner(actor, { userId: kit.ownerUserId })
+  return (
+    kit.ownerCollectifId !== null &&
+    canAssignItemOwner(actor, { collectifId: kit.ownerCollectifId })
+  )
+}
+
+/** "See a kit": whoever manages it, and the moderators, who see every inventory (ADR 0025). */
+export function canSeeKit(actor: Actor, kit: KitAccess): boolean {
+  return canManageKit(actor, kit) || isActiveStaff(actor)
+}
+
 /**
  * US-0.5.2: a person may own an item stored in a collectif's location, set by whoever manages
  * that location (a responsible of C, or the admin). The person must be a validated account.

@@ -104,6 +104,21 @@ describe('pieces (US-0.11.1)', () => {
     assert.equal((await findItemById(db, item.id))?.quantity, 2)
   })
 
+  it('keeps each piece’s own condition when only the quantity or the name changes', async () => {
+    const item = await create({ quantity: 4 })
+    await db.exec(sql`
+      update item_units set condition = 'repair'
+      where id = (select id from item_units where item_id = ${item.id} order by id limit 1)
+    `)
+    const before = await findItemById(db, item.id)
+    if (before === null) throw new Error('item gone')
+
+    await updateItemFields(db, before, fields({ name: 'Lyre Spot', quantity: 5 }))
+
+    const conditions = (await pieces(item.id)).map((row) => row.condition).sort()
+    assert.deepEqual(conditions, ['good', 'good', 'good', 'good', 'repair'])
+  })
+
   it('moves every piece, and refuses to delete a location that holds pieces', async () => {
     const item = await create()
 
