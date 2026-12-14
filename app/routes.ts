@@ -80,10 +80,16 @@ export const routes = route({
     move: form('/materiel/:itemId/deplacer'),
     /** Where its pieces are, and what to do with some of them (US-0.11.2 to US-0.11.6). */
     pieces: form('/materiel/:itemId/exemplaires'),
+    /** Add, replace or remove its photo (US-0.12.1). */
+    photo: form('/materiel/:itemId/photo'),
     archive: form('/materiel/:itemId/archiver'),
     remove: form('/materiel/:itemId/supprimer'),
     contact: post('/materiel/:itemId/contacter'),
     requestDeletion: post('/materiel/:itemId/demander-suppression'),
+  },
+  /** A photo variant, signed for about an hour by the page that shows it (ADR 0041). */
+  photos: {
+    show: get('/photos/items/:itemId/:photoId/:size'),
   },
   /** Kits, « lots » on screen (US-0.11.5). */
   kits: {

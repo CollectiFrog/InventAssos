@@ -26,6 +26,7 @@ import itemsController from './actions/items/controller.tsx'
 import createItemController from './actions/items/create/controller.tsx'
 import editItemController from './actions/items/edit/controller.tsx'
 import moveItemController from './actions/items/move/controller.tsx'
+import itemPhotoController from './actions/items/photo/controller.tsx'
 import itemPiecesController from './actions/items/pieces/controller.tsx'
 import deleteItemController from './actions/items/remove/controller.tsx'
 import kitsController from './actions/kits/controller.tsx'
@@ -37,6 +38,7 @@ import passwordChooseController from './actions/password/choose/controller.tsx'
 import passwordController from './actions/password/controller.tsx'
 import passwordRequestController from './actions/password/request/controller.tsx'
 import peopleController from './actions/people/controller.tsx'
+import photosController from './actions/photos/controller.ts'
 import signInController from './actions/sign-in/controller.tsx'
 import signInFormController from './actions/sign-in/form/controller.tsx'
 import signUpController from './actions/sign-up/controller.tsx'
@@ -75,6 +77,7 @@ export function createAppRouter(deps: AppDependencies) {
   router.map(routes.items.archive, archiveItemController)
   router.map(routes.items.remove, deleteItemController)
   router.map(routes.items.pieces, itemPiecesController)
+  router.map(routes.items.photo, itemPhotoController)
   router.map(routes.kits, kitsController)
   router.map(routes.kits.create, createKitController)
   router.map(routes.locations, locationsController)
@@ -82,6 +85,7 @@ export function createAppRouter(deps: AppDependencies) {
   router.map(routes.password.request, passwordRequestController)
   router.map(routes.password.choose, passwordChooseController)
   router.map(routes.people, peopleController)
+  router.map(routes.photos, photosController)
   router.map(routes.locations.create, createLocationController)
   router.map(routes.locations.edit, editLocationController)
   router.map(routes.signIn, signInController)

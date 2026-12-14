@@ -37,9 +37,10 @@ build:
 # In the app container (compose.yaml, Dev Container), Compose already runs them next to it.
 db:
 ifdef IN_APP_CONTAINER
-	@echo "db and mail are Compose services next to this container."
+	@echo "db, mail and photos are Compose services next to this container."
 else
-	docker compose up -d --wait db mail
+	docker compose up -d --wait db mail photos
+	docker compose run --rm photos-bucket
 endif
 
 # DEV_POLL (set by compose.yaml) polls for changes: file events from the host do not reach a container.

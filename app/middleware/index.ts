@@ -7,14 +7,15 @@ import { createMiddleware, type MiddlewareContext } from 'remix/router'
 import { type BackgroundTasks, createBackgroundTasks } from '../background.ts'
 import { createPostgresSessionStorage, sessionMaxAgeSeconds } from '../data/sessions.ts'
 import type { Mailer } from '../mail/mailer.ts'
+import type { PhotoStore } from '../photos/store.ts'
 import { gateInactiveAccounts } from './account-gate.ts'
 import { provideBackground } from './background.ts'
 import { checkCsrf } from './csrf.ts'
 import { loadCurrentUser } from './current-user.ts'
 import { provideDatabase } from './database.ts'
-import { boundedFormData, importUpload } from './forms.ts'
+import { boundedFormData, importUpload, photoUpload } from './forms.ts'
 import { contentSecurityPolicy, securityHeaders } from './security-headers.ts'
-import { type AppSettings, provideMailer, provideSettings } from './services.ts'
+import { type AppSettings, provideMailer, providePhotos, provideSettings } from './services.ts'
 
 /** Services the router needs; tests pass their own. */
 export interface AppDependencies {
@@ -24,6 +25,8 @@ export interface AppDependencies {
   sessionSecret: string
   /** Work done after the response, e.g. e-mails; `server.ts` waits for it on shutdown. */
   background?: BackgroundTasks
+  /** Item photos (ADR 0041); absent or null: photos are off. */
+  photos?: PhotoStore | null
 }
 
 /** The router middleware chain, in order. Kept apart from the router so its type has no cycle. */
@@ -46,12 +49,13 @@ export function appMiddleware(deps: AppDependencies) {
     provideDatabase(deps.db),
     provideMailer(deps.mailer),
     provideSettings(deps.settings),
+    providePhotos(deps.photos ?? null),
     provideBackground(deps.background ?? createBackgroundTasks()),
     session(sessionCookie, createPostgresSessionStorage(deps.db)),
     loadCurrentUser(deps.db, deps.settings.adminEmails),
     gateInactiveAccounts(),
     // After the account checks, so that only an active user can ever get an upload allowance.
-    boundedFormData(importUpload),
+    boundedFormData((context) => importUpload(context) ?? photoUpload(context)),
     // Same reason as `secure`: compare form posts with the public origin, not the pod's URL.
     checkCsrf(appUrl.origin),
     render(),
