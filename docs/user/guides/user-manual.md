@@ -213,8 +213,10 @@ sera rangé et à qui il appartient : vérifiez ces deux choix avant d'enregistr
 - **Dépôt d'une personne** : un responsable peut ranger au local de son collectif un objet qui
   appartient à quelqu'un d'autre. Choisissez « Une autre personne » et indiquez son e-mail ; son
   compte doit être validé. La personne retrouve l'objet avec **Rechercher** et peut le modifier.
-- Le reste décrit l'objet : nom, catégorie, quantité (pour un lot d'objets identiques), marque,
-  modèle, numéro de série, référence, état, valeur à neuf et description.
+- Le reste décrit l'objet : nom, catégorie, quantité (le nombre d'exemplaires identiques, 9 999 au
+  plus), marque, modèle, numéro de série, référence, état, valeur à neuf et description. Un numéro
+  de série ne vaut que pour un exemplaire : avec une quantité de plus de 1, laissez-le vide et
+  étiquetez les exemplaires un par un (voir plus bas).
 - **Référence** (facultative) : votre code ou numéro d'inventaire, par exemple celui de
   l'étiquette. Deux objets du même propriétaire ne peuvent pas porter la même référence (les
   majuscules et les accents ne comptent pas), même si l'un est archivé. Elle sert à réimporter un
@@ -239,6 +241,30 @@ Sur la page d'un objet, **Déplacer** propose les lieux que vous gérez. Il faut
 l'objet **et** gérer le lieu de destination : un responsable déplace le matériel entre les lieux de
 son collectif ; une personne peut reprendre chez elle l'objet qu'elle avait déposé au local. Chaque
 déplacement est noté dans l'historique de l'objet.
+
+## Les exemplaires d'un objet
+
+Un objet en plusieurs exemplaires (10 lyres, 200 câbles) n'est pas forcément rangé au même endroit
+ni dans le même état. Sur la page de l'objet, la ligne **Exemplaires** ouvre leur liste : combien
+sont à chaque lieu, dans quel état, dans quel lot. Ceux qui peuvent modifier l'objet y trouvent
+aussi de quoi :
+
+- **Déplacer des exemplaires** : en prendre quelques-uns d'un lieu pour les ranger ailleurs.
+- **Noter un changement d'état** : « 3 câbles à réparer, gaine coupée ». Le constat est daté et
+  garde son auteur.
+- **Étiqueter un exemplaire** : lui donner ce qui est écrit dessus (STRIP-07) et son numéro de série,
+  pour le suivre à l'unité. Deux exemplaires du même propriétaire ne portent pas la même étiquette.
+- **Retirer des exemplaires** : vendus, perdus, jetés, ou saisis par erreur.
+
+Les exemplaires sans étiquette sont comptés « en vrac ».
+
+## Les lots
+
+Un **lot** regroupe des exemplaires rangés et déplacés ensemble : la valise rouge avec 8 strips et
+10 câbles. **Mon matériel › Lots** les liste ; **+ Lot** en crée un (son nom, son propriétaire, son
+lieu). Sur la page d'un lot : ajouter des exemplaires (ils rejoignent le lieu du lot), en sortir,
+déplacer le lot avec tout son contenu, le renommer ou le défaire (ses exemplaires restent où ils
+sont). Un exemplaire rangé dans un lot ne se déplace qu'avec lui.
 
 ## Archiver du matériel
 

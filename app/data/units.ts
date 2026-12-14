@@ -168,3 +168,204 @@ export async function locationHoldsPieces(db: Database, locationId: string): Pro
   `)
   return (result.rows?.length ?? 0) > 0
 }
+
+/** Why pieces leave the inventory; `error` deletes pieces entered by mistake (US-0.11.6). */
+export const pieceRemovalReasons = ['sold', 'lost', 'broken', 'other', 'error'] as const
+export type PieceRemovalReason = (typeof pieceRemovalReasons)[number]
+
+/** One labelled piece, as an item's pieces page lists it. */
+export interface LabelledPiece {
+  id: string
+  label: string
+  serialNumber: string | null
+}
+
+/** Active pieces of an item that share a location, a condition and a kit (US-0.11.2). */
+export interface StockGroup {
+  locationId: string
+  locationName: string
+  city: string
+  condition: ItemCondition | null
+  kitId: string | null
+  kitLabel: string | null
+  /** Unlabelled pieces: the bulk (« vrac ») of this group. */
+  anonymous: number
+  labelled: LabelledPiece[]
+}
+
+/** An item's active pieces by place, condition and kit, the bulk counted, labels listed. */
+export async function listStockGroups(db: Database, itemId: string): Promise<StockGroup[]> {
+  const result = await db.exec(sql`
+    select u.location_id, l.name as location_name, l.city, u.condition, u.kit_id,
+           k.label as kit_label,
+           count(*) filter (where u.label is null)::int as anonymous,
+           coalesce(
+             json_agg(json_build_object('id', u.id, 'label', u.label, 'serial', u.serial_number)
+                      order by u.label) filter (where u.label is not null),
+             '[]'
+           ) as labelled
+    from item_units u
+    join locations l on l.id = u.location_id
+    left join kits k on k.id = u.kit_id
+    where u.item_id = ${itemId} and u.retired_at is null
+    group by u.location_id, l.name, l.city, u.condition, u.kit_id, k.label
+    order by count(*) desc, l.name, u.condition nulls last, k.label nulls first
+  `)
+  return (result.rows ?? []).map((row) => ({
+    locationId: String(row.location_id),
+    locationName: String(row.location_name),
+    city: String(row.city),
+    condition: (row.condition ?? null) as ItemCondition | null,
+    kitId: row.kit_id == null ? null : String(row.kit_id),
+    kitLabel: row.kit_label == null ? null : String(row.kit_label),
+    anonymous: Number(row.anonymous),
+    labelled: (row.labelled as { id: string; label: string; serial: string | null }[]).map((p) => ({
+      id: p.id,
+      label: p.label,
+      serialNumber: p.serial,
+    })),
+  }))
+}
+
+/** Unlabelled pieces of a group outside kits: the ones the group operations act on. */
+export interface PieceGroup {
+  itemId: string
+  locationId: string
+  condition: ItemCondition | null
+}
+
+/**
+ * Picks `count` unlabelled pieces of a group, outside kits, newest first, and locks them; fewer
+ * when the group holds fewer.
+ */
+async function pickPieces(db: Database, group: PieceGroup, count: number): Promise<string[]> {
+  const result = await db.exec(sql`
+    select id from item_units
+    where item_id = ${group.itemId} and location_id = ${group.locationId}
+      and condition is not distinct from ${group.condition}
+      and label is null and kit_id is null and retired_at is null
+    order by created_at desc, id
+    limit ${count}
+    for update skip locked
+  `)
+  return (result.rows ?? []).map((row) => String(row.id))
+}
+
+/** How many unlabelled pieces outside kits a group holds: the most an operation may take. */
+export async function countFreePieces(db: Database, group: PieceGroup): Promise<number> {
+  const result = await db.exec(sql`
+    select count(*)::int as n from item_units
+    where item_id = ${group.itemId} and location_id = ${group.locationId}
+      and condition is not distinct from ${group.condition}
+      and label is null and kit_id is null and retired_at is null
+  `)
+  return Number(result.rows?.[0]?.n ?? 0)
+}
+
+/** Moves some unlabelled pieces of a group to another location (US-0.11.3); returns how many. */
+export async function moveSomePieces(
+  db: Database,
+  group: PieceGroup,
+  count: number,
+  toLocationId: string,
+): Promise<number> {
+  const ids = await pickPieces(db, group, count)
+  if (ids.length === 0) return 0
+  await db.exec(sql`
+    update item_units set location_id = ${toLocationId}, updated_at = now()
+    where id = any(${ids}::uuid[])
+  `)
+  return ids.length
+}
+
+/**
+ * Some unlabelled pieces of a group change condition (US-0.11.3): one dated report for them, with
+ * its author. Returns how many changed.
+ */
+export async function reportSomePieces(
+  db: Database,
+  group: PieceGroup,
+  count: number,
+  report: { condition: ItemCondition; note: string | null; reportedBy: string },
+): Promise<number> {
+  const ids = await pickPieces(db, group, count)
+  if (ids.length === 0) return 0
+  await db.exec(sql`
+    update item_units set condition = ${report.condition}, updated_at = now()
+    where id = any(${ids}::uuid[])
+  `)
+  await db.exec(sql`
+    insert into condition_reports (item_id, condition, quantity, note, reported_by)
+    values (${group.itemId}, ${report.condition}, ${ids.length}, ${report.note}, ${report.reportedBy})
+  `)
+  return ids.length
+}
+
+/** True when a write failed on the per-owner label index (a race after `pieceLabelTaken`). */
+export function isPieceLabelConflict(error: unknown): boolean {
+  const code = (error as { code?: unknown } | null)?.code
+  const constraint = String((error as { constraint?: unknown } | null)?.constraint ?? '')
+  const cause = (error as { cause?: unknown } | null)?.cause
+  if (code === '23505' && constraint === 'item_units_label_uq') return true
+  return cause !== undefined && cause !== error && isPieceLabelConflict(cause)
+}
+
+/** Whether the owner already gives this label to a piece, compared as the index does. */
+export async function pieceLabelTaken(
+  db: Database,
+  ownerId: string,
+  label: string,
+): Promise<boolean> {
+  const result = await db.exec(sql`
+    select 1 from item_units
+    where owner_id = ${ownerId} and label is not null and inv_fold(label) = inv_fold(${label})
+    limit 1
+  `)
+  return (result.rows?.length ?? 0) > 0
+}
+
+/**
+ * Gives one unlabelled piece of a group its label and serial number (US-0.11.4); returns its ID,
+ * or null when the group has no free piece left.
+ */
+export async function labelPiece(
+  db: Database,
+  group: PieceGroup,
+  label: string,
+  serialNumber: string | null,
+): Promise<string | null> {
+  const [id] = await pickPieces(db, group, 1)
+  if (id === undefined) return null
+  await db.exec(sql`
+    update item_units set label = ${label}, serial_number = ${serialNumber}, updated_at = now()
+    where id = ${id}
+  `)
+  return id
+}
+
+/**
+ * Some unlabelled pieces of a group leave (US-0.11.6): sold, lost, broken or other ones are retired
+ * and keep their history; pieces entered by mistake are deleted, unless one has a history, which
+ * is then retired as « other ». Returns how many left.
+ */
+export async function removeSomePieces(
+  db: Database,
+  group: PieceGroup,
+  count: number,
+  reason: PieceRemovalReason,
+): Promise<number> {
+  const ids = await pickPieces(db, group, count)
+  if (ids.length === 0) return 0
+  if (reason === 'error') {
+    await db.exec(sql`
+      delete from item_units u where u.id = any(${ids}::uuid[])
+        and not exists (select 1 from condition_reports r where r.unit_id = u.id)
+    `)
+  }
+  await db.exec(sql`
+    update item_units
+    set retired_at = now(), retire_reason = ${reason === 'error' ? 'other' : reason}, updated_at = now()
+    where id = any(${ids}::uuid[]) and retired_at is null
+  `)
+  return ids.length
+}

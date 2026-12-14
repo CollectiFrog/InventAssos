@@ -26,7 +26,10 @@ import itemsController from './actions/items/controller.tsx'
 import createItemController from './actions/items/create/controller.tsx'
 import editItemController from './actions/items/edit/controller.tsx'
 import moveItemController from './actions/items/move/controller.tsx'
+import itemPiecesController from './actions/items/pieces/controller.tsx'
 import deleteItemController from './actions/items/remove/controller.tsx'
+import kitsController from './actions/kits/controller.tsx'
+import createKitController from './actions/kits/create/controller.tsx'
 import locationsController from './actions/locations/controller.tsx'
 import createLocationController from './actions/locations/create/controller.tsx'
 import editLocationController from './actions/locations/edit/controller.tsx'
@@ -71,6 +74,9 @@ export function createAppRouter(deps: AppDependencies) {
   router.map(routes.items.move, moveItemController)
   router.map(routes.items.archive, archiveItemController)
   router.map(routes.items.remove, deleteItemController)
+  router.map(routes.items.pieces, itemPiecesController)
+  router.map(routes.kits, kitsController)
+  router.map(routes.kits.create, createKitController)
   router.map(routes.locations, locationsController)
   router.map(routes.password, passwordController)
   router.map(routes.password.request, passwordRequestController)

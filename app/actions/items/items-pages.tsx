@@ -70,6 +70,9 @@ export function MyItemsPage(handle: Handle<MyItemsPageProps>) {
               text="Matériel"
               href={routes.items.create.index.href()}
             />
+            <a href={routes.kits.index.href()} class="button secondary">
+              Lots
+            </a>
             <IconLink
               icon="upload"
               label="Importer un fichier"

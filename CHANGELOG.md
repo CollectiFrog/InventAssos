@@ -6,6 +6,11 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 ## [Unreleased]
 
+### Added
+
+- An item's page shows where its pieces are: how many at each place, in which condition, in which kit. From there, move some of them, record a change of condition with a dated note, give one its own label and serial number, or record pieces sold, lost or entered by mistake.
+- Kits (« lots »): a named set of pieces stored and moved together, such as a case of 8 LED strips and 10 cables. Mon matériel › Lots lists them; a kit is created, filled, emptied, moved with its content, renamed or dissolved.
+
 ### Changed
 
 - An item holds at most 9 999 pieces, and a serial number belongs to a single piece: an item of several pieces has none (existing ones are kept in the pieces' notes).

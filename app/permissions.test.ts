@@ -19,6 +19,7 @@ import {
   canLeaveCollectif,
   canManageCategories,
   canManageCollectifLocations,
+  canManageKit,
   canManageMembers,
   canManagePersonalLocations,
   canManageResponsibles,
@@ -36,6 +37,7 @@ import {
   canSeeCollectifInventory,
   canSeeFullAddress,
   canSeeItem,
+  canSeeKit,
   canSeeLocation,
   canSeePerson,
   canSetItemRef,
@@ -598,5 +600,30 @@ describe('permissions: visibility (ADR 0021)', () => {
       userId: 'u1',
       collectifIds: ['c1'],
     })
+  })
+})
+
+describe('permissions: kits (US-0.11.5)', () => {
+  const ofC = { ownerCollectifId: 'c1', ownerUserId: null }
+  const ofU1 = { ownerCollectifId: null, ownerUserId: 'u1' }
+
+  it('lets the members and responsibles of C manage C’s kits, and the admins', () => {
+    assert.equal(canManageKit(user({ memberCollectifIds: new Set(['c1']) }), ofC), true)
+    assert.equal(canManageKit(user({ managedCollectifIds: new Set(['c1']) }), ofC), true)
+    assert.equal(canManageKit(user({ isAdmin: true }), ofC), true)
+    assert.equal(canManageKit(user(), ofC), false)
+    assert.equal(canManageKit(moderator(), ofC), false)
+  })
+
+  it('lets a person manage their own kits only', () => {
+    assert.equal(canManageKit(user(), ofU1), true)
+    assert.equal(canManageKit(user({ id: 'u2' }), ofU1), false)
+    assert.equal(canManageKit(user({ status: 'pending' }), ofU1), false)
+  })
+
+  it('shows a kit to whoever manages it and to the moderators, nobody else', () => {
+    assert.equal(canSeeKit(moderator(), ofC), true)
+    assert.equal(canSeeKit(user({ memberCollectifIds: new Set(['c1']) }), ofC), true)
+    assert.equal(canSeeKit(user(), ofC), false)
   })
 })
