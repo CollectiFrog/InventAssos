@@ -9,4 +9,4 @@ export const appName = 'AssoMatos'
 export const sourceCodeUrl = 'https://github.com/CollectiFrog/InventAssos'
 
 /** The version shown on « Mon compte › À propos »; the release procedure bumps it. */
-export const appVersion = '0.10.3'
+export const appVersion = '0.11.0'

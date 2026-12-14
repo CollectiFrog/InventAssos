@@ -6,6 +6,8 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-14
+
 ### Added
 
 - An item's page shows where its pieces are: how many at each place, in which condition, in which kit. From there, move some of them, record a change of condition with a dated note, give one its own label and serial number, or record pieces sold, lost or entered by mistake.
@@ -188,7 +190,8 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 [X.Y.Z]: https://github.com/CollectiFrog/InventAssos/compare/vX.Y.(Z-1)...vX.Y.Z
 -->
 
-[Unreleased]: https://github.com/CollectiFrog/InventAssos/compare/v0.10.3...HEAD
+[Unreleased]: https://github.com/CollectiFrog/InventAssos/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/CollectiFrog/InventAssos/compare/v0.10.3...v0.11.0
 [0.10.3]: https://github.com/CollectiFrog/InventAssos/compare/v0.10.2...v0.10.3
 [0.10.2]: https://github.com/CollectiFrog/InventAssos/compare/v0.10.1...v0.10.2
 [0.10.1]: https://github.com/CollectiFrog/InventAssos/compare/v0.10.0...v0.10.1
