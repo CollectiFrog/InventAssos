@@ -15,6 +15,7 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 - An item holds at most 9 999 pieces, and a serial number belongs to a single piece: an item of several pieces has none (existing ones are kept in the pieces' notes).
 - Two places of the same owner can no longer share a name (case and accents ignored); existing duplicates get a number, « Local (2) ».
+- Deployment: the database user must own the database, which now gets two trusted PostgreSQL extensions (`pg_trgm`, `btree_gist`). The tables for photos, sharing and booking are created, empty.
 - Collecti'FROG's frog is the logo everywhere: sidebar, top bar, sign-in pages and the browser tab.
 
 ## [0.10.3] - 2026-11-19
