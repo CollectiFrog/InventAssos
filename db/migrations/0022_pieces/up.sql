@@ -18,7 +18,8 @@ create table kits (
   constraint kits_id_owner_uq unique (id, owner_id),
   constraint kits_id_location_uq unique (id, location_id)
 );
-create unique index kits_label_uq on kits (owner_id, inv_fold(label));
+-- A retired kit frees its name.
+create unique index kits_label_uq on kits (owner_id, inv_fold(label)) where retired_at is null;
 create index kits_location_idx on kits (location_id);
 
 create table item_units (
