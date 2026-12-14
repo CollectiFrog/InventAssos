@@ -93,6 +93,8 @@ Project-specific rules go below this line, kept short.
   `docs/dev/architecture/permissions.md`; the UI is never the only barrier. Each rule has a unit test
   and a row in `app/permissions.matrix.test.ts`.
 - **Data access goes through one module per entity.** No SQL in routes or components.
+  A rule that must be atomic or that filters listings may be a SQL function created by a migration
+  (ADR 0040); only data modules call it, and its tests run against PostgreSQL.
 - **Audit log stores IDs only**: never a name, e-mail or phone (`docs/adr/0010-personal-data-retention.md`).
 - **Exact addresses never leave the owner.** Other users, exports and APIs get the city only:
   pass every location through `redactLocation(location, canSeeFullAddress(actor, location))`.
