@@ -5,7 +5,7 @@ description: The v2 architecture (actors, models, shares, bookings, condition re
 
 | Status   | Date       | Deciders   |
 |----------|------------|------------|
-| Proposed | 2026-12-12 | @tritriper |
+| Accepted | 2026-12-14 | @tritriper |
 
 Would refine [0009](../0009-ownership-and-locations/): an item has one owner and several locations
 through its pieces, and every owner is one `owner_id` to an actor.
