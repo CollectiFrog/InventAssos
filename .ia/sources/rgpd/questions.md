@@ -25,9 +25,9 @@ Une réponse qui devient fausse est corrigée sur place, avec la nouvelle date.
 - **Date** : 2026-12-15
 
 ## Q3. Qui est responsable de traitement : l'association, les collectifs, le bénévole qui héberge ?
-- **Réponse** : Collecti'FROG, qui décide des finalités et des moyens de la plateforme. Les collectifs pourraient être RT distincts ou responsables conjoints pour la gestion de leur inventaire et de leurs membres : non tranché. Le bénévole hébergeur est soit sous-traitant, soit une personne agissant sous l'autorité de l'association ; dans les deux cas, il ne traite les données que sur instruction et s'engage par écrit.
-- **Nature** : texte clair pour l'association ; à faire valider par un juriste pour les collectifs et le bénévole.
-- **Sources** : https://www.cnil.fr/fr/rgpd-comment-bien-identifier-son-role ; chapitre4 (art. 26, 28, 29) — R1.1, R1.2, R11.6.
+- **Réponse** : Collecti'FROG, qui décide des finalités et des moyens essentiels (données, durées, destinataires, visibilité). **Collectifs** (tranché à titre provisoire) : simples utilisateurs et destinataires, car chacun ouvre son compte directement auprès de Collecti'FROG et les collectifs ne fixent ni les données ni les durées ; un collectif devient RT distinct de ce qu'il fait des données hors de la plateforme. La qualification changerait si les collectifs importaient leurs propres fichiers ou paramétraient les données collectées (collectif RT, Collecti'FROG sous-traitant), ou décidaient avec elle de finalités ou de moyens (responsables conjoints). **Bénévole hébergeur** (tranché à titre provisoire) : tout dépend de qui maîtrise l'infrastructure. S'il administre, comme bénévole, des serveurs dont l'association garde la maîtrise, il agit sous l'autorité de l'association (art. 29). S'il fournit sa propre machine, il est sous-traitant personne physique (art. 4.8), avec un acte art. 28.3 et son propre registre (art. 30.2). Un écrit couvrant l'art. 28.3 convient dans les deux cas. Il ne réutilise jamais les données pour lui-même sans autorisation écrite.
+- **Nature** : texte clair pour l'association ; interprétation pour les collectifs et le bénévole, à faire valider par un juriste (lignes directrices 07/2020 du CEPD non lues : hôte refusé).
+- **Sources** : https://www.cnil.fr/fr/rgpd-comment-bien-identifier-son-role ; https://www.cnil.fr/fr/quelles-qualifications-pour-les-acteurs-de-linformatique-en-nuage-cloud ; https://www.cnil.fr/fr/qualification-juridique-sous-traitance ; https://www.cnil.fr/sites/default/files/atoms/files/rgpd-guide_sous-traitant-cnil.pdf ; chapitre4 (art. 26, 28, 29, 30) — R1.1, R1.2, R1.11, R11.1, R11.6.
 - **Date** : 2026-12-15
 
 ## Q4. Quelle base légale pour le compte, l'adhésion à un collectif, l'inventaire, la mise en contact ?
@@ -85,9 +85,9 @@ Une réponse qui devient fausse est corrigée sur place, avec la nouvelle date.
 - **Date** : 2026-12-15
 
 ## Q13. Existe-t-il des repères chiffrés pour les messages de contact et les sauvegardes ?
-- **Réponse** : je n'en ai pas trouvé sur les pages lues. Les deux restent soumis au principe de durée limitée : fixer une durée liée à la finalité et une rotation des sauvegardes qui fasse disparaître les données supprimées à son terme. Le guide CNIL des durées (PDF) n'a pas pu être lu.
-- **Nature** : je ne sais pas (pas de repère lu) ; à faire valider par un juriste.
-- **Sources** : https://www.cnil.fr/fr/les-durees-de-conservation-des-donnees ; https://www.cnil.fr/fr/securite-sauvegarder — R5.7, R5.8.
+- **Réponse** : non. Aucun chiffre dans le guide CNIL des durées (2020), le guide sécurité 2024 (fiche 17), le guide associations ni les référentiels lus. Sans texte ni référentiel, c'est au RT de fixer une durée ou un critère selon la finalité et de documenter son choix : c'est donc une décision de Collecti'FROG. Messages : critère lié au contact sur un objet (par exemple suppression avec le compte, ou délai après le dernier message aligné sur les 2 ans d'inactivité). Sauvegardes : rotation courte et écrite, purge automatique, vérification que les suppressions sont effectives, aucune donnée supprimée ne revient après une restauration ; un sous-traitant applique les durées que l'association lui donne.
+- **Nature** : recommandation CNIL (méthode) ; choix de durée : interprétation, à faire valider par un juriste.
+- **Sources** : https://cnil.fr/sites/cnil/files/atoms/files/guide_durees_de_conservation.pdf (§1.7, §2.1, §2.5) ; https://www.cnil.fr/sites/default/files/2026-05/cnil_guide_securite_personnelle.pdf (fiche 17) ; https://www.cnil.fr/sites/cnil/files/atoms/files/cnil-guide_association.pdf — R5.7, R5.8.
 - **Date** : 2026-12-15
 
 ## Q14. Les photos d'objets posent-elles un problème de données personnelles ?
@@ -103,9 +103,9 @@ Une réponse qui devient fausse est corrigée sur place, avec la nouvelle date.
 - **Date** : 2026-12-15
 
 ## Q16. Un cookie de session et un cookie qui retient le thème clair/sombre exigent-ils un consentement ?
-- **Réponse** : non pour le cookie de session (authentification, exemption citée par la CNIL). Non, selon toute vraisemblance, pour le thème : la CNIL exempte la personnalisation de l'interface (langue, présentation) quand elle est intrinsèque et attendue ; le thème choisi par l'utilisateur entre dans « présentation ». Les mentionner quand même dans la politique ; ajouter tout outil de statistiques ferait revoir la question.
-- **Nature** : recommandation CNIL (session) ; interprétation (thème).
-- **Sources** : https://www.cnil.fr/fr/cookies-et-autres-traceurs/regles/cookies/que-dit-la-loi ; https://www.cnil.fr/fr/cookies-et-autres-traceurs/regles/cookies/comment-mettre-mon-site-web-en-conformite ; https://www.cnil.fr/fr/cookies-et-autres-traceurs/regles/cookies/FAQ — R8.1 à R8.8.
+- **Réponse** : non pour les deux. Session : traceur d'authentification, exempté (lignes directrices §49). Thème : les lignes directrices exemptent la personnalisation de l'interface (« langue ou présentation d'un service ») et la recommandation précise qu'un cookie ne stockant que la langue préférée est exempté et n'est même pas un traitement soumis au RGPD ; un cookie qui ne stocke que « clair/sombre » est le même cas, à condition qu'il ne serve qu'à cela et ne porte aucun identifiant. La CNIL recommande de les mentionner dans la politique. Tout outil de statistiques, vidéo ou contenu tiers ferait revoir la question.
+- **Nature** : recommandation CNIL (texte clair pour la session) ; interprétation par analogie directe pour le thème.
+- **Sources** : https://www.cnil.fr/sites/cnil/files/atoms/files/lignes_directrices_de_la_cnil_sur_les_cookies_et_autres_traceurs.pdf (§46 à 51) ; https://cnil.fr/sites/default/files/2026-01/recommandation_cookies_consolidee.pdf (sections 5 et 6) ; https://www.cnil.fr/fr/cookies-et-autres-traceurs/regles/cookies/que-dit-la-loi — R8.1 à R8.8.
 - **Date** : 2026-12-15
 
 ## Q17. Que doivent contenir les mentions légales d'une association, hébergée par un bénévole ?
@@ -127,9 +127,9 @@ Une réponse qui devient fausse est corrigée sur place, avec la nouvelle date.
 - **Date** : 2026-12-15
 
 ## Q20. Quelle politique de mots de passe la CNIL attend-elle ?
-- **Réponse** : stockage par fonction lente salée (bcrypt, scrypt, Argon2, PBKDF2), jamais en clair ; 80 bits d'entropie sans autre mesure, ou 50 bits avec temporisation, captcha ou blocage après 10 échecs ; pas de renouvellement périodique pour les utilisateurs (oui pour les administrateurs) ; multifacteur encouragé.
-- **Nature** : recommandation CNIL (état de l'art pour l'art. 32).
-- **Sources** : https://www.cnil.fr/fr/mots-de-passe-recommandations-pour-maitriser-sa-securite ; https://www.cnil.fr/fr/securite-authentifier-les-utilisateurs ; https://www.cnil.fr/fr/securite-chiffrer-garantir-lintegrite-ou-signer — R12.2 à R12.7.
+- **Réponse** : stockage par fonction non réversible avec sel aléatoire d'au moins 128 bits par utilisateur et paramètres de coût (bcrypt, scrypt, Argon2, PBKDF2), jamais en clair ; 80 bits d'entropie sans autre mesure (12 caractères de 4 types, 14 de 3 types ou 7 mots), ou 50 bits avec restriction d'accès (temporisation, plafond d'essais, captcha ou blocage après 10 échecs au plus) ; coller autorisé, taille maximale d'au moins 50 caractères, mots de passe courants refusés ; pas de renouvellement périodique pour les utilisateurs (oui pour les administrateurs) ; multifacteur recommandé pour l'administration ; aucun mot de passe en clair par e-mail ni dans les journaux.
+- **Nature** : recommandation CNIL (délibération 2022-100, état de l'art pour l'art. 32).
+- **Sources** : https://cnil.fr/sites/cnil/files/atoms/files/deliberation-2022-100-du-21-juillet-2022_recommandation-aux-mots-de-passe.pdf ; https://www.cnil.fr/sites/default/files/2026-05/cnil_guide_securite_personnelle.pdf (fiche 4) ; https://www.cnil.fr/fr/mots-de-passe-recommandations-pour-maitriser-sa-securite — R12.2 à R12.8, R12.14, R12.15.
 - **Date** : 2026-12-15
 
 ## Q21. Que faire en cas de fuite ou de perte de données ?
@@ -145,13 +145,37 @@ Une réponse qui devient fausse est corrigée sur place, avec la nouvelle date.
 - **Date** : 2026-12-15
 
 ## Q23. Une analyse d'impact (AIPD) est-elle nécessaire ?
-- **Réponse** : non en l'état : aucun des 9 critères n'est clairement rempli (au plus « personnes vulnérables » si des mineurs sont admis), et le traitement ne figure pas dans la liste CNIL. Écrire cette analyse dans le registre et la refaire à l'ouverture des prêts et réservations.
-- **Nature** : interprétation sur la base des critères CNIL.
-- **Sources** : https://www.cnil.fr/fr/ce-quil-faut-savoir-sur-lanalyse-dimpact-relative-la-protection-des-donnees-aipd ; https://www.cnil.fr/fr/analyse-dimpact-relative-la-protection-des-donnees-publication-dune-liste-des-traitements-pour — R15.1 à R15.3.
+- **Réponse** : non en l'état. Aucun des 14 types de la liste CNIL ne vise la plateforme (« localisation à large échelle » concerne la géolocalisation des personnes, pas un lieu de stockage) ; aucun des 9 critères n'est clairement rempli (au plus « personnes vulnérables » si des mineurs sont admis) ; la CNIL dispense d'AIPD la gestion des membres d'une association, annuaire compris, sans données sensibles. Écrire cette analyse dans le registre et la refaire à l'ouverture des prêts et réservations.
+- **Nature** : recommandation CNIL (listes) + interprétation pour la plateforme.
+- **Sources** : https://www.cnil.fr/sites/default/files/atoms/files/liste-traitements-avec-aipd-requise-v2.pdf ; https://www.cnil.fr/sites/cnil/files/atoms/files/liste-traitements-aipd-non-requise.pdf ; https://www.cnil.fr/sites/cnil/files/atoms/files/cnil-guide_association.pdf ; https://www.cnil.fr/fr/ce-quil-faut-savoir-sur-lanalyse-dimpact-relative-la-protection-des-donnees-aipd — R15.1 à R15.3.
 - **Date** : 2026-12-15
 
 ## Q24. Aucun transfert hors UE n'est prévu : que vérifier quand même ?
 - **Réponse** : la localisation et les accès de chaque prestataire et de ses propres sous-traitants : hébergement, e-mail, sauvegardes, DNS ou CDN, polices et scripts tiers, supervision. Un seul accès depuis un pays tiers est un transfert à encadrer.
 - **Nature** : texte clair (chapitre V, art. 28.4) + interprétation sur la liste.
 - **Sources** : https://www.cnil.fr/fr/transferer-des-donnees-hors-de-lue ; chapitre5 du RGPD (CNIL) — R16.1 à R16.3.
+- **Date** : 2026-12-15
+
+## Q25. Quelle durée maximale pour les cookies de session et de thème ?
+- **Réponse** : la CNIL ne fixe pas de durée maximale générale pour les traceurs exemptés. Les « 13 mois » visent la durée de vie des traceurs de mesure d'audience exemptés (non prolongée à chaque visite, données gardées 25 mois au plus) ; garder un choix de consentement ou de refus 6 mois est une bonne pratique. Pour AssoMatos : le cookie de session dure le temps de la session d'authentification ; le cookie de thème a une durée limitée, fixée et indiquée dans la politique, 13 mois étant un repère par analogie.
+- **Nature** : recommandation CNIL (texte clair sur les 13 et 25 mois et les 6 mois) ; interprétation pour la session et le thème.
+- **Sources** : https://cnil.fr/sites/default/files/2026-01/recommandation_cookies_consolidee.pdf (sections 2.3 et 5) — R8.8.
+- **Date** : 2026-12-15
+
+## Q26. Quelles règles pour le lien de réinitialisation du mot de passe ?
+- **Réponse** : lien à usage unique, valable quelques heures et 24 h au plus, tout nouveau lien annulant les précédents ; envoyé seulement sur une adresse déjà validée, jamais sur une adresse qui vient d'être modifiée ; message neutre qui ne confirme pas l'existence du compte ; tout changement d'adresse e-mail notifié à l'ancienne et à la nouvelle adresse.
+- **Nature** : recommandation CNIL.
+- **Sources** : https://cnil.fr/sites/cnil/files/atoms/files/deliberation-2022-100-du-21-juillet-2022_recommandation-aux-mots-de-passe.pdf (§35, §55, §56, §58) — R12.8, R12.14.
+- **Date** : 2026-12-15
+
+## Q27. Que faire si la police ou une administration demande des données sur un membre ?
+- **Réponse** : exiger une demande écrite fondée sur un texte qui autorise ce demandeur ; vérifier que la demande reste dans ce que le texte prévoit ; ne transmettre que le nécessaire, de façon sécurisée ; garder trace de la demande, du demandeur et de ce qui a été transmis. Une demande par simple téléphone ne suffit pas ; en cas de doute, interroger la CNIL. Les obligations propres d'un hébergeur de contenus (LCEN) n'ont pas été lues.
+- **Nature** : recommandation CNIL ; volet LCEN à faire valider par un juriste.
+- **Sources** : https://www.cnil.fr/sites/cnil/files/atoms/files/cnil-guide_association.pdf (FAQ « tiers autorisés ») — R1.12, R6.5.
+- **Date** : 2026-12-15
+
+## Q28. Les membres d'un collectif peuvent-ils voir la liste des autres membres ?
+- **Réponse** : pour une association, la CNIL n'admet la communication de la liste des adhérents à un membre que si les statuts le prévoient et en lien direct avec l'activité. Sur la plateforme, cette visibilité fait partie du service (contrat) à condition d'être décrite dans l'information, annoncée avant l'adhésion et limitée à ce qui sert (nom, rôle ; pas d'e-mail ni de téléphone sans choix de la personne).
+- **Nature** : recommandation CNIL + interprétation pour la plateforme.
+- **Sources** : https://www.cnil.fr/sites/cnil/files/atoms/files/cnil-guide_association.pdf (FAQ) — R7.5, R2.4, R2.8.
 - **Date** : 2026-12-15
