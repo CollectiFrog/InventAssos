@@ -1,0 +1,85 @@
+---
+title: GDPR audit (V1.0)
+description: What the app already does, what GDPR still asks, and the features V1.0 needs.
+sidebar:
+  order: 5
+---
+
+Audit of V0.13 against the GDPR rules base (`.ia/sources/rgpd/regles.md`, built from CNIL sources
+read on 2026-12-15 by the GDPR expert agent, `.ia/agents/expert-rgpd.md`). Rules are cited by
+their key (R5.4). It feeds the [GDPR checklist](../gdpr-checklist/) and the V1.0 user stories;
+the [record of processing](../gdpr-register/) lists the data.
+
+Not legal advice: the points under « Lawyer » need someone qualified.
+
+## Already compliant
+
+| Rule | What the app does |
+|------|-------------------|
+| Minimisation by default (R1.10, R7.3) | exact address and notes for the place's owner only; inventories within collectifs (ADR 0021) |
+| Photos (R6.1) | re-encoded, every metadata field and GPS removed (ADR 0041) |
+| Passwords (R12.2, R12.3, R12.8) | 12 characters minimum, scrypt with salt, tries limited per address; sign-up and sign-in never reveal whether an account exists |
+| Reset links (R12.14) | single use, 30 minutes, stored as hashes |
+| Cookies (R8.1 to R8.3, R8.7) | two cookies only, both exempt: session (HttpOnly, Secure over https) and theme; no tracker, no third-party script, fonts self-hosted |
+| Audit log (R5.6) | IDs only, never a name, e-mail or phone (ADR 0010) |
+| TLS (R12.9) | HSTS when the public URL is https; no credential in a URL |
+| Rectification (R4.5) | name and phone editable from Mon compte |
+| No transfer outside the EU (R16) | self-hosted in France; *mail host and backups to confirm* |
+| No DPIA needed (R15.1, R15.2) | no listed processing, no sensitive data; to redo with booking (R15.3) |
+
+## Gaps
+
+| # | Gap | Rule | Severity |
+|---|-----|------|----------|
+| G1 | Legal notice page is empty | R9.1 | blocking |
+| G2 | No privacy policy; nothing told at sign-up | R3.2, R3.3, R3.5, R3.6 | blocking |
+| G3 | No terms of use (content rules, minimum age, suspension, reporting) | R10.2, R14.4 | blocking |
+| G4 | Nobody can delete their account; nothing is ever purged | R4.6, R5.1, R5.3 | blocking |
+| G5 | No copy of one's data (access, portability) | R4.4, R4.8, R4.12 | blocking |
+| G6 | No retention set: inactive accounts, audit log, rejected requests, backups | R5.1, R5.4, R5.5, R5.8 | blocking |
+| G7 | No way to report a photo or a content (right to one's image, illicit content) | R6.3, R6.4, R4.10 | important |
+| G8 | Sign-ins are not logged; no « last sign-ins » for the person | R12.10 | important |
+| G9 | Phone shown without an explicit choice (a hint only) | R2.8, R7.4 | important |
+| G10 | No multi-factor sign-in for admins | R12.6 | recommended |
+| G11 | Organisation: GDPR contact, record kept, breach register and 72-hour procedure, rights procedure (one month), written terms with the volunteer host and the mail host, authorities' requests | R1.5, R3.7, R4.1, R11.3, R11.6, R12.13, R13.2, R13.6, R1.12 | blocking (outside the code) |
+
+## Features to build, and where they go
+
+| Feature | Closes | Where in the app |
+|---------|--------|------------------|
+| **Legal notice** filled in | G1 | `/mentions-legales` (exists, empty); link in the footer of every page |
+| **Privacy policy** (who, why, basis, who sees what, how long, rights, CNIL complaint, cookies) | G2 | new page `/confidentialite`; footer, sign-up form, Mon compte |
+| **Terms of use** (service, content rules, photos of people, minimum age, suspension, reporting) | G3 | new page `/conditions`; sign-up says « En créant un compte, vous acceptez… » |
+| **Notice at sign-up**: three lines (who, why, rights) and the two links | G2 | under the sign-up form |
+| **Delete my account**: confirm, access cut at once, items stored at a collectif go to it, the others are archived; data purged 3 months later, IDs only left in the log | G4 | `/compte/supprimer` (the page exists and already promises it) |
+| **Download my data** (JSON: profile, memberships, places with address, items and pieces, photos, own actions) | G5 | Mon compte › « Mes données » |
+| **Automatic purges**: inactive accounts warned then deleted, security log entries, rejected requests, deleted accounts after 3 months | G4, G6 | no screen: the hourly maintenance job (`app/maintenance.ts`) |
+| **Report a content**: a link under a photo and on an item page, read by moderators, who can hide the photo while they look | G7 | item page; moderators' queue in Admin |
+| **Sign-in log** kept 12 months, last sign-ins shown | G8 | Mon compte › « Connexions récentes » |
+| **Phone shared by choice**: an explicit « Partager mon téléphone » | G9 | Mon compte, phone row |
+| **Admin second factor** (TOTP) | G10 | Mon compte, admins only; can follow V1.0 |
+
+Outside the code (G11), for Collecti'FROG: name a GDPR contact with a dedicated address, keep the
+record up to date, a breach register and its procedure, a procedure to answer requests within a
+month, a written agreement with the volunteer host (art. 28.3, R11.6) and a copy of the mail
+host's terms (R11.4).
+
+## Decisions for the maintainer
+
+1. **Legal identity**: name, registered office and RNA number of Collecti'FROG, publication
+   director, and how the volunteer host appears in the legal notice (R9.3, R9.4).
+2. **Minimum age**: proposal 15, said in the terms; younger people are not admitted (R14.3, R14.4).
+3. **Retention**: proposal
+   - inactive accounts deleted after 2 years, warned a month before (R5.4);
+   - security log entries 12 months (R5.5);
+   - item history while the item exists;
+   - deleted accounts purged after 3 months (already promised on `/compte/supprimer`);
+   - backups rotated over 30 days (R5.8).
+4. **Phone**: proposal consent, an explicit switch, withdrawn by switching it off (R2.8).
+5. **Admin second factor**: proposal right after V1.0 (V1.0.x); sign-in links already go by e-mail.
+
+## Lawyer
+
+From the rules base: status of collectifs (R1.11) and of the volunteer host (R11.6), exact LCEN
+wording after the SREN law (R9.3), host duties for user content (R6.5), legal basis of the phone
+and of the log (R2.8, R2.9), what is kept after an account is deleted (R5.3).
