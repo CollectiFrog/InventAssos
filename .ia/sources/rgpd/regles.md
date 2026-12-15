@@ -123,6 +123,8 @@
 - **R4.10** Limitation : gel des données pendant la vérification d'une contestation (exactitude, opposition) ou à la demande de la personne qui veut les garder — Obligation (art. 18) — Ex. : dépublier une photo contestée le temps d'examiner la demande — [limitation]
 - **R4.11** Notifier rectification, effacement ou limitation aux destinataires, sauf effort disproportionné — Obligation (art. 19) — Ex. : gestionnaires de collectifs ayant reçu des données — [rgpd-3]
 - **R4.12** Si un compte en ligne existe, permettre d'exercer ses droits depuis ce compte — Bonne pratique (CNIL) — [guide-asso]
+- **R4.13** Effacement « dans les meilleurs délais et au plus tard dans un délai d'un mois », porté à trois mois seulement si la demande est complexe, en informant la personne des raisons — Obligation (art. 12.3, 17.1) — La suppression de compte en libre-service n'est pas une demande complexe : purge à un mois au plus ; seules restent les données de R5.3 et le journal jusqu'à son échéance *(interprétation)* — [effacement] [rgpd-3]
+- **R4.14** Accès et portabilité depuis le compte : un export ne remplace pas la réponse complète de l'art. 15 (finalités, destinataires, durées, droits) ; il couvre aussi les messages envoyés et reçus et les journaux qui concernent la personne (connexions), données de tiers masquées ; il ne donne pas à la personne plus que ce qu'elle a le droit de voir dans le service (ex. : adresse exacte d'un lieu dont elle n'est pas propriétaire) — Obligation (art. 15, 20.4) + *(interprétation)* — [acces] [portabilite]
 
 ## 5. Durées de conservation
 
@@ -136,6 +138,8 @@
 - **R5.8** Sauvegardes : aucune durée chiffrée dans le guide sécurité 2024 (fiche 17) ni dans le guide des durées ; elles restent soumises au principe de durée limitée ; le sous-traitant applique les durées que le RT lui communique ; prévoir une purge automatique et vérifier l'effectivité des suppressions — Obligation (principe) + Reco CNIL — Rotation courte et documentée, pour que les données supprimées disparaissent des sauvegardes à son terme et ne reviennent pas en cas de restauration *(interprétation)* — [s-sauv] [guide-secu fiche 17] [guide-durees §1.7, §2.5]
 - **R5.9** Les durées recommandées par la CNIL sont un repère : on peut s'en écarter en documentant le choix ; les appliquer vaut présomption de conformité — Reco CNIL — [durees]
 - **R5.10** Une même donnée utilisée par deux traitements peut avoir deux durées distinctes — Reco CNIL — Ex. : l'identifiant d'un auteur dans le journal (sécurité) et dans le compte (service) — [durees] [guide-durees §2.7]
+- **R5.12** Historique d'un objet : peut vivre aussi longtemps que l'objet pour sa propre finalité (traçabilité du matériel), mais ne doit pas prolonger la conservation des données d'une personne au-delà de son compte : à la purge du compte, ses traces dans l'historique (nom, et identifiant quand plus rien ne le justifie) sont supprimées ou anonymisées — *(interprétation par analogie avec R5.6 et R5.10)* — [journalisation] [guide-durees §2.7]
+- **R5.13** Objets d'un compte supprimé : un objet lié à une personne nommée est une donnée personnelle (R7.2) ; les « archiver » sans finalité ni durée est contraire à R5.2 ; à la purge, ils sont supprimés, ou détachés de la personne s'ils passent légitimement à un collectif ; adresses des lieux personnels supprimées — *(interprétation)* — [durees] [donnee-perso]
 - **R5.11** Anciens membres d'une association : données supprimées ou archivées 3 ans après la fin de l'adhésion — Reco CNIL — Vaut pour les adhérents de Collecti'FROG ; pour les comptes de la plateforme, R5.4 reste le repère *(interprétation)* — [guide-asso]
 
 ## 6. Photos et contenus mis en ligne
@@ -145,6 +149,8 @@
 - **R6.3** Droit à l'image (art. 9 du Code civil) : publier l'image d'une personne suppose son accord, de préférence écrit et pour un usage précis ; pour un mineur, l'accord des parents, avec une vigilance particulière — Obligation — Les CGU doivent interdire ou encadrer les photos de personnes *(interprétation)* — [image] [retrait-image] [guide-asso]
 - **R6.4** Une personne peut demander au site de dépublier son image (effacement RGPD) ; à défaut de réponse sous un mois, plainte à la CNIL — Obligation — Prévoir un moyen de signaler une photo et de la retirer vite — [retrait-image] [image]
 - **R6.5** Le RT reste responsable des données personnelles que les utilisateurs publient sur sa plateforme *(interprétation)* — le régime d'hébergeur de la LCEN (retrait sur signalement, conservation des données d'identification des auteurs) n'a pas pu être lu sur Légifrance — [juriste]
+- **R6.7** Signalement : une personne visible sur une photo n'a pas forcément de compte ni accès à l'inventaire (réservé aux collectifs) ; un canal ouvert à tous (contact données personnelles) doit permettre de demander le retrait, avec réponse sous un mois — Obligation (art. 12.3, 17, 21) + *(interprétation)* — [retrait-image] [info]
+- **R6.8** Hébergeur de contenus : un service qui stocke des contenus de ses utilisateurs peut relever de la LCEN (conservation des données d'identification des contributeurs, décret n° 2021-1362 et durées associées) et du règlement (UE) 2022/2065 sur les services numériques (mécanisme de notification, motivation des retraits) ; ces obligations peuvent imposer de garder certaines données après suppression du compte — textes non lus (Légifrance et EUR-Lex inaccessibles) — [juriste]
 - **R6.6** Les zones de texte libre sont une source de données non nécessaires ; les éviter ou les encadrer — Reco CNIL — Descriptions d'objets et messages : rappeler de ne pas y mettre de données personnelles inutiles *(interprétation)* — [guide-secu fiche 11]
 
 ## 7. Adresses des lieux de stockage et téléphone
@@ -176,6 +182,8 @@
 ## 10. CGU
 
 - **R10.1** Le RGPD n'impose pas de CGU ; elles ne créent pas à elles seules de base légale (une mention dans les CGU ne rend pas un traitement nécessaire) — Obligation (lecture de l'art. 6) — [contrat]
+- **R10.3** Transfert de propriété d'un objet (personne → collectif) à la suppression du compte : question de droit des biens et des contrats, pas de RGPD ; la suppression d'un compte ne vaut pas en soi transfert de propriété, et une clause de CGU ne remplace pas la volonté claire de donner ; le fait que l'objet soit rangé dans un lieu du collectif n'en fait pas le propriétaire — *(interprétation, droit civil non lu)* — Volet RGPD : information de la personne avant confirmation et détachement de ses données de l'objet transféré (R5.12, R5.13) — [juriste]
+- **R10.4** « En créant un compte, vous acceptez les CGU » : neutre au regard du RGPD si cette acceptation ne sert ni de base aux traitements ni de consentement (téléphone, traceurs) et si la politique de confidentialité est présentée comme une information, non comme un texte « accepté » — Obligation (art. 6, 7) + Reco CNIL — Validité civile de ce mode d'acceptation : [juriste] — [contrat] [consentement] [cookies-loi] [info]
 - **R10.2** Les CGU décrivent utilement le service (ce qui fonde la base « contrat »), les règles de contenu (photos de personnes, contenus illicites), l'âge minimum, la suspension de compte et le signalement — Bonne pratique — Garder la politique de confidentialité séparée — [contrat] [info] [mineurs-1]
 
 ## 11. Sous-traitants (art. 28)
@@ -244,12 +252,15 @@
 5. Base légale du téléphone visible (consentement ou contrat) (R2.8) et du journal (intérêt légitime) (R2.9).
 6. Âge minimum et capacité des mineurs à s'inscrire (R14.3, R14.4).
 7. Durées des messages et des sauvegardes : aucun repère CNIL ; décision de l'association à documenter (R5.7, R5.8).
-8. Données gardées après suppression de compte : liste précise et délai de prescription retenu (R5.3).
+8. Données gardées après suppression de compte : liste précise et délai de prescription retenu (R5.3) ; obligations éventuelles d'hébergeur (LCEN, décret 2021-1362, règlement 2022/2065) qui imposeraient d'en garder davantage (R6.8).
+9. Transfert de propriété des objets d'un compte supprimé à un collectif : forme de l'accord (don), clause de CGU, objets en dépôt chez un collectif (R10.3).
+10. Validité civile de l'acceptation des CGU par simple mention sous le bouton d'inscription (R10.4).
 
 ## Pages non lues
 
 - Légifrance (LCEN, décret n° 2021-1362, loi Informatique et Libertés art. 45 et 82) : page de contrôle anti-robot (« Just a moment… »), texte inaccessible.
 - edpb.europa.eu : hôte refusé par le réseau de la session (HTTP 403) ; les lignes directrices 07/2020 (responsable / sous-traitant, PDF français v2.0 : https://edpb.europa.eu/system/files/2022-02/eppb_guidelines_202007_controllerprocessor_final_fr.pdf) et 05/2020 (consentement) restent non lues ; seule la synthèse CNIL [role] a été lue. Il faut autoriser cet hôte pour les lire.
 - Modèle de registre CNIL (ODS) : non ouvert.
+- eur-lex.europa.eu (règlement 2022/2065, HTML) : page vide le 2026-12-15 ; entreprendre.service-public.gouv.fr (mentions légales) : hôte refusé.
 - economie.gouv.fr et associations.gouv.fr (mentions légales) : hôtes refusés par le réseau de la session.
 - PDF CNIL lus le 2026-12-15 (lecteur PDF disponible) : guide associations, guide sécurité 2024 (mise à jour 2026), délibération 2022-100, recommandation cookies consolidée et lignes directrices cookies, guide du sous-traitant, listes AIPD requise et non requise, guide des durées de conservation.
