@@ -25,6 +25,8 @@ export interface RateLimits {
   exportsPerUser: RateLimit
   /** Files sent to the import by one user (US-0.10.1): each is parsed and stored for an hour. */
   uploadsPerUser: RateLimit
+  /** Photos sent by one user (US-0.12.1): each is decoded and re-encoded twice. */
+  photosPerUser: RateLimit
 }
 
 const hour = 60 * 60
@@ -40,6 +42,7 @@ export const defaultRateLimits: RateLimits = {
   adminNotifications: { limit: 5, windowSeconds: hour },
   exportsPerUser: { limit: 30, windowSeconds: hour },
   uploadsPerUser: { limit: 20, windowSeconds: hour },
+  photosPerUser: { limit: 60, windowSeconds: hour },
 }
 
 function limits(settings: AppSettings): RateLimits {
@@ -89,6 +92,15 @@ export function hitUpload(
   userId: string,
 ): Promise<RateLimitResult> {
   return hitRateLimit(db, `import:${userId}`, limits(settings).uploadsPerUser)
+}
+
+/** One photo sent by a user (US-0.12.1). */
+export function hitPhotoUpload(
+  db: Database,
+  settings: AppSettings,
+  userId: string,
+): Promise<RateLimitResult> {
+  return hitRateLimit(db, `photo:${userId}`, limits(settings).photosPerUser)
 }
 
 /** One request that notifies the admins (new collectif, responsibility, re-application). */

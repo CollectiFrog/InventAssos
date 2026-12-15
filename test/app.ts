@@ -1,9 +1,11 @@
 // Builds the real router with test doubles, plus a small cookie-keeping client.
 import type { Database } from 'remix/data-table'
+import { createMemoryFileStorage } from 'remix/file-storage/memory'
 
 import { type BackgroundTasks, createBackgroundTasks } from '../app/background.ts'
 import { clientAddressHeader } from '../app/client-address.ts'
 import type { RateLimit } from '../app/data/rate-limits.ts'
+import { derivePhotoUrlSecret, type PhotoStore } from '../app/photos/store.ts'
 import { defaultRateLimits, type RateLimits } from '../app/rate-limits.ts'
 import { createAppRouter } from '../app/router.ts'
 import { createTestMailer, type TestMailer } from './mailer.ts'
@@ -20,6 +22,8 @@ export interface TestAppOptions {
   appUrl?: string
   /** Runs as in production (hides the design preview). */
   production?: boolean
+  /** Photo store; defaults to one in memory. Null turns photos off. */
+  photos?: PhotoStore | null
 }
 
 const relaxed: RateLimit = { limit: 10_000, windowSeconds: 60 }
@@ -35,6 +39,8 @@ export interface TestApp {
   mailer: TestMailer
   /** Work left after a response; the test client waits for it, like a user reading their mail. */
   background: BackgroundTasks
+  /** The photo store the router uses, to look at the stored files. */
+  photos: PhotoStore | null
   /** A fresh client with its own cookies, like a separate browser; `address` is its network address. */
   client(options?: { address?: string }): TestClient
 }
@@ -43,6 +49,11 @@ export interface TestApp {
 export function createTestApp(db: Database, options: TestAppOptions = {}): TestApp {
   const mailer = createTestMailer()
   const background = createBackgroundTasks()
+  const sessionSecret = 'test-secret-test-secret-test-secret'
+  const photos =
+    options.photos === undefined
+      ? { files: createMemoryFileStorage(), urlSecret: derivePhotoUrlSecret(sessionSecret) }
+      : options.photos
   const router = createAppRouter({
     db,
     mailer,
@@ -52,13 +63,15 @@ export function createTestApp(db: Database, options: TestAppOptions = {}): TestA
       rateLimits: options.rateLimits ?? relaxedRateLimits,
       production: options.production ?? false,
     },
-    sessionSecret: 'test-secret-test-secret-test-secret',
+    sessionSecret,
     background,
+    photos,
   })
   return {
     router,
     mailer,
     background,
+    photos,
     client: (options) => new TestClient(router, background, options?.address),
   }
 }

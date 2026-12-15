@@ -26,6 +26,10 @@ export interface ItemPageProps {
   contact?: { csrfToken: string; sent?: boolean; error?: string }
   /** History section (US-0.5.6). */
   history?: RemixNode
+  /** Its photo, at a signed URL (US-0.12.1); null when it has none. */
+  photo?: { url: string; width: number; height: number } | null
+  /** The photo page, for those who may change the item while photos are on. */
+  photoHref?: string
   /** « Retour » on phones (`backHref`). */
   back?: string
   notice?: string
@@ -98,6 +102,8 @@ export function ItemPage(handle: Handle<ItemPageProps>) {
       history,
       notice,
       back,
+      photo,
+      photoHref,
     } = handle.props
     // An item has no section of its own: the trail follows its owning collectif, else Rechercher.
     const trail = item.ownerSlug
@@ -227,6 +233,22 @@ export function ItemPage(handle: Handle<ItemPageProps>) {
         ) : null}
         <div class="detail">
           <div class="detail-main">
+            {photo ? (
+              <figure class="item-photo">
+                <img src={photo.url} width={photo.width} height={photo.height} alt={item.name} />
+                {photoHref ? (
+                  <figcaption>
+                    <a href={photoHref}>Changer la photo</a>
+                  </figcaption>
+                ) : null}
+              </figure>
+            ) : photoHref && !item.archived_at ? (
+              <p>
+                <a class="button secondary" href={photoHref}>
+                  Ajouter une photo
+                </a>
+              </p>
+            ) : null}
             <dl class="facts">
               {item.ref ? (
                 <>

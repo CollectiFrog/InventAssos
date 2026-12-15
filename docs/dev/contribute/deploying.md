@@ -17,7 +17,8 @@ the ones below are a complete starting point to copy there. The proof of concept
 | Image        | `ghcr.io/collectifrog/inventassos:X.Y.Z`, pushed by the `release` workflow for tag `vX.Y.Z`      |
 | PostgreSQL   | version 17 (the version CI tests against); one empty database and a user that owns it           |
 | SMTP         | an account that may send as `MAIL_FROM` (the Collecti'FROG Zimbra in production)                 |
-| Ingress      | TLS termination for the public host; it forwards plain HTTP to the container; bodies up to 3 MB  |
+| Ingress      | TLS termination for the public host; it forwards plain HTTP to the container; bodies up to 11 MB |
+| MinIO        | from V0.12, one private bucket for item photos, reachable from the app only (ADR 0041)          |
 | A DNS record | the public host, which becomes `APP_URL`                                                         |
 
 The database user needs no superuser right, but must own the database: from V0.11 the
@@ -50,6 +51,11 @@ Use an immutable tag `X.Y.Z`, never `latest`. If the GHCR package is private, ad
 | `MAIL_FROM`             | no     | `AssoMatos <noreply@collecti-frog.fr>`                                         |
 | `TRUST_PROXY`           | no     | `true` behind the ingress, so rate limits see the visitor's address (ADR 0018)   |
 | `PORT`                  | no     | container port, default `3000`                                                   |
+| `S3_ENDPOINT`           | no     | the MinIO S3 API inside the cluster, e.g. `http://minio:9000`; unset: photos off |
+| `S3_BUCKET`             | no     | the private photo bucket, e.g. `photos` (create it before the first upload)      |
+| `S3_ACCESS_KEY_ID`      | yes    | a MinIO user that may read, write, list and delete in that bucket only           |
+| `S3_SECRET_ACCESS_KEY`  | yes    | its secret                                                                       |
+| `S3_REGION`             | no     | default `us-east-1`; MinIO ignores it                                            |
 
 `.env.example` is the reference list. A missing or invalid variable stops the container at startup
 with a message naming it. `APP_URL` must be exactly the address people type, `https://` included:
@@ -65,7 +71,14 @@ kubectl -n inventassos create secret generic inventassos \
   --from-literal=SMTP_URL='smtps://noreply%40collecti-frog.fr:…@mail.example:465'
 ```
 
-Changing `SESSION_SECRET` signs everyone out; keep it stable across releases.
+Changing `SESSION_SECRET` signs everyone out, and changes the key that signs photo URLs (pages
+reloaded get new ones); keep it stable across releases.
+
+The four `S3_*` variables go together: all set, photos are on; none, the app runs with photos off
+and says so in its log. MinIO stays inside the cluster: the app streams the photos itself, so no
+MinIO URL reaches a browser. Mirror the bucket with the database backups, encrypted, off the server
+(`mc mirror`), with the same retention. The app deletes the files of replaced and deleted photos
+within minutes, and files left by an interrupted upload after a day.
 
 ## Manifests
 
@@ -137,9 +150,10 @@ spec:
             backend: { service: { name: inventassos, port: { name: http } } }
 ```
 
-The import accepts CSV files up to 2 MB (ADR 0026). An NGINX ingress refuses bodies over 1 MB by
-default: add `nginx.ingress.kubernetes.io/proxy-body-size: 3m` to the Ingress annotations (or the
-equivalent of your controller), else a large file fails before it reaches the app. Files being
+The import accepts CSV files up to 2 MB (ADR 0026) and an item photo up to 10 MB (US-0.12.1). An
+NGINX ingress refuses bodies over 1 MB by default: add
+`nginx.ingress.kubernetes.io/proxy-body-size: 11m` to the Ingress annotations (or the equivalent of
+your controller), else a large file fails before it reaches the app. Files being
 imported wait in the `imports` table for an hour; leave its data out of backups
 (`pg_dump --exclude-table-data=imports`).
 

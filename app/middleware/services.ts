@@ -2,6 +2,7 @@ import { createContextKey, type Middleware } from 'remix/router'
 
 import type { Config } from '../config.ts'
 import type { Mailer } from '../mail/mailer.ts'
+import type { PhotoStore } from '../photos/store.ts'
 import type { RateLimits } from '../rate-limits.ts'
 
 /**
@@ -38,6 +39,21 @@ export function provideSettings(settings: AppSettings): Middleware<{
 }> {
   return (context, next) => {
     context.set(SettingsKey, settings, { property: 'settings' })
+    return next()
+  }
+}
+
+/** Context key for the photo store; actions read it as `context.photos`, null when photos are off. */
+export const PhotosKey = createContextKey<PhotoStore | null>()
+
+/** Puts the photo store (or null) on every request context. */
+export function providePhotos(photos: PhotoStore | null): Middleware<{
+  key: typeof PhotosKey
+  value: PhotoStore | null
+  property: 'photos'
+}> {
+  return (context, next) => {
+    context.set(PhotosKey, photos, { property: 'photos' })
     return next()
   }
 }

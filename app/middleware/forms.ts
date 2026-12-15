@@ -10,6 +10,7 @@ import {
 import { redirect } from 'remix/response/redirect'
 import type { Middleware, RequestContext } from 'remix/router'
 
+import { maxPhotoUploadBytes } from '../photos/images.ts'
 import { routes } from '../routes.ts'
 import { CurrentUserKey } from './current-user.ts'
 
@@ -116,5 +117,32 @@ export function importUpload(context: RequestContext): UploadAllowance | null {
   return {
     limits: importUploadLimits,
     tooLargeRedirect: `${routes.imports.start.index.href()}?erreur=taille`,
+  }
+}
+
+/** The one photo an item takes (US-0.12.1): 10 MB, a few fields beside it. */
+export const photoUploadLimits = {
+  maxFiles: 1,
+  maxFileSize: maxPhotoUploadBytes,
+  maxTotalSize: maxPhotoUploadBytes + 64 * 1024,
+  maxParts: 8,
+  maxHeaderSize: 1024,
+} satisfies ParseFormDataOptions
+
+const photoPath = new RegExp(
+  `^${routes.items.photo.action.href({ itemId: 'ITEM' }).replace('ITEM', '[0-9a-f-]{36}')}$`,
+)
+
+/**
+ * The upload allowance of an item's photo page, for an active account only; whether this person
+ * may change this item is checked by the action. A refusal lands back on the page, explained.
+ */
+export function photoUpload(context: RequestContext): UploadAllowance | null {
+  const user = context.get(CurrentUserKey)
+  if (context.method !== 'POST' || user?.status !== 'active') return null
+  if (!photoPath.test(context.url.pathname)) return null
+  return {
+    limits: photoUploadLimits,
+    tooLargeRedirect: `${context.url.pathname}?erreur=taille`,
   }
 }

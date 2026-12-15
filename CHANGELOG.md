@@ -6,6 +6,12 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-15
+
+### Added
+
+- An item can have a photo: **Ajouter une photo** on its page, JPEG, PNG or WebP up to 10 MB, taken straight from a phone. The photo is resized and stripped of its GPS position and every other detail of the file; whoever sees the item sees it, whoever may change the item replaces or removes it.
+
 ## [0.11.0] - 2026-12-14
 
 ### Added
@@ -191,7 +197,8 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 [X.Y.Z]: https://github.com/CollectiFrog/InventAssos/compare/vX.Y.(Z-1)...vX.Y.Z
 -->
 
-[Unreleased]: https://github.com/CollectiFrog/InventAssos/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/CollectiFrog/InventAssos/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/CollectiFrog/InventAssos/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/CollectiFrog/InventAssos/compare/v0.10.3...v0.11.0
 [0.10.3]: https://github.com/CollectiFrog/InventAssos/compare/v0.10.2...v0.10.3
 [0.10.2]: https://github.com/CollectiFrog/InventAssos/compare/v0.10.1...v0.10.2

@@ -57,7 +57,7 @@ erDiagram
 `user.moderator_named|moderator_removed`, `collectif.approved|rejected|updated`,
 `member.requested|approved|rejected|removed|left`, `responsible.named`,
 `responsible.approved|rejected|removed`, `location.created|updated|deleted`,
-`item.created|updated|moved|archived|contacted|deleted|deletion_requested|deletion_rejected`. `inventory.exported` (entity `collectif` or `user`, payload: the item count) records each CSV
+`item.created|updated|moved|archived|contacted|deleted|deletion_requested|deletion_rejected`. `photo.added|replaced|removed` (entity `item`, no payload) record an item's photo changes. `inventory.exported` (entity `collectif` or `user`, payload: the item count) records each CSV
 export. `import.confirmed` (entity `import`, payload: owner, location and counts) records each
 import; the items it creates, updates or moves carry `importId` in their own entries. A
 deleted item's entries stay in the log (IDs only, ADR 0010); its page and history are gone. Payloads hold IDs, enum values and field names
@@ -68,8 +68,8 @@ Added later:
 
 | Version | Change                                                                                                                                         |
 |---------|------------------------------------------------------------------------------------------------------------------------------------------------|
-| V0.11   | the [target data model](../data-model-target/): actors, pieces, kits, condition reports; empty tables for photos, sharing, booking (ADR 0040, proposed) |
-| V0.12   | photos in `item_photos`, files in a private MinIO bucket ([ADR 0041](../../adr/0041-item-photos-in-minio/), proposed)                         |
+| V0.11   | the [target data model](../data-model-target/): actors, pieces, kits, condition reports; empty tables for photos, sharing, booking (ADR 0040) |
+| V0.12   | photos in `item_photos`, files in a private MinIO bucket ([ADR 0041](../../adr/0041-item-photos-in-minio/))                         |
 | V1.1    | sharing tables (defaults per collectif, circles, per-item overrides); until then visibility derives from membership (ADR 0021)                 |
 
 References are compared as `inv_fold` does: case and the accents of its list are ignored (`É`,

@@ -11,10 +11,12 @@ import {
   listItemsStoredAtHomeOf,
   listOwnerContactEmails,
 } from '../../data/items.ts'
+import { findItemPhoto } from '../../data/photos.ts'
 import { sendSafely } from '../../mail/mailer.ts'
 import { itemContactMail } from '../../mail/messages.ts'
 import type { CurrentUser } from '../../middleware/current-user.ts'
 import {
+  canChangeItem,
   canDeleteItem,
   canEditItem,
   canModerateItem,
@@ -24,6 +26,7 @@ import {
   isActiveStaff,
   isValidatedUser,
 } from '../../permissions.ts'
+import { signedPhotoUrl } from '../../photos/store.ts'
 import { hitContact } from '../../rate-limits.ts'
 import { routes } from '../../routes.ts'
 import { optionalText, parseForm } from '../../validation.ts'
@@ -97,6 +100,17 @@ export default createController(routes.items, {
       }
       const notice = context.session.get('notice')
       const owner = await itemOwnerAccount(context.db, item, context.settings.adminEmails)
+      // The page checked who may see the item: the signed URL lets the browser fetch its photo.
+      const store = context.photos
+      const stored = store ? await findItemPhoto(context.db, item.id) : null
+      const photo =
+        store && stored
+          ? {
+              url: signedPhotoUrl(store.urlSecret, stored.storageKey, 'large'),
+              width: stored.width,
+              height: stored.height,
+            }
+          : null
       return context.render(
         <ItemPage
           viewer={viewerOf(context)}
@@ -108,6 +122,12 @@ export default createController(routes.items, {
               : routes.inventory.index.href(),
           )}
           canEdit={canEditItem(actor, item)}
+          photo={photo}
+          photoHref={
+            store && canChangeItem(actor, item)
+              ? routes.items.photo.index.href({ itemId: item.id })
+              : undefined
+          }
           canModerate={canModerateItem(actor, item, owner)}
           canDelete={canDeleteItem(actor, item, owner)}
           deletion={

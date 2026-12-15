@@ -46,4 +46,33 @@ describe('configuration', () => {
   it('parses admin e-mails, ignoring case and blanks', () => {
     assert.deepEqual([...parseEmailList(' A@x.org, ,b@X.org ')], ['a@x.org', 'b@x.org'])
   })
+  it('turns photos on with all four S3 variables, and refuses half of them', () => {
+    assert.equal(loadConfig(base).photoBucket, null)
+    const bucket = loadConfig({
+      ...base,
+      S3_ENDPOINT: 'http://minio:9000',
+      S3_BUCKET: 'photos',
+      S3_ACCESS_KEY_ID: 'app',
+      S3_SECRET_ACCESS_KEY: 'secret',
+    }).photoBucket
+    assert.deepEqual(bucket, {
+      endpoint: 'http://minio:9000',
+      bucket: 'photos',
+      region: 'us-east-1',
+      accessKeyId: 'app',
+      secretAccessKey: 'secret',
+    })
+    assert.throws(() => loadConfig({ ...base, S3_BUCKET: 'photos' }), /S3_ENDPOINT/)
+    assert.throws(
+      () =>
+        loadConfig({
+          ...base,
+          S3_ENDPOINT: 'minio',
+          S3_BUCKET: 'photos',
+          S3_ACCESS_KEY_ID: 'app',
+          S3_SECRET_ACCESS_KEY: 'secret',
+        }),
+      /absolute URL/,
+    )
+  })
 })
