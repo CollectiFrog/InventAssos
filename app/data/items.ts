@@ -4,15 +4,17 @@ import { type Database, sql } from 'remix/data-table'
 import { isUuid } from './ids.ts'
 import { ownerIdOf } from './locations.ts'
 import { likeLiteral } from './search.ts'
-import { type Item, items } from './tables.ts'
+import { type Item, type ItemCondition, items } from './tables.ts'
 import {
   addPieces,
   locationHoldsPieces,
   movePieces,
   retirePiecesOf,
+  setDistribution,
   setStock,
   stockColumns,
   stockJoin,
+  type WantedCell,
 } from './units.ts'
 
 /** Owner of an item: a collectif or a person, never both (ADR 0009). */
@@ -261,9 +263,15 @@ export async function updateImportedItem(
   itemId: string,
   fields: ItemFields,
   locationId: string | null,
+  stock: readonly WantedCell[] | null = null,
 ): Promise<void> {
   const before = await findItemById(db, itemId)
   await db.update(items, itemId, { ...toColumns(fields), updated_at: new Date() })
+  // Rows per location and condition (US-0.11.7): the pieces are spread as they say.
+  if (stock !== null) {
+    await setDistribution(db, itemId, stock)
+    return
+  }
   await setStock(db, itemId, {
     quantity: fields.quantity,
     // A file that repeats the item's usual condition leaves each piece's own.
@@ -608,30 +616,51 @@ export async function listOwnerContactEmails(db: Database, item: Item): Promise<
 }
 
 /**
- * What an export holds (US-0.10.4): the active items an owner owns, wherever they are stored, that
- * the scope may see, by name; with their category name and their location's name, nothing else of
- * the location.
+ * The owner's active items the scope may see, one entry per group of their pieces by location and
+ * condition (US-0.11.7): « 7 at Local in good condition, 2 at Cave… », labels listed. By name.
  */
 export async function listItemsForExport(
   db: Database,
   owner: ItemOwner,
   scope: ItemScope,
-): Promise<{ item: Item; categoryName: string; locationName: string }[]> {
+): Promise<
+  {
+    item: Item
+    categoryName: string
+    locationName: string
+    quantity: number
+    condition: ItemCondition | null
+    labels: string[]
+  }[]
+> {
   const result = await db.exec(sql`
-    select ${itemColumns}, cat.name as category_name, l.name as location_name
+    select ${itemColumns}, cat.name as category_name, g.location_name, g.group_count,
+           g.group_condition, g.group_labels
     from items i
     join categories cat on cat.id = i.category_id
     ${itemJoins}
-    join locations l on l.id = st.location_id
+    join lateral (
+      select l.name as location_name, u.condition as group_condition,
+             count(*)::int as group_count,
+             coalesce(array_agg(u.label order by u.label) filter (where u.label is not null),
+                      '{}') as group_labels
+      from item_units u join locations l on l.id = u.location_id
+      where u.item_id = i.id and u.retired_at is null
+      group by l.name, u.location_id, u.condition
+    ) g on true
     where i.archived_at is null and ${ownerCondition(owner)} and ${visibleIn(scope)}
-    order by lower(i.name), i.id
+    order by lower(i.name), i.id, g.group_count desc, g.location_name, g.group_condition nulls last
   `)
   return (result.rows ?? []).map((row) => {
-    const { category_name, location_name, ...item } = row
+    const { category_name, location_name, group_count, group_condition, group_labels, ...item } =
+      row
     return {
       item: toItem(item),
       categoryName: String(category_name),
       locationName: String(location_name),
+      quantity: Number(group_count),
+      condition: (group_condition ?? null) as ItemCondition | null,
+      labels: (group_labels as string[] | null) ?? [],
     }
   })
 }

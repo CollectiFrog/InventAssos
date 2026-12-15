@@ -6,6 +6,10 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 ## [Unreleased]
 
+### Changed
+
+- The CSV export has one line per item, place and condition, with the labels of those pieces in a new column « Étiquettes des exemplaires »: 10 LED strips, 7 at the Local and 3 at the Cave, make two lines. Re-importing the file spreads the pieces as its lines say.
+
 ## [0.12.0] - 2026-12-15
 
 ### Added

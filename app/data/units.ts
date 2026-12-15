@@ -378,3 +378,137 @@ export async function removeSomePieces(
   `)
   return ids.length
 }
+
+/** How many active pieces of an item are at a location in a condition, those in kits apart. */
+export interface StockCell {
+  locationId: string
+  condition: ItemCondition | null
+  count: number
+  /** Pieces of the cell held in a kit: they move with their kit only. */
+  inKits: number
+}
+
+/** The stock cells of several items at once, for the import: item ID → cells. */
+export async function listStockCells(
+  db: Database,
+  itemIds: readonly string[],
+): Promise<Map<string, StockCell[]>> {
+  const cells = new Map<string, StockCell[]>()
+  if (itemIds.length === 0) return cells
+  const result = await db.exec(sql`
+    select item_id, location_id, condition, count(*)::int as n,
+           count(*) filter (where kit_id is not null)::int as in_kits
+    from item_units
+    where item_id = any(${[...itemIds]}::uuid[]) and retired_at is null
+    group by item_id, location_id, condition
+  `)
+  for (const row of result.rows ?? []) {
+    const id = String(row.item_id)
+    const list = cells.get(id) ?? []
+    list.push({
+      locationId: String(row.location_id),
+      condition: (row.condition ?? null) as ItemCondition | null,
+      count: Number(row.n),
+      inKits: Number(row.in_kits),
+    })
+    cells.set(id, list)
+  }
+  return cells
+}
+
+/** A cell an import asks for: this many pieces at this location in this condition. */
+export interface WantedCell {
+  locationId: string
+  condition: ItemCondition | null
+  count: number
+}
+
+const cellKey = (cell: { locationId: string; condition: ItemCondition | null }) =>
+  `${cell.locationId}|${cell.condition ?? ''}`
+
+/**
+ * Spreads an item's pieces as an import's rows say (US-0.11.7): pieces a cell has in excess move
+ * to the cells that lack some (unlabelled ones first, never pieces in a kit); what is still missing
+ * is added, what is still in excess is removed (retired when it has a history). The caller checked
+ * that no cell asks for fewer pieces than its kits hold.
+ */
+export async function setDistribution(
+  db: Database,
+  itemId: string,
+  wanted: readonly WantedCell[],
+): Promise<void> {
+  const owner = await db.exec(sql`select owner_id from items where id = ${itemId}`)
+  const ownerId = owner.rows?.[0]?.owner_id
+  if (ownerId == null) return
+  const units = await db.exec(sql`
+    select id, location_id, condition, kit_id is not null as in_kit
+    from item_units where item_id = ${itemId} and retired_at is null
+    order by label is not null, created_at desc, id
+    for update
+  `)
+  const want = new Map(wanted.map((cell) => [cellKey(cell), cell.count]))
+  const byCell = new Map<string, { id: string; inKit: boolean }[]>()
+  for (const row of units.rows ?? []) {
+    const key = cellKey({
+      locationId: String(row.location_id),
+      condition: (row.condition ?? null) as ItemCondition | null,
+    })
+    byCell.set(key, [
+      ...(byCell.get(key) ?? []),
+      { id: String(row.id), inKit: row.in_kit === true },
+    ])
+  }
+  // Pieces a cell has beyond what is wanted there, kits excepted.
+  const spare: string[] = []
+  for (const [key, pieces] of byCell) {
+    const excess = pieces.length - (want.get(key) ?? 0)
+    if (excess > 0) {
+      spare.push(
+        ...pieces
+          .filter((piece) => !piece.inKit)
+          .slice(0, excess)
+          .map((piece) => piece.id),
+      )
+    }
+  }
+  for (const cell of wanted) {
+    let missing = cell.count - (byCell.get(cellKey(cell))?.length ?? 0)
+    if (missing <= 0) continue
+    const moved = spare.splice(0, missing)
+    if (moved.length > 0) {
+      await db.exec(sql`
+        update item_units
+        set location_id = ${cell.locationId}, condition = ${cell.condition}, updated_at = now()
+        where id = any(${moved}::uuid[])
+      `)
+      missing -= moved.length
+    }
+    if (missing > 0) {
+      await addPieces(db, [
+        {
+          itemId,
+          ownerId: String(ownerId),
+          locationId: cell.locationId,
+          quantity: missing,
+          condition: cell.condition,
+          serialNumber: null,
+        },
+      ])
+    }
+  }
+  if (spare.length > 0) await removeUnits(db, spare)
+}
+
+/** Deletes the given pieces, or retires those with a condition report. */
+async function removeUnits(db: Database, ids: readonly string[]): Promise<void> {
+  await db.exec(sql`
+    update item_units set retired_at = now(), retire_reason = 'other', kit_id = null,
+      updated_at = now()
+    where id = any(${[...ids]}::uuid[])
+      and exists (select 1 from condition_reports r where r.unit_id = item_units.id)
+  `)
+  await db.exec(sql`
+    delete from item_units
+    where id = any(${[...ids]}::uuid[]) and retired_at is null
+  `)
+}

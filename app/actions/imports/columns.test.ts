@@ -31,6 +31,7 @@ describe('guessing columns from their titles (ADR 0026)', () => {
       'replacementValue',
       'description',
       'location',
+      'labels',
       'id',
     ])
   })

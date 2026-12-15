@@ -251,6 +251,11 @@ const synonyms: Record<InventoryField, { exact: string[]; contains: string[] }> 
     ],
     contains: ['lieu', 'emplacement', 'rangement', 'stockage', 'storage'],
   },
+  // Written by the export, ignored by the import: labels are given on the pieces page.
+  labels: {
+    exact: ['étiquettes des exemplaires'],
+    contains: [],
+  },
   id: {
     exact: ['identifiant', 'identifiant inventassos', 'identifiant assomatos', 'id', 'uuid'],
     contains: [],

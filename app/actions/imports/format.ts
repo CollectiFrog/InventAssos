@@ -16,6 +16,7 @@ export const inventoryFields = [
   'replacementValue',
   'description',
   'location',
+  'labels',
   'id',
 ] as const
 export type InventoryField = (typeof inventoryFields)[number]
@@ -42,6 +43,7 @@ export const inventoryHeaders: Record<InventoryField, string> = {
   replacementValue: 'Valeur à neuf (€)',
   description: 'Description',
   location: 'Lieu',
+  labels: 'Étiquettes des exemplaires',
   id: 'Identifiant',
 }
 
@@ -56,28 +58,43 @@ export function formatValueCell(value: Item['replacement_value']): string {
   return Number(value).toFixed(2).replace('.', ',')
 }
 
-/** What one exported row needs: the item and the names of its category and location. */
+/**
+ * What one exported row needs (US-0.11.7): an item, the names of its category and location, and
+ * one group of its pieces: how many are at that location in that condition, and their labels.
+ */
 export interface ExportedItem {
   item: Item
   categoryName: string
   /** The location's name only: never its city, address or notes (ADR 0010). */
   locationName: string
+  quantity: number
+  condition: Item['condition']
+  labels: string[]
 }
 
 /** One row of the export, in `inventoryFields` order. */
-export function inventoryRow({ item, categoryName, locationName }: ExportedItem): string[] {
+export function inventoryRow({
+  item,
+  categoryName,
+  locationName,
+  quantity,
+  condition,
+  labels,
+}: ExportedItem): string[] {
   const cells: Record<InventoryField, string> = {
     ref: item.ref ?? '',
     name: item.name,
     category: categoryName,
-    quantity: String(item.quantity),
+    quantity: String(quantity),
     brand: item.brand ?? '',
     model: item.model ?? '',
-    serialNumber: item.serial_number ?? '',
-    condition: item.condition ? conditionLabels[item.condition] : '',
+    // Only an item of a single piece has one; it is that piece's.
+    serialNumber: item.quantity === 1 ? (item.serial_number ?? '') : '',
+    condition: condition ? conditionLabels[condition] : '',
     replacementValue: formatValueCell(item.replacement_value),
     description: item.description ?? '',
     location: locationName,
+    labels: labels.join(', '),
     id: item.id,
   }
   return inventoryFields.map((field) => cells[field])
