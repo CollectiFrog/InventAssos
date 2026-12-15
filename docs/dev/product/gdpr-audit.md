@@ -105,9 +105,13 @@ host's terms (R11.4).
 
 1. **Legal identity**: name, registered office and RNA number of Collecti'FROG, publication
    director, and how the volunteer host appears in the legal notice (R9.3, R9.4).
-2. **Minimum age**: proposal 15, said in the terms; younger people are not admitted (R14.3, R14.4).
+2. **Minimum age**: proposal 15, said in the terms and confirmed by a box at sign-up, no birth
+   date asked; younger people are not admitted (R14.3, R14.4).
+2b. **Items of a deleted account**: given to a collectif only by an explicit choice, the others
+   deleted (see the expert's corrections).
 3. **Retention**: proposal
    - inactive accounts deleted after 2 years, warned a month before (R5.4);
+   - refusal reasons 6 months;
    - security log entries 12 months (R5.5);
    - item history while the item exists;
    - deleted accounts purged within a month: the GDPR's limit for erasure (R4.13); the 3 months
