@@ -179,3 +179,27 @@ Une réponse qui devient fausse est corrigée sur place, avec la nouvelle date.
 - **Nature** : recommandation CNIL + interprétation pour la plateforme.
 - **Sources** : https://www.cnil.fr/sites/cnil/files/atoms/files/cnil-guide_association.pdf (FAQ) — R7.5, R2.4, R2.8.
 - **Date** : 2026-12-15
+
+## Q29. Après une demande de suppression de compte, peut-on attendre 3 mois avant de purger ?
+- **Réponse** : non. L'effacement se fait dans les meilleurs délais et au plus tard sous un mois ; trois mois seulement pour une demande complexe, en expliquant pourquoi à la personne. Une suppression en libre-service n'est pas complexe. Purger à un mois au plus ; ne garder que ce qui est justifié (R5.3) et le journal jusqu'à son échéance. Les sauvegardes à rotation courte (30 jours) restent admissibles si aucune restauration ne fait revenir les données supprimées.
+- **Nature** : texte clair (art. 12.3, 17) + recommandation CNIL ; sauvegardes : interprétation.
+- **Sources** : https://www.cnil.fr/fr/le-droit-leffacement-supprimer-vos-donnees-en-ligne ; chapitre3 — R4.13, R5.3, R5.8.
+- **Date** : 2026-12-15
+
+## Q30. À la suppression d'un compte, les objets rangés chez un collectif passent au collectif : RGPD ou droit des biens ?
+- **Réponse** : le transfert de propriété relève du droit des biens et des contrats, pas du RGPD : supprimer un compte ne transfère pas en soi la propriété, une clause de CGU ne remplace pas la volonté claire de donner, et un objet rangé chez un collectif n'appartient pas pour autant au collectif. Volet RGPD : informer avant confirmation (objets concernés, collectif bénéficiaire, caractère définitif, sort des autres objets, délais de purge, ce qui reste), et détacher de la personne l'objet transféré (historique, photos où elle figure). Les autres objets ne sont pas « archivés » sans finalité : supprimés à la purge.
+- **Nature** : interprétation ; droit civil non lu, à faire valider par un juriste.
+- **Sources** : https://www.cnil.fr/fr/definition/donnee-personnelle ; https://www.cnil.fr/fr/les-durees-de-conservation-des-donnees — R10.3, R5.12, R5.13, R7.2.
+- **Date** : 2026-12-15
+
+## Q31. L'historique d'un objet peut-il être gardé tant que l'objet existe ?
+- **Réponse** : oui pour l'objet, mais pas pour les personnes qui y figurent : il ne doit pas prolonger la conservation de leurs données au-delà de leur compte. À la purge, leurs traces y sont supprimées ou anonymisées.
+- **Nature** : interprétation (analogie avec la règle CNIL sur les journaux).
+- **Sources** : https://www.cnil.fr/fr/la-cnil-publie-une-recommandation-relative-aux-mesures-de-journalisation ; guide des durées §2.7 — R5.6, R5.10, R5.12.
+- **Date** : 2026-12-15
+
+## Q32. Que doit contenir l'export « mes données » ?
+- **Réponse** : ce que la personne a fourni et produit : profil, choix de partage du téléphone, adhésions, ses lieux, ses objets et photos, ses actions, ses messages envoyés et reçus, ses connexions ; données de tiers masquées ; jamais plus que ce qu'elle voit dans le service. L'export ne remplace pas la réponse complète au droit d'accès (art. 15), à prévoir par le contact données personnelles.
+- **Nature** : texte clair (art. 15, 20) + interprétation sur le contenu.
+- **Sources** : https://www.cnil.fr/fr/professionnels-comment-repondre-une-demande-de-droit-dacces ; https://www.cnil.fr/fr/le-droit-la-portabilite-obtenir-et-reutiliser-une-copie-de-vos-donnees — R4.4, R4.8, R4.14.
+- **Date** : 2026-12-15
