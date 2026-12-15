@@ -16,15 +16,15 @@ Not legal advice: the points under « Lawyer » need someone qualified.
 
 | Rule | What the app does |
 |------|-------------------|
-| Minimisation by default (R1.10, R7.3) | exact address and notes for the place's owner only; inventories within collectifs (ADR 0021) |
+| Minimisation by default (R1.10, R7.3) | others see a place's city only; inventories within collectifs (ADR 0021). *But* a place's name (« Chez Paul ») is never hidden, a collectif's members see its places' addresses and notes, admins see every address |
 | Photos (R6.1) | re-encoded, every metadata field and GPS removed (ADR 0041) |
 | Passwords (R12.2, R12.3, R12.8) | 12 characters minimum, scrypt with salt, tries limited per address; sign-up and sign-in never reveal whether an account exists |
-| Reset links (R12.14) | single use, 30 minutes, stored as hashes |
+| Reset links (R12.14) | single use, 30 minutes, stored as hashes; the « account approved » link that sets a first password lasts 7 days (to justify or shorten) |
 | Cookies (R8.1 to R8.3, R8.7) | two cookies only, both exempt: session (HttpOnly, Secure over https) and theme; no tracker, no third-party script, fonts self-hosted |
 | Audit log (R5.6) | IDs only, never a name, e-mail or phone (ADR 0010) |
-| TLS (R12.9) | HSTS when the public URL is https; no credential in a URL |
-| Rectification (R4.5) | name and phone editable from Mon compte |
-| No transfer outside the EU (R16) | self-hosted in France; *mail host and backups to confirm* |
+| TLS (R12.9) | HSTS when the public URL is https; no credential in a URL; no Referer leaves the site |
+| Rectification (R4.5) | name and phone editable from Mon compte; the e-mail address cannot be changed (partial) |
+| No transfer outside the EU (R16) | self-hosted in France; *mail host, photo bucket and backups to confirm*; the user guide (GitHub Pages) and the source link (github.com) send the reader's IP to GitHub when clicked: say so, or host the guide |
 | No DPIA needed (R15.1, R15.2) | no listed processing, no sensitive data; to redo with booking (R15.3) |
 
 ## Gaps
@@ -41,6 +41,15 @@ Not legal advice: the points under « Lawyer » need someone qualified.
 | G8 | Sign-ins are not logged; no « last sign-ins » for the person | R12.10 | important |
 | G9 | Phone shown without an explicit choice (a hint only) | R2.8, R7.4 | important |
 | G10 | No multi-factor sign-in for admins | R12.6 | recommended |
+| G12 | Item history shows who moved what, when and where to everyone who sees the item: tracking of people, absent from the record | R1.9, R7.5 | important |
+| G13 | A person's page shows their phone and whole personal inventory to every co-member of a collectif | R7.4, R7.5 | important |
+| G14 | Staff (admins, moderators) see every inventory and admins every address, with no trace of what they consult | R12.10, R12.13 | important |
+| G15 | Plain `smtp://` accepted in production: sign-in links and private messages could go unencrypted | R12.9 | important |
+| G16 | A collectif's contact phone (often a responsible's mobile) is shown to anyone who sees its items, without a choice | R2.8, R7.4 | important |
+| G17 | Free texts about people (descriptions, notes, condition reports with their author, place notes, refusal reasons) kept with no rule and no duration | R6.6, R5.1 | medium |
+| G18 | `/compte/supprimer` promises an erasure no code performs, in 2 to 3 months | R3.1 (fairness), R4.13 | blocking |
+| G19 | Rate-limit keys are unsalted SHA-256: an e-mail or IPv4 can be found again (pseudonymised, not anonymous) | R12.12 | low |
+| G20 | Without SMTP outside production, whole e-mails (sign-in links included) go to the log | R12.16 | low |
 | G11 | Organisation: GDPR contact, record kept, breach register and 72-hour procedure, rights procedure (one month), written terms with the volunteer host and the mail host, authorities' requests | R1.5, R3.7, R4.1, R11.3, R11.6, R12.13, R13.2, R13.6, R1.12 | blocking (outside the code) |
 
 ## Features to build, and where they go
@@ -64,6 +73,21 @@ Outside the code (G11), for Collecti'FROG: name a GDPR contact with a dedicated 
 record up to date, a breach register and its procedure, a procedure to answer requests within a
 month, a written agreement with the volunteer host (art. 28.3, R11.6) and a copy of the mail
 host's terms (R11.4).
+
+## Design traps found by the counter-audit
+
+- **Deleting an account cannot work today**: items, kits and bookings refer to their owner with
+  `ON DELETE RESTRICT`, and pieces of others stored at the person's places block the cascade of
+  their places. Deletion must first move others' pieces, settle the person's items (given or
+  deleted), hand over a collectif whose last responsible leaves, then remove the person.
+- **The audit log is also the item history**: a 12-month security log and « history while the item
+  exists » are the same table. Sign-ins go to a table of their own; item entries follow their item.
+- **Nobody's last activity is known**: sessions are purged and there is no `last_signed_in_at`, so
+  inactive accounts cannot be found. The sign-in log (G8) comes before the inactivity purge (G6).
+- **Hiding a reported photo needs a column** in `item_photos` (a migration).
+- **The phone switch must cover the collectif's contact phone too** (G16).
+- « Download my data » filters the log (other people's IDs, others' places) and includes the
+  condition reports the person wrote and the refusal reasons about them.
 
 ## Corrections from the expert's review
 
