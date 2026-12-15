@@ -51,10 +51,11 @@ Not legal advice: the points under « Lawyer » need someone qualified.
 | **Privacy policy** (who, why, basis, who sees what, how long, rights, CNIL complaint, cookies) | G2 | new page `/confidentialite`; footer, sign-up form, Mon compte |
 | **Terms of use** (service, content rules, photos of people, minimum age, suspension, reporting) | G3 | new page `/conditions`; sign-up says « En créant un compte, vous acceptez… » |
 | **Notice at sign-up**: three lines (who, why, rights) and the two links | G2 | under the sign-up form |
-| **Delete my account**: confirm, access cut at once, items stored at a collectif go to it, the others are archived; data purged 3 months later, IDs only left in the log | G4 | `/compte/supprimer` (the page exists and already promises it) |
-| **Download my data** (JSON: profile, memberships, places with address, items and pieces, photos, own actions) | G5 | Mon compte › « Mes données » |
+| **Delete my account**: export proposed first; access cut at once; each item stored at a collectif goes to it **only if the person says so** (a gift, item by item or all at once), the others are deleted with their photos and the person's places; data purged **within a month** (GDPR art. 12.3, 17, R4.13); IDs left in the log are anonymised once the account is gone | G4 | `/compte/supprimer` (exists; it promises « 2 à 3 mois », to correct) |
+| **Download my data** (JSON: profile, memberships, own places with address, items and pieces, photos, own actions, sign-ins, the phone choice; others' data masked, never another owner's address) | G5 | Mon compte › « Mes données » |
 | **Automatic purges**: inactive accounts warned then deleted, security log entries, rejected requests, deleted accounts after 3 months | G4, G6 | no screen: the hourly maintenance job (`app/maintenance.ts`) |
 | **Report a content**: a link under a photo and on an item page, read by moderators, who can hide the photo while they look | G7 | item page; moderators' queue in Admin |
+| **GDPR contact open to all** (someone on a photo may have no account): an address in the policy and the legal notice, answered within a month | G7, G11 | legal notice and privacy policy |
 | **Sign-in log** kept 12 months, last sign-ins shown | G8 | Mon compte › « Connexions récentes » |
 | **Phone shared by choice**: an explicit « Partager mon téléphone » | G9 | Mon compte, phone row |
 | **Admin second factor** (TOTP) | G10 | Mon compte, admins only; can follow V1.0 |
@@ -63,6 +64,18 @@ Outside the code (G11), for Collecti'FROG: name a GDPR contact with a dedicated 
 record up to date, a breach register and its procedure, a procedure to answer requests within a
 month, a written agreement with the volunteer host (art. 28.3, R11.6) and a copy of the mail
 host's terms (R11.4).
+
+## Corrections from the expert's review
+
+- **Erasure within a month**, not 3 months (art. 12.3 and 17; CNIL page on erasure, R4.13).
+- **No silent archive** of a deleted person's items: archiving needs a purpose and a duration
+  (R5.2); they are deleted, unless given to a collectif.
+- **Giving items to a collectif is property law, not GDPR**: a deleted account does not hand over
+  what the person owns, and terms of use cannot replace a clear wish to give. So: an explicit
+  choice, item by item or all at once, never by default; the decision of 2026-12-15 (« items
+  stored at a collectif go to it ») needs that consent (R10.3, lawyer).
+- Host duties for user content (LCEN, decree 2021-1362, DSA) may require keeping some data after
+  an account is deleted: to check with a lawyer before setting the purges (R6.8).
 
 ## Decisions for the maintainer
 
@@ -73,8 +86,11 @@ host's terms (R11.4).
    - inactive accounts deleted after 2 years, warned a month before (R5.4);
    - security log entries 12 months (R5.5);
    - item history while the item exists;
-   - deleted accounts purged after 3 months (already promised on `/compte/supprimer`);
-   - backups rotated over 30 days (R5.8).
+   - deleted accounts purged within a month: the GDPR's limit for erasure (R4.13); the 3 months
+     promised on `/compte/supprimer` are too long;
+   - backups rotated over 30 days, a restore replaying the deletions since (R5.8);
+   - to set too: messages (not stored by the app; mailboxes), reports and moderation decisions,
+     refused or never validated sign-up requests (R5.7).
 4. **Phone**: proposal consent, an explicit switch, withdrawn by switching it off (R2.8).
 5. **Admin second factor**: proposal right after V1.0 (V1.0.x); sign-in links already go by e-mail.
 
