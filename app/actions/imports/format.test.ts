@@ -34,7 +34,14 @@ describe('inventory file format (ADR 0026)', () => {
       replacement_value: '99.9',
       description: 'deux\nlignes',
     } as unknown as Item
-    const row = inventoryRow({ item, categoryName: 'Son', locationName: 'Local' })
+    const row = inventoryRow({
+      item,
+      categoryName: 'Son',
+      locationName: 'Local',
+      quantity: 2,
+      condition: 'repair',
+      labels: ['AMP-01-A', 'AMP-01-B'],
+    })
     assert.deepEqual(row, [
       'AMP-01',
       'Ampli',
@@ -47,6 +54,7 @@ describe('inventory file format (ADR 0026)', () => {
       '99,90',
       'deux\nlignes',
       'Local',
+      'AMP-01-A, AMP-01-B',
       '00000000-0000-4000-8000-000000000001',
     ])
     assert.equal(row.length, inventoryHeaderRow().length)

@@ -67,6 +67,7 @@ describe('import, step 4: preview and confirmation (US-0.10.1 to US-0.10.3, ADR 
     '',
     '',
     '',
+    '',
     cells.id ?? '',
   ]
 
@@ -128,6 +129,86 @@ describe('import, step 4: preview and confirmation (US-0.10.1 to US-0.10.3, ADR 
     assert.equal(rows.length, 2)
     assert.match(page, /<strong>0<\/strong> à créer · <strong>0<\/strong>\s*à modifier/)
     assert.match(page, /Rien à importer : tout est déjà à jour/)
+  })
+
+  it('round-trips pieces spread over places and conditions, and applies a changed spread', async () => {
+    const cave = await createTestLocation(db, { collectifId: frog.id }, 'Cave')
+    const strips = await createTestItem(db, {
+      locationId: local.id,
+      owner: { collectifId: frog.id },
+      createdBy: rita.id,
+      name: 'Strip LED',
+      quantity: 10,
+    })
+    await db.exec(sql`
+      update item_units set location_id = ${cave.id}
+      where id in (select id from item_units where item_id = ${strips.id} limit 3)
+    `)
+    await db.exec(sql`
+      update item_units set label = 'STRIP-01'
+      where id in (select id from item_units where item_id = ${strips.id} and location_id = ${local.id} limit 1)
+    `)
+
+    const exported = await client.post(routes.exports.collectif.href({ slug: frog.slug }))
+    const [header = [], ...rows] = parseCsv(decodeCsv(exported.bytes)).rows
+    const ofStrips = rows.filter((cells) => cells.includes(strips.id))
+    const at = (name: string) => header.indexOf(name)
+    assert.deepEqual(
+      ofStrips.map((cells) => [
+        cells[at('Quantité')],
+        cells[at('Lieu')],
+        cells[at('Étiquettes des exemplaires')],
+      ]),
+      [
+        ['7', 'Local', 'STRIP-01'],
+        ['3', 'Cave', ''],
+      ],
+    )
+
+    const again = await uploadFile(
+      client,
+      local.id,
+      new File([new Uint8Array(exported.bytes)], 'export.csv', { type: 'text/csv' }),
+    )
+    assert.match(
+      (await client.get(again.location ?? '')).text,
+      /Rien à importer : tout est déjà à jour/,
+    )
+
+    // 5 at Local, 3 at Cave, 4 more at Cave to repair: 12 pieces, spread anew; the label stays.
+    const edited = rows.map((cells) => [...cells])
+    const caveRow = edited.find(
+      (cells) => cells.includes(strips.id) && cells[at('Lieu')] === 'Cave',
+    )
+    const localRow = edited.find(
+      (cells) => cells.includes(strips.id) && cells[at('Lieu')] === 'Local',
+    )
+    if (!caveRow || !localRow) throw new Error('rows missing')
+    localRow[at('Quantité')] = '5'
+    const repairRow = [...caveRow]
+    repairRow[at('Quantité')] = '4'
+    repairRow[at('État')] = 'À réparer'
+    const { importId } = await upload([...edited, repairRow])
+    const page = (await client.get(routes.imports.preview.index.href({ importId }))).text
+    assert.match(page, /Même objet que la ligne/)
+    await confirm(importId)
+
+    const spread = await db.exec(sql`
+      select l.name, u.condition, count(*)::int as n, count(u.label)::int as labelled
+      from item_units u join locations l on l.id = u.location_id
+      where u.item_id = ${strips.id} and u.retired_at is null
+      group by l.name, u.condition order by l.name, u.condition nulls first
+    `)
+    assert.deepEqual(
+      (spread.rows ?? []).map((r) => [r.name, r.condition, r.n, r.labelled]),
+      [
+        ['Cave', null, 3, 0],
+        ['Cave', 'repair', 4, 0],
+        ['Local', null, 5, 1],
+      ],
+    )
+    const history = (await client.get(routes.items.show.href({ itemId: strips.id }))).text
+    assert.match(history, /répartition des exemplaires/)
   })
 
   it('blocks everything while a row is invalid, and offers to send a corrected file', async () => {

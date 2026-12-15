@@ -12,6 +12,7 @@ import {
 } from '../../data/items.ts'
 import { listCollectifLocations, listLocationsOwnedBy } from '../../data/locations.ts'
 import type { Location } from '../../data/tables.ts'
+import { listStockCells } from '../../data/units.ts'
 import {
   type Actor,
   canChangeItem,
@@ -109,6 +110,10 @@ export async function loadImportWorld(
       .filter((ref) => !ref.includes('\u0000')),
   )
   const byId = await findOwnerItems(db, owner, cellsOf('id'))
+  const stock = await listStockCells(
+    db,
+    byId.map((candidate) => candidate.item.id),
+  )
   const names = await listActiveItemNames(
     db,
     locations.map((place) => place.id),
@@ -130,7 +135,12 @@ export async function loadImportWorld(
         { key, item: candidate ? toExisting(actor, candidate) : null },
       ]),
     ),
-    itemsById: new Map(byId.map((candidate) => [candidate.item.id, toExisting(actor, candidate)])),
+    itemsById: new Map(
+      byId.map((candidate) => [
+        candidate.item.id,
+        { ...toExisting(actor, candidate), stock: stock.get(candidate.item.id) ?? [] },
+      ]),
+    ),
     namesByLocation,
     maySetRef: canSetItemRef(actor, owner),
   }

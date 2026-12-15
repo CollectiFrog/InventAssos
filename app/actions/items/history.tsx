@@ -22,6 +22,7 @@ const fieldLabels: Record<string, string> = {
   // Entries logged before migration 0020 name the former column.
   estimated_value: 'valeur estimée',
   description: 'description',
+  stock: 'répartition des exemplaires',
 }
 
 /**

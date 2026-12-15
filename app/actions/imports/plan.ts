@@ -3,6 +3,7 @@
 // the result always agree.
 import type { ItemFields } from '../../data/items.ts'
 import { type ItemCondition, itemConditions } from '../../data/tables.ts'
+import type { StockCell, WantedCell } from '../../data/units.ts'
 import { parseForm } from '../../validation.ts'
 import { itemFieldsSchema, serialNumberShared } from '../items/schema.ts'
 import { fold } from './fold.ts'
@@ -50,6 +51,8 @@ export interface ExistingItem {
   archived: boolean
   /** Whether the person importing may change it (`canChangeItem`). */
   changeable: boolean
+  /** Its active pieces by location and condition, for files that give one row per group. */
+  stock?: readonly StockCell[]
 }
 
 /** What the database says about the file, loaded once per request. */
@@ -97,6 +100,13 @@ export interface PlannedRow {
   locationId: string | null
   /** The location it leaves, when an update moves it. */
   fromLocationId: string | null
+  /**
+   * For an item given on several rows (one per location and condition, as the export writes it,
+   * US-0.11.7): the first row's number on the others, which write nothing themselves.
+   */
+  partOf: number | null
+  /** On that first row: how many pieces each location and condition must hold. */
+  stock: WantedCell[] | null
 }
 
 /** Counts shown first on the preview. */
@@ -237,8 +247,34 @@ export function planImport(
     const target = id !== '' ? world.itemsById.get(id)?.id : entry?.item?.id
     if (target) byItem.set(target, [...(byItem.get(target) ?? []), n])
   }
+  // Rows naming the same item by its Identifiant: one row per location and condition of its
+  // pieces, as the export writes them (US-0.11.7). They are planned together below.
+  const idGroups = new Map<string, number[]>()
+  for (const { n, cells } of file.rows) {
+    const id = cellOf(cells, 'id')?.toLowerCase() ?? ''
+    const item = uuidPattern.test(id) ? world.itemsById.get(id) : undefined
+    if (item && !item.archived) idGroups.set(item.id, [...(idGroups.get(item.id) ?? []), n])
+  }
+  const groupOf = new Map<number, string>()
+  for (const [itemId, numbers] of idGroups) {
+    if (numbers.length > 1) for (const n of numbers) groupOf.set(n, itemId)
+  }
+  const sameGroup = (n: number) => (other: number) =>
+    groupOf.has(n) && groupOf.get(other) === groupOf.get(n)
   const others = (map: Map<string, number[]>, key: string | undefined, n: number) =>
-    key === undefined ? [] : (map.get(key) ?? []).filter((other) => other !== n)
+    key === undefined
+      ? []
+      : (map.get(key) ?? []).filter((other) => other !== n && !sameGroup(n)(other))
+  /** What each grouped row says about its pieces. */
+  const cellsOfRow = new Map<
+    number,
+    {
+      locationId: string | null
+      condition: ItemCondition | null
+      quantity: number | null
+      serialNumber: string
+    }
+  >()
 
   // Same name twice in one location, both without reference: a warning on each.
   const createdNames = new Map<string, number>()
@@ -261,6 +297,8 @@ export function planImport(
       changed: [],
       locationId: null,
       fromLocationId: null,
+      partOf: null,
+      stock: null,
     }
 
     if (cells.slice(file.header.length).some((cell) => cell.trim() !== '')) {
@@ -385,6 +423,8 @@ export function planImport(
     }
 
     const conditionCell = cellOf(cells, 'condition') ?? ''
+    // The condition the cell names, '' for none or « Non précisé ».
+    let statedCondition = ''
     if (conditionCell !== '') {
       const chosen = values.condition[fold(conditionCell)]
       const condition =
@@ -393,6 +433,7 @@ export function planImport(
             ? chosen
             : ''
           : (guessCondition(conditionCell).condition ?? '')
+      statedCondition = condition
       // « Non précisé » on an update keeps what the item says.
       if (condition !== '' || !item) set('condition', condition)
     }
@@ -408,6 +449,19 @@ export function planImport(
             ? chosen
             : null
           : guessLocation(locationCell, world.locations).locationId
+    }
+
+    if (groupOf.has(n)) {
+      // A grouped row speaks of its own pieces: a blank condition is « not stated », a blank
+      // location the import's own.
+      cellsOfRow.set(n, {
+        locationId: target,
+        condition: statedCondition === '' ? null : (statedCondition as ItemCondition),
+        quantity: quantity === null || quantity.blank ? null : quantity.value,
+        serialNumber: cellOf(cells, 'serialNumber') ?? '',
+      })
+      // Its pieces keep their own serial numbers; the row's quantity is not the item's.
+      set('serialNumber', '')
     }
 
     const parsed = parseForm(itemFieldsSchema, new URLSearchParams(base))
@@ -469,6 +523,8 @@ export function planImport(
     return row
   })
 
+  mergeGroups(rows, idGroups, cellsOfRow, world, locationName)
+
   const counts: PlanCounts = {
     create: 0,
     update: 0,
@@ -479,6 +535,7 @@ export function planImport(
     warnings: 0,
   }
   for (const row of rows) {
+    if (row.partOf !== null) continue
     counts[row.state]++
     if (row.state === 'update' && row.fromLocationId !== null) counts.moved++
     if (row.warnings.length > 0) counts.warnings++
@@ -487,5 +544,133 @@ export function planImport(
     rows,
     counts,
     confirmable: counts.invalid === 0 && counts.create + counts.update > 0,
+  }
+}
+
+/** The fields every row of one item must agree on; quantity and condition are each row's own. */
+const sharedFields = [
+  'name',
+  'categoryId',
+  'brand',
+  'model',
+  'ref',
+  'replacementValue',
+  'description',
+] as const
+
+const cellKey = (cell: { locationId: string; condition: ItemCondition | null }) =>
+  `${cell.locationId}|${cell.condition ?? ''}`
+
+/**
+ * Plans together the rows that name one item on several lines (US-0.11.7): they must agree on the
+ * item's fields and each give how many pieces sit at one location in one condition. The first row
+ * carries the whole item; the others point to it. A group with one bad row is refused whole.
+ */
+function mergeGroups(
+  rows: PlannedRow[],
+  idGroups: ReadonlyMap<string, readonly number[]>,
+  cellsOfRow: ReadonlyMap<
+    number,
+    {
+      locationId: string | null
+      condition: ItemCondition | null
+      quantity: number | null
+      serialNumber: string
+    }
+  >,
+  world: ImportWorld,
+  locationName: ReadonlyMap<string, string>,
+): void {
+  const byNumber = new Map(rows.map((row) => [row.n, row]))
+  for (const [itemId, numbers] of idGroups) {
+    if (numbers.length < 2) continue
+    const item = world.itemsById.get(itemId)
+    const group = numbers.map((n) => byNumber.get(n)).filter((row) => row !== undefined)
+    const [first] = group
+    if (!item || !first) continue
+    for (const row of group.slice(1)) row.partOf = first.n
+
+    const wanted: WantedCell[] = []
+    const seen = new Map<string, number>()
+    for (const row of group) {
+      const cell = cellsOfRow.get(row.n)
+      if (row.fields && first.fields && row !== first) {
+        for (const field of sharedFields) {
+          if (String(row.fields[field] ?? '') !== String(first.fields[field] ?? '')) {
+            row.errors.push(`${fieldLabels[field]} différent de la ligne ${first.n}, même objet.`)
+          }
+        }
+      }
+      // A serial number belongs to one piece; it stays on it, given on the pieces page.
+      if (cell?.serialNumber) {
+        row.errors.push(
+          `${fieldLabels.serialNumber} : un objet donné sur plusieurs lignes n’en a pas ; notez-le sur la page Exemplaires.`,
+        )
+      }
+      if (!cell || cell.quantity === null) {
+        row.errors.push('Quantité manquante : chaque ligne d’un même objet donne la sienne.')
+        continue
+      }
+      const locationId = cell.locationId ?? world.defaultLocation.id
+      const key = cellKey({ locationId, condition: cell.condition })
+      const twin = seen.get(key)
+      if (twin !== undefined) {
+        row.errors.push(`Même lieu et même état que la ligne ${twin} : regroupez-les.`)
+        continue
+      }
+      seen.set(key, row.n)
+      wanted.push({ locationId, condition: cell.condition, count: cell.quantity })
+      row.locationName = locationName.get(locationId) ?? world.defaultLocation.name
+      row.quantity = String(cell.quantity)
+    }
+
+    const want = new Map(wanted.map((cell) => [cellKey(cell), cell.count]))
+    for (const cell of item.stock ?? []) {
+      if (cell.inKits > (want.get(cellKey(cell)) ?? 0)) {
+        first.errors.push(
+          `${cell.inKits} exemplaire${cell.inKits > 1 ? 's' : ''} de « ${locationName.get(cell.locationId) ?? 'un lieu'} » ${cell.inKits > 1 ? 'sont' : 'est'} dans un lot : ils ne bougent qu’avec lui.`,
+        )
+      }
+    }
+    const total = wanted.reduce((sum, cell) => sum + cell.count, 0)
+    if (total > 9999) first.errors.push('Au plus 9 999 exemplaires par objet.')
+
+    const broken = group.filter((row) => row.errors.length > 0 || row.fields === null)
+    if (broken.length > 0) {
+      if (!broken.includes(first)) {
+        first.errors.push(
+          `Le même objet a une erreur ligne ${broken.map((row) => row.n).join(', ')}.`,
+        )
+      }
+      for (const row of group) {
+        row.state = 'invalid'
+        row.fields = null
+        row.changed = []
+      }
+      continue
+    }
+
+    const fields = first.fields as ItemFields
+    first.fields = { ...fields, quantity: total, serialNumber: null }
+    first.stock = wanted
+    first.locationId = null
+    first.fromLocationId = null
+    const current = new Map((item.stock ?? []).map((cell) => [cellKey(cell), cell.count]))
+    const sameStock =
+      current.size === want.size && [...want].every(([key, count]) => current.get(key) === count)
+    first.changed = sharedFields
+      .filter((field) => !sameValue(field, item, first.fields as ItemFields))
+      .map((field) => fieldColumns[field])
+    if (total !== item.quantity) first.changed.push(fieldColumns.quantity)
+    if (!sameStock) first.changed.push('stock')
+    first.state = first.changed.length > 0 ? 'update' : 'unchanged'
+    for (const row of group.slice(1)) {
+      row.state = first.state
+      row.fields = null
+      row.changed = []
+      row.itemId = item.id
+      row.locationId = null
+      row.fromLocationId = null
+    }
   }
 }
