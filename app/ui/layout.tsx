@@ -123,7 +123,10 @@ export function Layout(handle: Handle<LayoutProps>) {
         </head>
         {bare ? (
           <body class="bare">
-            <main id="contenu">{children}</main>
+            <main id="contenu">
+              {children}
+              <SiteFooter />
+            </main>
           </body>
         ) : (
           <body class={navigates ? 'has-nav' : undefined}>
@@ -186,6 +189,7 @@ export function Layout(handle: Handle<LayoutProps>) {
                     </div>
                   ) : null}
                   {children}
+                  <SiteFooter />
                 </main>
               </div>
             </div>
@@ -321,4 +325,15 @@ export function ThemeSwitch(
       </form>
     )
   }
+}
+
+/** The legal links every page carries (US-1.0.1). */
+function SiteFooter() {
+  return () => (
+    <footer class="site-foot">
+      <a href={routes.legal.href()}>Mentions légales</a>
+      <a href={routes.privacy.href()}>Confidentialité</a>
+      <a href={routes.terms.href()}>Conditions d’utilisation</a>
+    </footer>
+  )
 }

@@ -77,9 +77,13 @@ describe('rate limits (ADR 0018)', () => {
     const client = app.client({ address: '192.0.2.1' })
     for (let i = 0; i < 10; i++) {
       await client.post(signInUrl, { email: `nobody${i}@example.org` })
-      await client.post(signUpUrl, { name: 'X', email: `new${i}@example.org` })
+      await client.post(signUpUrl, { age: 'oui', name: 'X', email: `new${i}@example.org` })
     }
-    const refused = await client.post(signUpUrl, { name: 'X', email: 'last@example.org' })
+    const refused = await client.post(signUpUrl, {
+      age: 'oui',
+      name: 'X',
+      email: 'last@example.org',
+    })
     assert.equal(refused.status, 429)
     assert.match(refused.text, /Trop de demandes/)
     assert.ok(Number(refused.headers.get('Retry-After')) > 0)
@@ -95,10 +99,9 @@ describe('rate limits (ADR 0018)', () => {
       rateLimits: defaultRateLimits,
     })
     for (let i = 0; i < 7; i++) {
-      await app.client({ address: `10.0.1.${i}` }).post(signUpUrl, {
-        name: `Person ${i}`,
-        email: `person${i}@example.org`,
-      })
+      await app
+        .client({ address: `10.0.1.${i}` })
+        .post(signUpUrl, { age: 'oui', name: `Person ${i}`, email: `person${i}@example.org` })
     }
     const toAdmins = app.mailer.outbox.filter((mail) => Array.isArray(mail.to))
     assert.equal(toAdmins.length, 5)
@@ -220,8 +223,8 @@ describe('sign-in and sign-up timing (US-0.2.2, review F3)', () => {
     for (const [url, fields] of [
       [signInUrl, { email: 'camille@example.org' }],
       [signInUrl, { email: 'nobody@example.org' }],
-      [signUpUrl, { name: 'Camille', email: 'camille@example.org' }],
-      [signUpUrl, { name: 'New', email: 'new@example.org' }],
+      [signUpUrl, { age: 'oui', name: 'Camille', email: 'camille@example.org' }],
+      [signUpUrl, { age: 'oui', name: 'New', email: 'new@example.org' }],
     ] as const) {
       const response = await client.post(url, fields)
       answers.push(`${response.status} ${response.location}`)

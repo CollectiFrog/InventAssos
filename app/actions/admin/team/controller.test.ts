@@ -132,6 +132,7 @@ describe('moderators (US-0.8.1, US-0.8.2)', () => {
     await setUserRole(db, mona.id, 'moderator')
     const visitor = app.client()
     await visitor.post(routes.signUp.form.action.href(), {
+      age: 'oui',
       name: 'Nina',
       email: 'nina@example.org',
     })
@@ -339,10 +340,9 @@ describe('admins named in the app (US-0.10.7)', () => {
 
   it('e-mails named admins about new requests too', async () => {
     await setUserRole(db, nora.id, 'admin')
-    await app.client().post(routes.signUp.form.action.href(), {
-      name: 'Pat',
-      email: 'pat@example.org',
-    })
+    await app
+      .client()
+      .post(routes.signUp.form.action.href(), { age: 'oui', name: 'Pat', email: 'pat@example.org' })
     const notices = app.mailer.outbox.filter((m) => m.subject === 'Nouvelle demande de compte')
     assert.deepEqual(
       notices.map((m) => m.to),

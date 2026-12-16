@@ -25,6 +25,9 @@ export const routes = route({
   designPreview: get('/dev/ui'),
   /** Legal notice, open to visitors; a placeholder until V1.0 (US-0.10.24). */
   legal: get('/mentions-legales'),
+  /** Privacy policy and terms of use (US-1.0.1), open to everyone. */
+  privacy: get('/confidentialite'),
+  terms: get('/conditions'),
   account: {
     profile: form('/compte/profil'),
     deletion: get('/compte/supprimer'),

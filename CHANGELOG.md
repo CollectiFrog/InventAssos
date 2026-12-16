@@ -6,6 +6,11 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 ## [Unreleased]
 
+### Added
+
+- Legal notice, privacy policy and terms of use, linked at the foot of every page: who runs AssoMatos, what it does with your data, who sees it, how long it is kept, and your rights.
+- Signing up asks to confirm being 15 or older, and says who processes your data and why.
+
 ### Changed
 
 - The CSV export has one line per item, place and condition, with the labels of those pieces in a new column « Étiquettes des exemplaires »: 10 LED strips, 7 at the Local and 3 at the Cave, make two lines. Re-importing the file spreads the pieces as its lines say.

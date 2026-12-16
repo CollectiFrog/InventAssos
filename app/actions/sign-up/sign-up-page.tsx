@@ -1,5 +1,6 @@
 import type { Handle } from 'remix/component'
 
+import { minimumAge, publisher } from '../../legal.ts'
 import { routes } from '../../routes.ts'
 import { CsrfField, ErrorSummary, type FieldErrors, TextField } from '../../ui/form.tsx'
 import { Layout } from '../../ui/layout.tsx'
@@ -7,7 +8,7 @@ import { Layout } from '../../ui/layout.tsx'
 /** Values and errors re-displayed after a failed submission. */
 export interface SignUpPageProps {
   csrfToken: string
-  values?: { name: string; email: string }
+  values?: { name: string; email: string; age?: string }
   errors?: FieldErrors
 }
 
@@ -47,6 +48,35 @@ export function SignUpPage(handle: Handle<SignUpPageProps>) {
             autoComplete="email"
             maxLength={254}
           />
+          <div class={errors.age ? 'field field-invalid' : 'field'}>
+            <label class="check">
+              <input
+                type="checkbox"
+                name="age"
+                value="oui"
+                required
+                checked={values?.age === 'oui'}
+                aria-invalid={errors.age ? 'true' : undefined}
+                aria-describedby={errors.age ? 'field-age-error' : undefined}
+              />
+              J’ai {minimumAge} ans ou plus
+            </label>
+            {errors.age ? (
+              <p class="error" id="field-age-error">
+                {errors.age}
+              </p>
+            ) : null}
+          </div>
+          <p class="status">
+            {publisher.name} utilise votre nom et votre e-mail pour gérer votre compte ; votre nom
+            est vu par les membres de vos collectifs. Vous pouvez consulter, corriger ou supprimer
+            vos données depuis Mon compte.{' '}
+            <a href={routes.privacy.href()}>Politique de confidentialité</a>.
+          </p>
+          <p class="status">
+            En créant un compte, vous acceptez les{' '}
+            <a href={routes.terms.href()}>conditions d’utilisation</a>.
+          </p>
           <button type="submit">Demander un compte</button>
         </form>
       </Layout>
