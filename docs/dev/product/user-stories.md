@@ -548,31 +548,39 @@ US-1.0.11 are outside the code. The GDPR expert agent reviews the texts before r
   that it is never shown without my say. (G9, G16)
     - A switch « Partager mon téléphone » next to the phone, off by default, on the profile and on a
       collectif's contact phone.
-    - Phones already saved stay saved but are not shown until their person switches sharing on; the
-      next page they open says so once.
+    - Phones already saved stay saved but are not shown until their person switches sharing on
+      (silence is not consent); Mon compte says so.
+    - The date sharing was switched on is kept, as proof of consent (GDPR art. 7.1, R2.14).
 - **US-1.0.4 Download my data.** As a member, I want a copy of my data, so that I can check it or
   take it elsewhere. (G5)
     - Mon compte › « Mes données »: one JSON file: profile, phone choice, memberships, my places
       with their address, my items and pieces, my photos (links valid an hour), the condition reports
       I wrote, my own actions in the log, my sign-ins, refusal reasons about me.
     - Other people appear by their collectif or not at all; never another owner's address.
+    - It does not replace an answer to a full access request (art. 15), made to the GDPR contact.
 - **US-1.0.5 Delete my account.** As a member, I want to delete my account, so that I exercise my
   right to erasure. (G4, G18)
     - `/compte/supprimer`: first the offer to download my data; then the list of my items stored at
       a collectif, each with « Donner au collectif » (a gift, said as such), the others to be deleted;
       then a confirmation by password or sign-in link.
     - Refused, with the reason and what to do, while my places hold another owner's pieces, or while
-      I am the last responsible of an active collectif.
+      I am the last responsible of an active collectif; a person who cannot clear the obstacle asks
+      the GDPR contact, and the erasure still ends within a month (R4.16).
+    - The sign-in link that confirms goes to the account's own address, once, and expires quickly.
     - At confirmation: access cut at once (sessions ended), given items change owner, the other
       items, their photos and my places are deleted; my data is purged within a month (US-1.0.6).
     - The page's current promise (« 2 à 3 mois ») becomes « sous un mois ».
 - **US-1.0.6 Retention applied.** As the system, I want every piece of personal data deleted when
   its time is up, so that the announced durations hold. (G4, G6)
-    - Deleted accounts purged within a month: name and e-mail erased, the person's ID left in the log
-      and the item history reads « un compte supprimé ».
-    - Inactive accounts: an e-mail after 23 months without a sign-in, deletion at 24 months.
+    - Deleted accounts purged within a month: name and e-mail erased. The ID left behind is a
+      pseudonym, not anonymous (R5.14): it stays in the log until the log's own end, and leaves the
+      item history at that end; every deleted account reads « un compte supprimé », with no number.
+    - Inactive accounts: an e-mail after 23 months without a sign-in, deletion at 24 months; the
+      e-mail says that items are not given to a collectif unless the person chooses it (R10.3).
     - Refusal reasons after 6 months; sign-up requests never validated after 6 months; sign-in log
-      entries after 12 months; reports 12 months after their decision.
+      entries after 12 months; reports 12 months after their decision; audit log entries other than
+      an item's history after 12 months. These durations are the association's choice, written in
+      the record (R5.9).
     - Run by the hourly maintenance job; each purge is counted in the log (no personal data).
 - **US-1.0.7 Sign-ins and staff access logged.** As a member, I want to see my recent sign-ins, and
   as the association, a trace of what staff consult outside their collectifs, so that misuse can be
@@ -581,12 +589,15 @@ US-1.0.11 are outside the code. The GDPR expert agent reviews the texts before r
       limit), 12 months; « Connexions récentes » on Mon compte; it also gives each account's last
       activity for US-1.0.6.
     - An admin or moderator opening an inventory or a place outside their collectifs leaves an
-      ID-only entry, kept 12 months.
+      ID-only entry, kept 12 months; nobody, admins included, edits or deletes these entries from the
+      app, and the policy and the record say they exist (legitimate interest, R12.10).
 - **US-1.0.8 Report a content.** As anyone who sees an item, I want to report a photo or an item,
   so that a photo of me or an illegal content is removed quickly. (G7)
     - « Signaler » under a photo and on an item page: a reason and an optional note; moderators get a
       queue in Admin; they can hide the photo while they look, then remove it or keep it.
-    - People without an account write to the GDPR contact (US-1.0.1); answered within a month.
+    - People without an account report through a public form (no account, no identity required)
+      or the GDPR contact; answered within a month. The author of a removed content is told why
+      (the DSA may require both: lawyer, R6.8).
 - **US-1.0.9 Hardening from the audit.** As the association, I want the weaknesses the audit found
   fixed, so that the platform matches its policy. (G15, G19, G20)
     - Production refuses an SMTP URL without TLS (`smtps://` or STARTTLS required).
