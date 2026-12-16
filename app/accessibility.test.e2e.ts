@@ -45,7 +45,8 @@ async function violations(page: Page): Promise<string[]> {
 
 /**
  * Controls smaller than 44 px on a phone (US-0.7.9): buttons, fields, menus and navigation links.
- * Links inside running text are exempt, as in WCAG 2.5.8.
+ * Links inside running text are exempt, as in WCAG 2.5.8. A checkbox or radio inside its label is
+ * measured by the label, which toggles it wherever it is touched (`label.check` is 44 px high).
  */
 async function smallTargets(page: Page): Promise<string[]> {
   return page.evaluate(() => {
@@ -54,7 +55,10 @@ async function smallTargets(page: Page): Promise<string[]> {
     return [...document.querySelectorAll<HTMLElement>(selector)]
       .filter((element) => element.offsetParent !== null)
       .filter((element) => {
-        const box = element.getBoundingClientRect()
+        const toggled =
+          element instanceof HTMLInputElement && ['checkbox', 'radio'].includes(element.type)
+        const target = (toggled && element.closest('label')) || element
+        const box = target.getBoundingClientRect()
         // Half a pixel of slack: layout rounding gives 43.99 px for a 44 px control.
         return box.width > 0 && Math.min(box.height, box.width) < 43.5
       })
