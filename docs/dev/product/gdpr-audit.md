@@ -101,26 +101,33 @@ host's terms (R11.4).
 - Host duties for user content (LCEN, decree 2021-1362, DSA) may require keeping some data after
   an account is deleted: to check with a lawyer before setting the purges (R6.8).
 
-## Decisions for the maintainer
+## Decisions (2026-12-16)
 
-1. **Legal identity**: name, registered office and RNA number of Collecti'FROG, publication
-   director, and how the volunteer host appears in the legal notice (R9.3, R9.4).
-2. **Minimum age**: proposal 15, said in the terms and confirmed by a box at sign-up, no birth
-   date asked; younger people are not admitted (R14.3, R14.4).
-2b. **Items of a deleted account**: given to a collectif only by an explicit choice, the others
-   deleted (see the expert's corrections).
-3. **Retention**: proposal
+The maintainer accepted the proposals:
+
+1. **Legal identity**: taken from Collecti'FROG's own legal notice (collecti-frog.fr, read on
+   2026-12-16): Collecti'Frog, association loi 1901, registered office in Chartres-de-Bretagne,
+   RNA W353025361, published in the Journal officiel on 2025-08-12; contact
+   contact@collecti-frog.fr; publication director: its president; hosted privately by a named
+   volunteer, as on that site. The same wording goes on AssoMatos's legal notice (R9.3, R9.4: still
+   for a lawyer).
+2. **Items of a deleted account**: given to a collectif only by an explicit choice, the others
+   deleted; data purged within a month (R4.13).
+3. **Retention**:
    - inactive accounts deleted after 2 years, warned a month before (R5.4);
    - refusal reasons 6 months;
-   - security log entries 12 months (R5.5);
+   - sign-in log 12 months (R5.5);
    - item history while the item exists;
-   - deleted accounts purged within a month: the GDPR's limit for erasure (R4.13); the 3 months
-     promised on `/compte/supprimer` are too long;
+   - deleted accounts purged within a month;
    - backups rotated over 30 days, a restore replaying the deletions since (R5.8);
-   - to set too: messages (not stored by the app; mailboxes), reports and moderation decisions,
-     refused or never validated sign-up requests (R5.7).
-4. **Phone**: proposal consent, an explicit switch, withdrawn by switching it off (R2.8).
-5. **Admin second factor**: proposal right after V1.0 (V1.0.x); sign-in links already go by e-mail.
+   - still to set, with the V1.0 stories: reports and moderation decisions, never validated
+     sign-up requests (R5.7).
+4. **Phone**: an explicit « Partager mon téléphone » switch, off by default, for a person's phone
+   and a collectif's contact phone (R2.8).
+5. **Minimum age 15**, said in the terms; at sign-up a required box « J'ai 15 ans ou plus », no
+   birth date asked (minimisation, R14.3, R14.4); an account found to belong to someone younger is
+   deleted.
+6. **Admin second factor**: after V1.0 (V1.0.x); sign-in links already go by e-mail.
 
 ## Lawyer
 
