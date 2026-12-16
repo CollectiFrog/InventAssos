@@ -505,7 +505,9 @@ optional label; a **lot** (kit) is a named set of pieces stored, moved and later
 - **US-0.11.7 Import and export with pieces.** As a responsible, I want import and export to keep
   working, so that my spreadsheets still round-trip.
     - Import: the quantity column creates unlabelled pieces; re-import by reference is unchanged.
-    - Export: one line per item, place and condition, labels in a column (open point).
+    - Export: one line per item, place and condition, labels in a column (decided 2026-12-15).
+    - Import: rows sharing an Identifiant spread the item's pieces as they say (moved first,
+      unlabelled before labelled, then added or removed); pieces in a kit only move with it.
 
 ## V0.12 — Photos
 
@@ -541,7 +543,7 @@ These stories complement the [GDPR checklist](../gdpr-checklist/).
 | Story     | Question                                         | Proposal                                                                     |
 |-----------|--------------------------------------------------|------------------------------------------------------------------------------|
 | US-1.0.4  | What happens to a leaving person's items?        | items stored at a collectif go to the collectif; others archived then purged |
-| US-0.11.7 | Export format once items have pieces?            | one line per item, place and condition; labels in a column                   |
+| US-0.11.7 | Export format once items have pieces?            | decided: one line per item, place and condition; labels in a column (2026-12-15) |
 | US-0.11.5 | Who manages a collectif's kits?                  | as for its items: its members and responsibles                               |
 | V1.4      | Who books kits for a collectif?                  | decided: any member of the collectif (2026-12-13)                            |
 | V1.1      | Can a share let another collectif edit an item?  | decided: no; shares grant seeing or borrowing (2026-12-14)                   |

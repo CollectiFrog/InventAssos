@@ -321,7 +321,16 @@ reprend. Un import en cours est gardé une heure.
 **Réimporter sans doublons.** Une ligne dont la **référence** est déjà celle d'un objet du même
 propriétaire met cet objet à jour au lieu d'en créer un autre ; une ligne avec l'**Identifiant**
 d'un export fait de même, et peut lui donner une référence. Une cellule vide ne vide jamais un
-champ. Une référence présente deux fois dans le fichier bloque l'import. Si la référence est celle
+champ.
+
+**Plusieurs lignes pour un même objet.** Les lignes qui portent le même **Identifiant**, comme
+l'export les écrit, décrivent ensemble où sont ses exemplaires : chacune dit combien sont à tel
+lieu dans tel état. L'import range les exemplaires comme le fichier le dit (il en déplace, en
+ajoute ou en retire) ; les exemplaires étiquetés bougent en dernier. Ces lignes doivent avoir le
+même nom, la même catégorie, la même marque… et des lieux ou des états différents. La colonne
+**Étiquettes des exemplaires** est lue pour information seulement : une étiquette se donne sur la
+page **Exemplaires**. Un exemplaire rangé dans un lot ne bouge qu'avec son lot : si le fichier en
+demande moins à cet endroit, l'import le refuse. Une référence présente deux fois dans le fichier bloque l'import. Si la référence est celle
 d'un objet archivé, la ligne est mise de côté : **L'ajouter comme nouvel objet** la crée quand même,
 sans cette référence.
 
@@ -336,9 +345,11 @@ Le matériel part dans un fichier CSV que LibreOffice et Excel ouvrent directeme
   que possède le collectif, où que ce soit rangé. Le matériel que d'autres ont déposé dans ses
   lieux n'y est pas : il reste à eux.
 
-Le fichier a une ligne par objet : référence, nom, catégorie, quantité, marque, modèle, numéro de
-série, état, valeur à neuf, description, nom du lieu et identifiant. Le matériel archivé n'y est
-pas, ni l'adresse des lieux, ni le nom des personnes. C'est le format que l'import relira : gardez
+Le fichier a une ligne par objet, lieu et état : 10 strips LED, dont 7 au Local en bon état et
+3 à la Cave, font deux lignes, 7 et 3. Chaque ligne donne la référence, le nom, la catégorie, la
+quantité, la marque, le modèle, le numéro de série (pour un objet d'un seul exemplaire), l'état,
+la valeur à neuf, la description, le nom du lieu, les étiquettes des exemplaires de la ligne et
+l'identifiant. Le matériel archivé n'y est pas, ni l'adresse des lieux, ni le nom des personnes. C'est le format que l'import relira : gardez
 la colonne **Identifiant** si vous comptez réimporter le fichier après l'avoir corrigé. Un modèle
 vide, avec les mêmes colonnes, se télécharge à l'adresse de l'application suivie de
 `/modele-import.csv`.

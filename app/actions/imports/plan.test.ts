@@ -81,6 +81,7 @@ const columns: ColumnMapping = [
   'replacementValue',
   'description',
   'location',
+  'labels',
   'id',
 ]
 const noValues: ValueMapping = { category: {}, condition: {}, location: {} }
@@ -326,5 +327,107 @@ describe('planning an import, row by row (US-0.10.2, ADR 0027)', () => {
     const mapping: ColumnMapping = columns.map((field) => (field === 'brand' ? null : field))
     const [same] = plan([row(2, { ref: 'AMP-01', brand: 'Autre marque' })], { mapping }).rows
     assert.equal(same?.state, 'unchanged')
+  })
+})
+
+describe('an item given on several rows, one per location and condition (US-0.11.7)', () => {
+  const values: ValueMapping = {
+    category: {},
+    condition: { 'bon etat': 'good', 'a reparer': 'repair' },
+    location: { local: 'local', cave: 'cave' },
+  }
+  const strip = (stock: ExistingItem['stock']) =>
+    existing({ id: ampId, ref: 'AMP-01', quantity: 10, stock })
+  const rowsOf = (cells: [string, string, string][]) =>
+    cells.map(([quantity, location, condition], index) =>
+      row(index + 2, { ref: 'AMP-01', name: 'Ampli', id: ampId, quantity, location, condition }),
+    )
+  const planWith = (item: ExistingItem, rows: ReturnType<typeof row>[]) => {
+    const w = world(['AMP-01'])
+    return planImport({ header, rows }, columns, values, {
+      ...w,
+      itemsById: new Map([[item.id, item]]),
+      refs: new Map([['AMP-01', { key: 'amp-01', item }]]),
+    })
+  }
+
+  it('spreads the pieces as the rows say, written once by the first row', () => {
+    const item = strip([{ locationId: 'local', condition: 'good', count: 10, inKits: 0 }])
+    const result = planWith(
+      item,
+      rowsOf([
+        ['7', 'Local', 'Bon état'],
+        ['2', 'Cave', 'Bon état'],
+        ['1', 'Local', 'À réparer'],
+      ]),
+    )
+    const [first, second, third] = result.rows
+    assert.equal(first?.state, 'update')
+    assert.deepEqual(first?.changed, ['stock'])
+    assert.deepEqual(first?.stock, [
+      { locationId: 'local', condition: 'good', count: 7 },
+      { locationId: 'cave', condition: 'good', count: 2 },
+      { locationId: 'local', condition: 'repair', count: 1 },
+    ])
+    assert.equal(first?.fields?.quantity, 10)
+    assert.deepEqual([second?.partOf, third?.partOf], [2, 2])
+    assert.deepEqual([second?.fields, third?.fields], [null, null])
+    assert.equal(second?.locationName, 'Cave')
+    assert.equal(result.counts.update, 1)
+    assert.equal(result.confirmable, true)
+  })
+
+  it('changes nothing when the file repeats where the pieces are', () => {
+    const item = strip([
+      { locationId: 'local', condition: 'good', count: 8, inKits: 0 },
+      { locationId: 'cave', condition: null, count: 2, inKits: 0 },
+    ])
+    const result = planWith(
+      item,
+      rowsOf([
+        ['8', 'Local', 'Bon état'],
+        ['2', 'Cave', ''],
+      ]),
+    )
+    assert.equal(result.rows[0]?.state, 'unchanged')
+    assert.equal(result.counts.unchanged, 1)
+  })
+
+  it('refuses rows that disagree, repeat a group, or leave a kit short', () => {
+    const item = strip([{ locationId: 'local', condition: 'good', count: 10, inKits: 4 }])
+    const rows = rowsOf([
+      ['2', 'Local', 'Bon état'],
+      ['3', 'Local', 'Bon état'],
+    ])
+    const renamed = row(4, {
+      ref: 'AMP-01',
+      name: 'Autre nom',
+      id: ampId,
+      quantity: '1',
+      location: 'Cave',
+    })
+    const result = planWith(item, [...rows, renamed])
+    const [first, twin, other] = result.rows
+    assert.match(first?.errors.join(' ') ?? '', /4 exemplaires de « Local » sont dans un lot/)
+    assert.match(twin?.errors.join(' ') ?? '', /Même lieu et même état que la ligne 2/)
+    assert.match(other?.errors.join(' ') ?? '', /Nom différent de la ligne 2/)
+    assert.deepEqual(
+      result.rows.map((r) => r.state),
+      ['invalid', 'invalid', 'invalid'],
+    )
+    assert.equal(result.confirmable, false)
+  })
+
+  it('wants a quantity on every row of the item', () => {
+    const item = strip([{ locationId: 'local', condition: 'good', count: 10, inKits: 0 }])
+    const result = planWith(
+      item,
+      rowsOf([
+        ['9', 'Local', 'Bon état'],
+        ['', 'Cave', 'Bon état'],
+      ]),
+    )
+    assert.match(result.rows[1]?.errors.join(' ') ?? '', /Quantité manquante/)
+    assert.match(result.rows[0]?.errors.join(' ') ?? '', /erreur ligne 3/)
   })
 })

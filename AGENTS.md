@@ -17,6 +17,10 @@ and for humans. `CLAUDE.md` only imports this file: **never copy rules into it**
 Claude Code loads these skills automatically through the symlink `.claude/skills → ../.ia/skills`.
 Other agents: open the `SKILL.md` yourself before the task it covers.
 
+Sub-agents with a role live in [`.ia/agents/`](.ia/agents/) (`.claude/agents` links there):
+[`expert-rgpd`](.ia/agents/expert-rgpd.md) answers GDPR questions from official sources and knows
+the rules, not the code; ask it in functional terms. Its findings stay in `.ia/sources/rgpd/`.
+
 3. Architecture and decisions: [`docs/dev/architecture/`](docs/dev/architecture/) and [`docs/adr/`](docs/adr/).
    The docs are the source of truth; if code and docs disagree, say so instead of guessing.
 

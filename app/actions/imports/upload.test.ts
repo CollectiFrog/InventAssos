@@ -79,11 +79,11 @@ describe('import, steps 1 and 2: the file and its columns (US-0.10.1)', () => {
       local.id,
       csvFile([
         inventoryHeaderRow(),
-        ['R-1', 'Lyre', 'Lumière', '1', '', '', '', '', '', '', '', ''],
+        ['R-1', 'Lyre', 'Lumière', '1', '', '', '', '', '', '', '', '', ''],
       ]),
     )
     const pending = await findImport(db, importIdOf(response.location), rita.id)
-    assert.equal(pending?.columnMapping.filter((field) => field !== null).length, 12)
+    assert.equal(pending?.columnMapping.filter((field) => field !== null).length, 13)
   })
 
   it('explains why a file is refused, keeping the location', async () => {

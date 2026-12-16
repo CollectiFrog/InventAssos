@@ -101,6 +101,7 @@ const changedLabels: Record<string, string> = {
   condition: 'état',
   replacement_value: 'valeur à neuf',
   description: 'description',
+  stock: 'répartition des exemplaires',
 }
 
 interface PreviewPageProps {
@@ -298,6 +299,7 @@ function Detail(
             ))}
           </ul>
         ) : null}
+        {row.partOf !== null ? <p class="status">Même objet que la ligne {row.partOf}.</p> : null}
         {row.state === 'update' && row.changed.length > 0 ? (
           <p>Modifie : {row.changed.map((field) => changedLabels[field] ?? field).join(', ')}</p>
         ) : null}
@@ -376,7 +378,7 @@ async function writePlan(
         payload: { locationId: row.locationId, importId: pending.id },
       })
     } else if (row.state === 'update' && row.itemId) {
-      await updateImportedItem(db, row.itemId, row.fields, row.locationId)
+      await updateImportedItem(db, row.itemId, row.fields, row.locationId, row.stock)
       updated++
       if (row.changed.length > 0) {
         entries.push({
