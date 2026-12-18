@@ -56,15 +56,6 @@ describe('home page', () => {
     }
   })
 
-  it('opens the legal notice to visitors, as a page under construction', async () => {
-    const response = await createTestApp(db).router.fetch(get(routes.legal.href()))
-
-    assert.equal(response.status, 200)
-    const html = await response.text()
-    assert.match(html, /<h1>Mentions légales<\/h1>/)
-    assert.match(html, /en cours de construction/)
-  })
-
   it('stores no session for a visitor who sees no form', async () => {
     const response = await createTestApp(db).router.fetch(get(routes.home.href()))
 

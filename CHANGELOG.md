@@ -6,6 +6,11 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 ## [Unreleased]
 
+### Added
+
+- Legal notice, privacy policy and terms of use, linked at the foot of every page: who runs AssoMatos, what it does with your data, who sees it, how long it is kept, and your rights.
+- Signing up asks to confirm being 15 or older, and says who processes your data and why.
+
 ## [0.13.0] - 2026-12-16
 
 ### Changed

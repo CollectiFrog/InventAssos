@@ -156,7 +156,9 @@ export function DeleteAccountPage(handle: Handle<{ viewer: Viewer }>) {
         <p>Quand elle sera disponible, supprimer votre compte :</p>
         <ul>
           <li>coupera votre accès tout de suite ;</li>
-          <li>effacera vos données personnelles 2 à 3 mois plus tard, sauvegardes comprises ;</li>
+          <li>
+            effacera vos données personnelles sous un mois, puis des sauvegardes sous 30 jours ;
+          </li>
           <li>
             ne laissera dans l’historique de la plateforme qu’un identifiant, jamais votre nom ni
             votre e-mail.
