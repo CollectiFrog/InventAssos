@@ -11,6 +11,8 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 - Legal notice, privacy policy and terms of use, linked at the foot of every page: who runs AssoMatos, what it does with your data, who sees it, how long it is kept, and your rights.
 - Signing up asks to confirm being 15 or older, and says who processes your data and why.
 
+## [0.13.0] - 2026-12-16
+
 ### Changed
 
 - The CSV export has one line per item, place and condition, with the labels of those pieces in a new column « Étiquettes des exemplaires »: 10 LED strips, 7 at the Local and 3 at the Cave, make two lines. Re-importing the file spreads the pieces as its lines say.
@@ -206,7 +208,8 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 [X.Y.Z]: https://github.com/CollectiFrog/InventAssos/compare/vX.Y.(Z-1)...vX.Y.Z
 -->
 
-[Unreleased]: https://github.com/CollectiFrog/InventAssos/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/CollectiFrog/InventAssos/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/CollectiFrog/InventAssos/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/CollectiFrog/InventAssos/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/CollectiFrog/InventAssos/compare/v0.10.3...v0.11.0
 [0.10.3]: https://github.com/CollectiFrog/InventAssos/compare/v0.10.2...v0.10.3

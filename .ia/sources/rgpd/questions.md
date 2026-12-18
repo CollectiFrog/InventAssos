@@ -203,3 +203,33 @@ Une réponse qui devient fausse est corrigée sur place, avec la nouvelle date.
 - **Nature** : texte clair (art. 15, 20) + interprétation sur le contenu.
 - **Sources** : https://www.cnil.fr/fr/professionnels-comment-repondre-une-demande-de-droit-dacces ; https://www.cnil.fr/fr/le-droit-la-portabilite-obtenir-et-reutiliser-une-copie-de-vos-donnees — R4.4, R4.8, R4.14.
 - **Date** : 2026-12-15
+
+## Q33. Des téléphones déjà saisis passent en « non partagé » jusqu'à ce que la personne active le partage : bon choix ?
+- **Réponse** : oui, c'est le seul sûr si le partage repose sur le consentement : l'inaction ne vaut pas consentement et le RT doit pouvoir le prouver. Garder la date du choix ; dire dans la politique qui voit le numéro partagé.
+- **Nature** : texte clair (art. 4.11, 7.1) + recommandation CNIL.
+- **Sources** : https://www.cnil.fr/fr/les-bases-legales/consentement — R2.8, R2.14, R7.4.
+- **Date** : 2026-12-16
+
+## Q34. Pour supprimer son compte, une confirmation par mot de passe ou par lien de connexion suffit-elle ?
+- **Réponse** : oui : une demande depuis le compte authentifié suffit, sans pièce d'identité. Le lien doit aller à l'adresse déjà validée du compte, à usage unique et de courte durée. Des conditions préalables (objets d'autrui, dernier responsable) sont admissibles si la raison est dite et si l'effacement reste obtenu sous un mois par le contact données personnelles.
+- **Nature** : recommandation CNIL + interprétation.
+- **Sources** : https://www.cnil.fr/fr/professionnels-comment-repondre-une-demande-de-droit-dacces ; https://www.cnil.fr/fr/le-droit-leffacement-supprimer-vos-donnees-en-ligne — R4.3, R4.15, R4.16, R12.14.
+- **Date** : 2026-12-16
+
+## Q35. Garder l'identifiant d'un compte supprimé dans le journal, l'historique affichant « un compte supprimé », est-ce une anonymisation ?
+- **Réponse** : non, c'est une pseudonymisation : l'identifiant isole la personne, les données restent personnelles. Admissible le temps de la durée propre du journal (6 à 12 mois) ; dans un historique qui vit avec l'objet, l'identifiant doit disparaître à cette échéance. Même libellé pour tous les comptes supprimés.
+- **Nature** : recommandation CNIL (définitions) + interprétation.
+- **Sources** : https://www.cnil.fr/fr/technologies/lanonymisation-de-donnees-personnelles — R5.10, R5.12, R5.14.
+- **Date** : 2026-12-16
+
+## Q36. Un journal des connexions sans adresse IP (sauf pour la limitation de débit) suffit-il ?
+- **Réponse** : au regard de la reco CNIL, oui : elle demande auteur, date, heure, nature et référence, 6 à 12 mois, et conseille de montrer ses dernières connexions ; elle n'exige pas l'IP. Il faut aussi protéger les journaux contre ceux qui y figurent (administrateurs), les analyser et en informer les utilisateurs. Une obligation de garder des IP pourrait venir de la LCEN (décret 2021-1362) : non lu.
+- **Nature** : recommandation CNIL ; volet LCEN à faire valider par un juriste.
+- **Sources** : https://www.cnil.fr/fr/securite-tracer-les-operations ; https://www.cnil.fr/fr/la-cnil-publie-une-recommandation-relative-aux-mesures-de-journalisation — R5.5, R12.10, R6.8.
+- **Date** : 2026-12-16
+
+## Q37. Le signalement par des personnes sans compte peut-il passer par le contact données personnelles ?
+- **Réponse** : pour le RGPD, oui (réponse sous un mois, photo masquée pendant l'examen). Le règlement sur les services numériques (art. 16) imposerait à tout hébergeur un mécanisme électronique de notification ouvert à tous, sans exiger l'identité du notifiant, et (art. 17) de motiver un retrait auprès de l'auteur : texte non lu, à faire valider par un juriste.
+- **Nature** : texte clair (art. 12, 17, 18 RGPD) ; volet DSA à faire valider par un juriste.
+- **Sources** : https://www.cnil.fr/fr/demander-le-retrait-de-votre-image-en-ligne — R4.10, R6.7, R6.8.
+- **Date** : 2026-12-16
