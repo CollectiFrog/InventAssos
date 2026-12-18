@@ -12,10 +12,18 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 - **Supprimer mon compte** works: you choose which of your items stored at a collectif you give it, the rest is removed, your access ends and your data is erased at once (backups within 30 days).
 - Legal notice, privacy policy and terms of use, linked at the foot of every page: who runs AssoMatos, what it does with your data, who sees it, how long it is kept, and your rights.
 - Signing up asks to confirm being 15 or older, and says who processes your data and why.
+- **Connexions récentes** on Mon compte: your last five sign-ins, with date and method. Sign-ins are kept 12 months and are part of **Mes données**.
 
 ### Changed
 
 - A phone number is shown only once its owner chooses to: « Partager mon téléphone » on Mon compte, « Montrer ce téléphone » for a collectif's contact phone. Numbers saved before stay saved but hidden until then.
+- The link to choose your first password lasts 24 hours instead of 7 days.
+
+### Security
+
+- Pages an admin or moderator opens outside their own collectifs are logged, by ID only.
+- In production, e-mail is sent only over an encrypted connection (`smtps://`, or `smtp://` with `requireTLS=true`); the server refuses to start otherwise.
+- Anti-abuse counters are keyed with a server secret, so a stored counter cannot be matched to a known address.
 
 ## [0.13.0] - 2026-12-16
 

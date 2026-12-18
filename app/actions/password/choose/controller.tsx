@@ -78,7 +78,7 @@ export default createController(routes.password.choose, {
           entityId: id,
         })
       })
-      startSession(context, id)
+      await startSession(context, id, 'link')
       const resetUrl = settings.appUrl + routes.password.request.index.href()
       background.run(() => sendSafely(mailer, passwordChangedMail(email, resetUrl)))
       return redirect(routes.home.href(), 303)

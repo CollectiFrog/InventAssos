@@ -1,4 +1,6 @@
 // ADR 0018: limits on every endpoint that sends e-mail, and sign-in / sign-up timing (US-0.2.2).
+import { createHash } from 'node:crypto'
+
 import * as assert from 'remix/assert'
 import { type Database, sql } from 'remix/data-table'
 import { after, before, beforeEach, describe, it } from 'remix/test'
@@ -47,6 +49,16 @@ describe('rate limits (ADR 0018)', () => {
     assert.equal((await hitRateLimit(db, 'mail:a@x.org', rule)).allowed, true)
     const stored = await db.exec(sql`select key_hash from rate_limits`)
     assert.doesNotMatch(JSON.stringify(stored.rows), /x\.org|mail:/)
+  })
+
+  it('keys the app counters with a server secret: a known address cannot be checked (US-1.0.9)', async () => {
+    const app = createTestApp(db)
+    await app.client().post(signInUrl, { email: 'a@x.org' })
+    const plain = createHash('sha256').update('mail:a@x.org').digest('hex')
+    const stored = await db.exec(sql`select key_hash from rate_limits`)
+    const hashes = (stored.rows ?? []).map((row) => String(row.key_hash))
+    assert.ok(hashes.length > 0)
+    assert.equal(hashes.includes(plain), false)
   })
 
   it('purges the counters whose window has ended', async () => {

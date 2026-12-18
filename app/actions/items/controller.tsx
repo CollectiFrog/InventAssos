@@ -33,6 +33,7 @@ import { optionalText, parseForm } from '../../validation.ts'
 import { itemOwnerAccount } from '../account-target.ts'
 import { backHref } from '../back-link.ts'
 import { forbidden, notFound, requireUser, tooManyRequests } from '../guards.tsx'
+import { traceStaffView } from '../staff-trace.ts'
 import { viewerOf } from '../viewer.ts'
 import { ItemHistory, itemHistoryActions } from './history.tsx'
 import { ItemPage } from './item-page.tsx'
@@ -98,6 +99,7 @@ export default createController(routes.items, {
       if (item.archived_at && !canEditItem(actor, item) && !isActiveStaff(actor)) {
         return notFound(context)
       }
+      await traceStaffView(context, actor, 'item', item.id, (user) => canSeeItem(user, item))
       const notice = context.session.get('notice')
       const owner = await itemOwnerAccount(context.db, item, context.settings.adminEmails)
       // The page checked who may see the item: the signed URL lets the browser fetch its photo.

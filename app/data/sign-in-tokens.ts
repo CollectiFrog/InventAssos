@@ -10,8 +10,11 @@ import { signInTokens, type TokenPurpose } from './tables.ts'
 export const signInTokenTtlMs = 15 * 60 * 1000
 /** A password link is valid 30 minutes: choosing a password takes longer than a click (ADR 0029). */
 export const passwordTokenTtlMs = 30 * 60 * 1000
-/** The link in the « compte validé » e-mail is valid 7 days: that e-mail is often read late (ADR 0036). */
-export const welcomeTokenTtlMs = 7 * 24 * 60 * 60 * 1000
+/**
+ * The link in the « compte validé » e-mail is valid 24 hours, the most the CNIL allows a password link
+ * (US-1.0.9); read later, the sign-in page sends a new one.
+ */
+export const welcomeTokenTtlMs = 24 * 60 * 60 * 1000
 
 const ttlOf: Record<TokenPurpose, number> = {
   sign_in: signInTokenTtlMs,

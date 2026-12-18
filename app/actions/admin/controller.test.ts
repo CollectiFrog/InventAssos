@@ -65,9 +65,9 @@ describe('approve or reject accounts (US-0.2.4)', () => {
     const result = await db.exec(sql`
       select expires_at from sign_in_tokens where purpose = 'password_reset' and user_id = ${pending.id}
     `)
-    const days =
-      (new Date(String(result.rows?.[0]?.expires_at)).getTime() - Date.now()) / 86_400_000
-    assert.ok(days > 6.9 && days <= 7, `valid 7 days, got ${days}`)
+    const hours =
+      (new Date(String(result.rows?.[0]?.expires_at)).getTime() - Date.now()) / 3_600_000
+    assert.ok(hours > 23.9 && hours <= 24, `valid 24 hours, got ${hours}`)
 
     const person = app.client()
     const form = await person.get(routes.password.choose.index.href({ token }))

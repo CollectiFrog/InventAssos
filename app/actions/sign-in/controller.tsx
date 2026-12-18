@@ -39,7 +39,7 @@ export default createController(routes.signIn, {
         return context.render(<SignInLinkInvalidPage />, { status: 400 })
       }
 
-      startSession(context, user.id)
+      await startSession(context, user.id, 'link')
       // US-0.7.8: back to the page asked for before signing in, if it is one of ours.
       const returnPath = safeReturnPath(context.url.searchParams.get(returnParam))
       return redirect(returnPath ?? routes.home.href(), 303)
@@ -82,7 +82,7 @@ export default createController(routes.signIn, {
         return refuse({ password: 'Adresse e-mail ou mot de passe incorrect.' })
       }
 
-      startSession(context, user.id)
+      await startSession(context, user.id, 'password')
       return redirect(returnPath ?? routes.home.href(), 303)
     },
   },

@@ -92,7 +92,7 @@ export function accountApprovedMail(to: string, chooseUrl: string, signInUrl: st
     subject: `Votre compte ${appName} est validé`,
     text:
       'Bonjour,\n\nVotre compte est validé. Choisissez votre mot de passe, vous serez connecté ' +
-      `aussitôt :\n${chooseUrl}\n\nCe lien est valable 7 jours et ne sert qu’une fois. ` +
+      `aussitôt :\n${chooseUrl}\n\nCe lien est valable 24 heures et ne sert qu’une fois. ` +
       `Vous pouvez aussi vous connecter sans mot de passe, avec un lien reçu par e-mail :\n` +
       `${signInUrl}${signature}`,
   }

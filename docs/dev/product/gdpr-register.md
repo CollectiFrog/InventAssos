@@ -27,8 +27,9 @@ user guide (GitHub Pages) and the source link (github.com) are links the reader 
 | 7 | Contact between members | write to an item's owner about it | contract | sender, owner | message, sender's name and e-mail, sent by e-mail; only an ID entry in the audit log | the owner, or each responsible of the owning collectif | not stored by the app; in the mailboxes |
 | 8 | Transactional e-mails | sign-in links, account and membership notices | contract | members, applicants | e-mail address, name, message | the person; admins for new requests | not stored by the app (mail host logs: *to check*) |
 | 9 | Audit log | history of items, proof of who did what, abuse handling | legitimate interest (*balance to write*) | every actor | actor ID, action, object ID, payload of IDs and field names (no name, e-mail or phone, ADR 0010) | item history: those who see the item; full log: admins | *forever today; to set* |
-| 10 | Sessions and sign-in links | keep people signed in; one-use links | contract | members | session ID, user ID, expiry, CSRF token, flash messages (may name other people); SHA-256 of links | nobody | sessions 30 days; links 15 to 30 min, 7 days for the first password; purged hourly |
-| 11 | Rate limits | protect against abuse | legitimate interest | anyone using forms | unsalted SHA-256 of an IP address or e-mail (pseudonymised), counters | nobody | until the window ends; purged hourly |
+| 10 | Sessions and sign-in links | keep people signed in; one-use links | contract | members | session ID, user ID, expiry, CSRF token, flash messages (may name other people); SHA-256 of links | nobody | sessions 30 days; links 15 to 30 min, 24 hours for the first password; purged hourly |
+| 10b | Sign-in log | show a person their recent sign-ins; spot an account used by someone else; date the last activity for the inactivity purge | legitimate interest (security) | members | user ID, method (link or password), date; no IP address | the person (latest five); admins | 12 months |
+| 11 | Rate limits | protect against abuse | legitimate interest | anyone using forms | SHA-256 of an HMAC of the IP address or e-mail, keyed with a server secret (pseudonymised), counters | nobody | until the window ends; purged hourly |
 | 12 | Imports | turn a spreadsheet into items | contract | the person importing; *anyone named in the file* | the uploaded rows, as typed; the owner's saved column and value choices, with who saved them | the person importing | rows 1 hour, purged; saved choices: *no limit today* |
 | 12b | Refusals | tell a person or a collectif why their request is refused | contract | applicants | free-text reason, e-mailed | the person; admins | *no limit today* |
 | 13 | Deletion requests | a member asks responsibles to delete an item | contract | members | item ID, requester, date | the collectif's responsibles | until decided |
@@ -42,5 +43,6 @@ user guide (GitHub Pages) and the source link (github.com) are links the reader 
 - Deny by default: every action checked on the server, a permissions matrix tested in CI.
 - Exact addresses only for their owner (`redactLocation`); inventories only within collectifs.
 - Rate limits on sign-in, sign-up, contact, export, import and photo upload.
-- Audit log holds IDs only (ADR 0010).
+- Audit log holds IDs only (ADR 0010); staff consultations outside their own reach are logged (`staff.viewed`).
+- Production e-mail goes over TLS only: `smtps://`, or `smtp://` with `requireTLS=true`.
 - Photos re-encoded without metadata; files served through signed, short-lived URLs (ADR 0041).
