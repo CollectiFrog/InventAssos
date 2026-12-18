@@ -176,11 +176,13 @@ export async function deleteAccount(
   await db.exec(sql`delete from collectif_members where user_id = ${userId}`)
   await db.exec(sql`delete from sessions where user_id = ${userId}`)
   await db.exec(sql`delete from sign_in_tokens where user_id = ${userId}`)
+  await db.exec(sql`delete from sign_ins where user_id = ${userId}`)
   await db.exec(sql`
     update users
     set name = 'Compte supprimé', email = 'supprime-' || id || '@compte.invalid', phone = null,
         phone_shared_at = null, password_hash = null, rejection_reason = null, role = 'member',
-        status = 'deleted', deleted_at = now(), updated_at = now()
+        status = 'deleted', deleted_at = now(), updated_at = now(), last_active_at = null,
+        inactivity_warned_at = null
     where id = ${userId}
   `)
   return { given, deleted: deleted.rows?.length ?? 0 }

@@ -133,6 +133,9 @@ Rien sur les autres personnes.
 e-mail ou mot de passe). Une connexion que vous ne reconnaissez pas ? Changez votre mot de passe et
 prévenez un administrateur. Les connexions sont gardées 12 mois.
 
+Un compte sans connexion depuis 2 ans est supprimé. Un e-mail vous prévient un mois avant : il
+suffit de vous connecter pour le garder. Votre matériel n'est alors donné à aucun collectif.
+
 **Supprimer mon compte** propose d'abord de télécharger vos données. Si du matériel d'autres
 propriétaires est rangé chez vous, ou si vous êtes le dernier responsable d'un collectif, la page
 dit quoi régler d'abord (ou d'écrire au contact de la plateforme, qui supprime le compte sous un

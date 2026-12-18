@@ -12,6 +12,7 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 - **Supprimer mon compte** works: you choose which of your items stored at a collectif you give it, the rest is removed, your access ends and your data is erased at once (backups within 30 days).
 - Legal notice, privacy policy and terms of use, linked at the foot of every page: who runs AssoMatos, what it does with your data, who sees it, how long it is kept, and your rights.
 - Signing up asks to confirm being 15 or older, and says who processes your data and why.
+- Data is deleted when its announced time is up, by the hourly job: an account without a sign-in for 2 years (after an e-mail a month before), a sign-up request never validated after 6 months, a collectif's refusal reason after 6 months, sign-ins and log entries after 12 months. An item's history stays as long as the item.
 - **Connexions récentes** on Mon compte: your last five sign-ins, with date and method. Sign-ins are kept 12 months and are part of **Mes données**.
 
 ### Changed

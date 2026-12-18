@@ -3,6 +3,7 @@ import type { Database } from 'remix/data-table'
 
 import { deleteExpiredImports } from './data/imports.ts'
 import { deleteExpiredRateLimits } from './data/rate-limits.ts'
+import { applyRetention, type RetentionMail } from './data/retention.ts'
 import { deleteExpiredSessions } from './data/sessions.ts'
 import { deleteStaleSignInTokens } from './data/sign-in-tokens.ts'
 
@@ -11,13 +12,18 @@ export const purgeIntervalMs = 60 * 60 * 1000
 
 /**
  * Deletes expired sessions, used or expired sign-in tokens, ended rate-limit windows and imports
- * past their hour (ADR 0026).
+ * past their hour (ADR 0026), then applies the personal-data retention durations (US-1.0.6).
+ * Without `mail`, inactive accounts are neither warned nor deleted.
  */
-export async function purgeExpiredData(db: Database): Promise<void> {
+export async function purgeExpiredData(
+  db: Database,
+  mail: RetentionMail | null = null,
+): Promise<void> {
   await deleteExpiredSessions(db)
   await deleteStaleSignInTokens(db)
   await deleteExpiredRateLimits(db)
   await deleteExpiredImports(db)
+  await applyRetention(db, mail)
 }
 
 /** Calls `run` every `intervalMs` until the returned function is called. Tests pass their own. */
@@ -37,13 +43,16 @@ export const repeatWithTimer: Repeat = (run, intervalMs) => {
  */
 export function startPeriodicPurge(
   db: Database,
-  intervalMs = purgeIntervalMs,
-  repeat: Repeat = repeatWithTimer,
+  {
+    mail = null,
+    intervalMs = purgeIntervalMs,
+    repeat = repeatWithTimer,
+  }: { mail?: RetentionMail | null; intervalMs?: number; repeat?: Repeat } = {},
 ): () => Promise<void> {
   let running: Promise<void> | null = null
   const cancel = repeat(() => {
     // A slow purge makes the next tick wait for it instead of running a second one alongside.
-    running ??= purgeExpiredData(db)
+    running ??= purgeExpiredData(db, mail)
       .catch((error: unknown) => console.error('Periodic purge failed', error))
       .finally(() => {
         running = null

@@ -2,7 +2,7 @@ import * as f from 'remix/data-schema/form-data'
 import { getCsrfToken } from 'remix/middleware/csrf'
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
-import { logAction, readHistory } from '../../data/audit-log.ts'
+import { itemHistoryActions, logAction, readHistory } from '../../data/audit-log.ts'
 import { hasDeletionRequest, requestItemDeletion } from '../../data/deletion-requests.ts'
 import {
   findItemDetails,
@@ -35,7 +35,7 @@ import { backHref } from '../back-link.ts'
 import { forbidden, notFound, requireUser, tooManyRequests } from '../guards.tsx'
 import { traceStaffView } from '../staff-trace.ts'
 import { viewerOf } from '../viewer.ts'
-import { ItemHistory, itemHistoryActions } from './history.tsx'
+import { ItemHistory } from './history.tsx'
 import { ItemPage } from './item-page.tsx'
 import { MyItemsPage } from './items-pages.tsx'
 

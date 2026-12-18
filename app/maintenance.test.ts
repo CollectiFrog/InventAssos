@@ -79,7 +79,7 @@ describe('purge of expired rows (review F5)', () => {
 
   it('purges on each tick of the hourly timer while the server runs', async () => {
     const { state, repeat } = manualRepeat()
-    const stop = startPeriodicPurge(db, undefined, repeat)
+    const stop = startPeriodicPurge(db, { repeat })
     assert.equal(state.intervalMs, purgeIntervalMs)
 
     await seedOneLiveAndOneExpiredOfEach()
@@ -92,7 +92,7 @@ describe('purge of expired rows (review F5)', () => {
 
   it('waits for a running purge when stopped, and never runs two at once', async () => {
     const { state, repeat } = manualRepeat()
-    const stop = startPeriodicPurge(db, 10, repeat)
+    const stop = startPeriodicPurge(db, { intervalMs: 10, repeat })
     await seedOneLiveAndOneExpiredOfEach()
 
     const first = state.tick()
