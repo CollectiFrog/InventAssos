@@ -48,6 +48,15 @@ la souris, leur nom s'affiche :
 Dans les formulaires, un **i** après le nom d'un champ signale une aide : passez la souris dessus
 pour la lire.
 
+Au bas de chaque page : **Mentions légales**, **Confidentialité** (ce que la plateforme fait de vos
+données, qui les voit, combien de temps, et vos droits) et **Conditions d'utilisation**.
+
+## Créer un compte
+
+**Créer un compte** demande votre nom, votre e-mail et de cocher **J'ai 15 ans ou plus** : la
+plateforme est ouverte à partir de 15 ans. La date de naissance n'est pas demandée. Un
+administrateur valide ensuite la demande ; vous recevez un e-mail quand c'est fait.
+
 ## L'accueil
 
 **Accueil** commence par un champ de recherche dans le matériel de vos collectifs, qui mène à

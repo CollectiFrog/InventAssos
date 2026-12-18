@@ -14,7 +14,7 @@ import { backHref } from './back-link.ts'
 import { DesignPreviewPage } from './design-preview-page.tsx'
 import { notFound, requireUser } from './guards.tsx'
 import { type Dashboard, HomePage } from './home-page.tsx'
-import { LegalPage } from './landing-page.tsx'
+import { LegalPage, PrivacyPage, TermsPage } from './legal-pages.tsx'
 import { viewerOf } from './viewer.ts'
 
 /** How many recent items the dashboard lists. */
@@ -67,9 +67,15 @@ export default createController(routes, {
       response.headers.append('Set-Cookie', themeCookie(theme, { secure }))
       return response
     },
-    // Open to everyone, signed in or not; written for V1.0 (US-0.10.24).
+    // The legal pages, open to everyone, signed in or not (US-1.0.1).
     legal(context) {
       return context.render(<LegalPage viewer={viewerOf(context)} />)
+    },
+    privacy(context) {
+      return context.render(<PrivacyPage viewer={viewerOf(context)} />)
+    },
+    terms(context) {
+      return context.render(<TermsPage viewer={viewerOf(context)} />)
     },
     // Tokens and components in both themes, for design reviews; not served in production.
     designPreview(context) {

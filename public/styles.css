@@ -131,6 +131,31 @@ main > p,
 .prose-block {
   max-width: 68ch;
 }
+.site-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin-top: var(--space-12);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+  font-size: var(--text-sm);
+}
+.site-foot a {
+  color: var(--text-tertiary);
+}
+.site-foot a:hover {
+  color: var(--text-primary);
+}
+.legal h2 {
+  margin-top: var(--space-8);
+}
+.legal-activity {
+  margin-top: var(--space-5);
+}
+.legal-activity h3 {
+  font-size: var(--text-lg);
+  margin-bottom: var(--space-2);
+}
 .top-bar {
   display: flex;
   flex-wrap: wrap;

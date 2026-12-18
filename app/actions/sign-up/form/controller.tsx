@@ -6,6 +6,7 @@ import { createController } from 'remix/router'
 
 import { clientAddressOf } from '../../../client-address.ts'
 import { createUser, findUserByEmail } from '../../../data/users.ts'
+import { minimumAge } from '../../../legal.ts'
 import { type Mailer, sendSafely } from '../../../mail/mailer.ts'
 import {
   alreadyRegisteredMail,
@@ -64,13 +65,22 @@ export default createController(routes.signUp.form, {
 
     async action(context) {
       const parsed = parseForm(signUpSchema, context.formData)
-      if (!parsed.ok) {
+      // US-1.0.2: a statement, not a birth date (minimisation); the terms say what follows a false one.
+      const adult = formValue(context.formData, 'age') === 'oui'
+      if (!parsed.ok || !adult) {
         const values = {
           name: formValue(context.formData, 'name'),
           email: formValue(context.formData, 'email'),
+          age: formValue(context.formData, 'age'),
+        }
+        const errors = {
+          ...(parsed.ok ? {} : parsed.errors),
+          ...(adult
+            ? {}
+            : { age: `Il faut avoir ${minimumAge} ans ou plus pour créer un compte.` }),
         }
         return context.render(
-          <SignUpPage csrfToken={getCsrfToken(context)} values={values} errors={parsed.errors} />,
+          <SignUpPage csrfToken={getCsrfToken(context)} values={values} errors={errors} />,
           { status: 400 },
         )
       }
