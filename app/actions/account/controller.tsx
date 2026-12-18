@@ -2,24 +2,46 @@ import { getCsrfToken } from 'remix/middleware/csrf'
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 
+import { logAction } from '../../data/audit-log.ts'
+import { collectPersonalData } from '../../data/personal-data.ts'
 import { findUserById, setUserStatus } from '../../data/users.ts'
 import { newAccountRequestMail } from '../../mail/messages.ts'
 import { canEditOwnProfile } from '../../permissions.ts'
-import { hitUserRequest, notifyAdmins } from '../../rate-limits.ts'
+import { hitExport, hitUserRequest, notifyAdmins } from '../../rate-limits.ts'
 import { routes } from '../../routes.ts'
 import { forbidden, requireUser, tooManyRequests } from '../guards.tsx'
 import { viewerOf } from '../viewer.ts'
-import { DeleteAccountPage } from './profile/profile-page.tsx'
+import { AccountDeletedPage } from './deletion/deletion-page.tsx'
 import { StatusPage } from './status-page.tsx'
 
 export default createController(routes.account, {
   actions: {
-    // US-0.7.13: the page exists; deleting itself comes with US-1.0.4 (V1.0).
-    deletion(context) {
+    // US-1.0.4: a copy of the person's data, as a JSON file; a POST, since it writes to the log.
+    async data(context) {
       const actor = requireUser(context)
       if (actor instanceof Response) return actor
       if (!canEditOwnProfile(actor)) return forbidden(context)
-      return context.render(<DeleteAccountPage viewer={viewerOf(context)} />)
+      const limit = await hitExport(context.db, context.settings, actor.id)
+      if (!limit.allowed) return tooManyRequests(context, limit.retryAfterSeconds)
+      const data = await collectPersonalData(context.db, actor.id)
+      await logAction(context.db, {
+        actorId: actor.id,
+        action: 'account.data_exported',
+        entity: 'user',
+        entityId: actor.id,
+      })
+      return new Response(JSON.stringify(data, null, 2), {
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Content-Disposition': 'attachment; filename="mes-donnees-assomatos.json"',
+          'Cache-Control': 'no-store',
+        },
+      })
+    },
+
+    // After a deletion: the session is gone, the page says what happened (US-1.0.5).
+    deleted(context) {
+      return context.render(<AccountDeletedPage viewer={viewerOf(context)} />)
     },
 
     async status(context) {

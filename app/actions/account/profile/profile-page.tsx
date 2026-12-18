@@ -128,7 +128,7 @@ export function ProfilePage(handle: Handle<ProfilePageProps>) {
             label="Supprimer mon compte"
             value="Votre accès s’arrête ; vos données sont effacées ensuite."
           >
-            <a class="button danger small" href={routes.account.deletion.href()}>
+            <a class="button danger small" href={routes.account.deletion.index.href()}>
               Supprimer…
             </a>
           </SettingRow>
@@ -139,41 +139,4 @@ export function ProfilePage(handle: Handle<ProfilePageProps>) {
       </Layout>
     )
   }
-}
-
-/** /compte/supprimer: what deleting will do. Deletion itself comes with V1.0 (US-1.0.4). */
-export function DeleteAccountPage(handle: Handle<{ viewer: Viewer }>) {
-  return () => (
-    <Layout title="Supprimer mon compte" viewer={handle.props.viewer} headerLink="account">
-      <h1>Supprimer mon compte</h1>
-      <div class="notice">
-        <p>
-          <strong>Pas encore possible depuis l’application.</strong> La suppression du compte arrive
-          avec la version 1.0.
-        </p>
-      </div>
-      <div class="prose-block">
-        <p>Quand elle sera disponible, supprimer votre compte :</p>
-        <ul>
-          <li>coupera votre accès tout de suite ;</li>
-          <li>
-            effacera vos données personnelles sous un mois, puis des sauvegardes sous 30 jours ;
-          </li>
-          <li>
-            ne laissera dans l’historique de la plateforme qu’un identifiant, jamais votre nom ni
-            votre e-mail.
-          </li>
-        </ul>
-        <p>
-          En attendant, vous pouvez vider votre profil (téléphone) et demander la suppression à un
-          administrateur de la plateforme.
-        </p>
-      </div>
-      <p>
-        <a class="button secondary" href={routes.account.profile.index.href()}>
-          Retour à mon compte
-        </a>
-      </p>
-    </Layout>
-  )
 }

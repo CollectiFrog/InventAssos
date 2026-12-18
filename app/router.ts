@@ -1,6 +1,7 @@
 import { createRouter } from 'remix/router'
 
 import accountController from './actions/account/controller.tsx'
+import accountDeletionController from './actions/account/deletion/controller.tsx'
 import profileController from './actions/account/profile/controller.tsx'
 import adminCategoriesController from './actions/admin/categories/controller.tsx'
 import adminCollectifsController from './actions/admin/collectifs/controller.tsx'
@@ -51,6 +52,7 @@ export function createAppRouter(deps: AppDependencies) {
   const router = createRouter({ middleware: appMiddleware(deps) })
   router.map(routes, controller)
   router.map(routes.account, accountController)
+  router.map(routes.account.deletion, accountDeletionController)
   router.map(routes.account.profile, profileController)
   router.map(routes.admin, adminController)
   router.map(routes.admin.categories, adminCategoriesController)

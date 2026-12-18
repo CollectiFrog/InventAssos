@@ -30,7 +30,11 @@ export const routes = route({
   terms: get('/conditions'),
   account: {
     profile: form('/compte/profil'),
-    deletion: get('/compte/supprimer'),
+    /** Delete one's account (US-1.0.5), and the page that says it is done. */
+    deletion: form('/compte/supprimer'),
+    deleted: get('/compte/supprime'),
+    /** Download one's data as JSON (US-1.0.4). */
+    data: post('/compte/donnees'),
     status: get('/compte/statut'),
     reapply: post('/compte/statut/redemander'),
   },
