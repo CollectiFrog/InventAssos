@@ -521,28 +521,102 @@ app ([ADR 0041](../../adr/0041-item-photos-in-minio/)).
 
 ## V1.0 — Compliance
 
-These stories complement the [GDPR checklist](../gdpr-checklist/).
+From the [GDPR audit](../gdpr-audit/) (gaps G1 to G20) and the maintainer's decisions of
+2026-12-16; the [record of processing](../gdpr-register/) lists the data. Built in four lots, in
+this order: pages and information (US-1.0.1 to US-1.0.3), the person's rights (US-1.0.4,
+US-1.0.5), retention and logs (US-1.0.6, US-1.0.7, US-1.0.9), reports (US-1.0.8). US-1.0.10 and
+US-1.0.11 are outside the code. The GDPR expert agent reviews the texts before release.
 
-- **US-1.0.1 Information at sign-up.** As a visitor, I want to know before signing up which data is
-  collected, why, who sees it and for how long, so that I consent knowingly.
-- **US-1.0.2 Legal pages.** As a visitor, I want the legal notice, privacy policy and terms of use
-  reachable from every page, so that I know the framework.
-- **US-1.0.3 Export my data.** As a validated user, I want to download all my data (profile,
-  locations, items), so that I exercise my right of access.
-- **US-1.0.4 Delete my account.** As a validated user, I want to delete my account, so that I
-  exercise my right to erasure.
-    - The account is disabled at once; what happens to its items and locations is an open point.
-- **US-1.0.5 Automatic purge.** As the system, I want to purge an account's data 2 to 3 months
-  after deletion, backups included, so that the announced retention holds.
-    - Only the ID remains in the audit log.
-- **US-1.0.6 Backups.** As a maintainer, I want encrypted off-server backups with a tested restore,
-  so that collectifs never lose their inventory.
+- **US-1.0.1 Legal pages.** As a visitor, I want the legal notice, the privacy policy and the terms
+  of use reachable from every page, so that I know who runs the platform and on which rules. (G1,
+  G2, G3)
+    - Footer of every page: « Mentions légales », « Confidentialité », « Conditions d'utilisation ».
+    - Legal notice: Collecti'Frog (association loi 1901, registered office, RNA, Journal officiel),
+      contact, publication director, private host, as on collecti-frog.fr.
+    - Privacy policy: every point of GDPR art. 13 for each activity of the record, in plain French:
+      who sees what (a collectif's members see each other's page, phone if shared and personal
+      inventory; whoever sees an item sees its history and authors), how long, the rights, the GDPR
+      contact open to everyone, the right to complain to the CNIL, the two cookies.
+    - Terms: the service, content rules (no photo of a recognisable person without their consent,
+      nothing illegal), minimum age 15, suspension, reporting; giving items to a collectif.
+- **US-1.0.2 Information at sign-up.** As a visitor, I want to know before signing up who processes
+  my data, why and my rights, so that I sign up knowingly. (G2)
+    - Three lines under the form, links to the policy and the terms; « En créant un compte, vous
+      acceptez les conditions d'utilisation ».
+    - A required box « J'ai 15 ans ou plus »; no birth date asked.
+- **US-1.0.3 Phone shared by choice.** As a member, I want to choose whether my phone is shown, so
+  that it is never shown without my say. (G9, G16)
+    - A switch « Partager mon téléphone » next to the phone, off by default, on the profile and on a
+      collectif's contact phone.
+    - Phones already saved stay saved but are not shown until their person switches sharing on
+      (silence is not consent); Mon compte says so.
+    - The date sharing was switched on is kept, as proof of consent (GDPR art. 7.1, R2.14).
+- **US-1.0.4 Download my data.** As a member, I want a copy of my data, so that I can check it or
+  take it elsewhere. (G5)
+    - Mon compte › « Mes données »: one JSON file: profile, phone choice, memberships, my places
+      with their address, my items and pieces, my photos (links valid an hour), the condition reports
+      I wrote, my own actions in the log, my sign-ins, refusal reasons about me.
+    - Other people appear by their collectif or not at all; never another owner's address.
+    - It does not replace an answer to a full access request (art. 15), made to the GDPR contact.
+- **US-1.0.5 Delete my account.** As a member, I want to delete my account, so that I exercise my
+  right to erasure. (G4, G18)
+    - `/compte/supprimer`: first the offer to download my data; then the list of my items stored at
+      a collectif, each with « Donner au collectif » (a gift, said as such), the others to be deleted;
+      then a confirmation by password or sign-in link.
+    - Refused, with the reason and what to do, while my places hold another owner's pieces, or while
+      I am the last responsible of an active collectif; a person who cannot clear the obstacle asks
+      the GDPR contact, and the erasure still ends within a month (R4.16).
+    - The sign-in link that confirms goes to the account's own address, once, and expires quickly.
+    - At confirmation: access cut at once (sessions ended), given items change owner, the other
+      items, their photos and my places are deleted; my data is purged within a month (US-1.0.6).
+    - The page's current promise (« 2 à 3 mois ») becomes « sous un mois ».
+- **US-1.0.6 Retention applied.** As the system, I want every piece of personal data deleted when
+  its time is up, so that the announced durations hold. (G4, G6)
+    - Deleted accounts purged within a month: name and e-mail erased. The ID left behind is a
+      pseudonym, not anonymous (R5.14): it stays in the log until the log's own end, and leaves the
+      item history at that end; every deleted account reads « un compte supprimé », with no number.
+    - Inactive accounts: an e-mail after 23 months without a sign-in, deletion at 24 months; the
+      e-mail says that items are not given to a collectif unless the person chooses it (R10.3).
+    - Refusal reasons after 6 months; sign-up requests never validated after 6 months; sign-in log
+      entries after 12 months; reports 12 months after their decision; audit log entries other than
+      an item's history after 12 months. These durations are the association's choice, written in
+      the record (R5.9).
+    - Run by the hourly maintenance job; each purge is counted in the log (no personal data).
+- **US-1.0.7 Sign-ins and staff access logged.** As a member, I want to see my recent sign-ins, and
+  as the association, a trace of what staff consult outside their collectifs, so that misuse can be
+  seen. (G8, G14)
+    - A sign-in table apart from the audit log (date, method, no IP address kept beyond the rate
+      limit), 12 months; « Connexions récentes » on Mon compte; it also gives each account's last
+      activity for US-1.0.6.
+    - An admin or moderator opening an inventory or a place outside their collectifs leaves an
+      ID-only entry, kept 12 months; nobody, admins included, edits or deletes these entries from the
+      app, and the policy and the record say they exist (legitimate interest, R12.10).
+- **US-1.0.8 Report a content.** As anyone who sees an item, I want to report a photo or an item,
+  so that a photo of me or an illegal content is removed quickly. (G7)
+    - « Signaler » under a photo and on an item page: a reason and an optional note; moderators get a
+      queue in Admin; they can hide the photo while they look, then remove it or keep it.
+    - People without an account report through a public form (no account, no identity required)
+      or the GDPR contact; answered within a month. The author of a removed content is told why
+      (the DSA may require both: lawyer, R6.8).
+- **US-1.0.9 Hardening from the audit.** As the association, I want the weaknesses the audit found
+  fixed, so that the platform matches its policy. (G15, G19, G20)
+    - Production refuses an SMTP URL without TLS (`smtps://` or STARTTLS required).
+    - Rate-limit keys become an HMAC with a server secret instead of a bare SHA-256.
+    - The first-password link of an approved account lasts 24 hours, like a reset link; a new one
+      can be asked from the sign-in page.
+- **US-1.0.10 Backups.** As a maintainer, I want encrypted off-server backups of the database and
+  the photo bucket, kept 30 days, with a tested restore that replays the deletions made since, so
+  that collectifs never lose their inventory and nobody deleted comes back. (infrastructure)
+- **US-1.0.11 Organisation.** As the association, I want a GDPR contact, the record of processing
+  kept, a breach register and its 72-hour procedure, a procedure for requests (one month), and a
+  written agreement with the volunteer host and a copy of the mail host's terms, so that the
+  [GDPR checklist](../gdpr-checklist/) is ticked. (G11, outside the code)
 
 ## Open points
 
 | Story     | Question                                         | Proposal                                                                     |
 |-----------|--------------------------------------------------|------------------------------------------------------------------------------|
-| US-1.0.4  | What happens to a leaving person's items?        | items stored at a collectif go to the collectif; others archived then purged |
+| US-1.0.5  | What happens to a leaving person's items?        | decided: given to a collectif only by an explicit choice; the others deleted (2026-12-16) |
 | US-0.11.7 | Export format once items have pieces?            | decided: one line per item, place and condition; labels in a column (2026-12-15) |
 | US-0.11.5 | Who manages a collectif's kits?                  | as for its items: its members and responsibles                               |
 | V1.4      | Who books kits for a collectif?                  | decided: any member of the collectif (2026-12-13)                            |

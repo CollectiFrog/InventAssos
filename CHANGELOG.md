@@ -6,6 +6,8 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-16
+
 ### Changed
 
 - A phone number is shown only once its owner chooses to: « Partager mon téléphone » on Mon compte, « Montrer ce téléphone » for a collectif's contact phone. Numbers saved before stay saved but hidden until then.
@@ -205,7 +207,8 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 [X.Y.Z]: https://github.com/CollectiFrog/InventAssos/compare/vX.Y.(Z-1)...vX.Y.Z
 -->
 
-[Unreleased]: https://github.com/CollectiFrog/InventAssos/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/CollectiFrog/InventAssos/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/CollectiFrog/InventAssos/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/CollectiFrog/InventAssos/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/CollectiFrog/InventAssos/compare/v0.10.3...v0.11.0
 [0.10.3]: https://github.com/CollectiFrog/InventAssos/compare/v0.10.2...v0.10.3
