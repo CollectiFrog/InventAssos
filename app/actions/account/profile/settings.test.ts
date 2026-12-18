@@ -43,6 +43,7 @@ describe('Mon compte as a settings page (US-0.7.13)', () => {
         'apparence',
         'collectifs',
         'mot-de-passe',
+        'donnees',
         'session',
         'supprimer',
       ],
@@ -80,16 +81,8 @@ describe('Mon compte as a settings page (US-0.7.13)', () => {
     assert.doesNotMatch(unknown, /<form id="/)
   })
 
-  it('explains deletion at /compte/supprimer, and deletes nothing before V1.0', async () => {
-    const page = await camille.get(routes.account.deletion.href())
-    assert.equal(page.status, 200)
-    assert.match(page.text, /arrive avec la version 1\.0/)
-    assert.doesNotMatch(page.text, /<form method="post"[^>]*supprimer/)
-    assert.equal((await findUserByEmail(db, 'camille@example.org'))?.status, 'active')
-  })
-
   it('keeps the deletion page to signed-in people', async () => {
-    const visitor = await app.client().get(routes.account.deletion.href())
+    const visitor = await app.client().get(routes.account.deletion.index.href())
     assert.match(visitor.location ?? '', /^\/connexion\?suite=%2Fcompte%2Fsupprimer$/)
   })
 })

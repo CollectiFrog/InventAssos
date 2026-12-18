@@ -120,9 +120,21 @@ Sur téléphone, touchez le rond avec vos initiales, en haut à droite ; sur ord
 **Mon compte** en bas du menu de gauche. **Mon compte** est une liste, un réglage par ligne avec son
 état et un bouton : votre **adresse e-mail**, votre **nom et prénom** et votre **téléphone**
 (facultatif), puis **Apparence** (thème **Automatique**, **Clair** ou **Sombre**), **Mes
-collectifs**, **Mot de passe** (le choisir ou le changer), **Session** (se déconnecter) et, en
-dernier, **Supprimer mon compte**. La suppression elle-même arrive avec la version 1.0 : la page
-explique ce qu'elle fera. Le numéro de version et le guide d'utilisation sont en bas de la page.
+collectifs**, **Mot de passe** (le choisir ou le changer), **Mes données**, **Session** (se
+déconnecter) et, en dernier, **Supprimer mon compte**. Le numéro de version et le guide
+d'utilisation sont en bas de la page.
+
+**Mes données › Télécharger** donne un fichier (JSON) avec tout ce que la plateforme garde sur
+vous : compte, collectifs, lieux avec leur adresse, matériel et exemplaires, constats, actions.
+Rien sur les autres personnes.
+
+**Supprimer mon compte** propose d'abord de télécharger vos données. Si du matériel d'autres
+propriétaires est rangé chez vous, ou si vous êtes le dernier responsable d'un collectif, la page
+dit quoi régler d'abord (ou d'écrire au contact de la plateforme, qui supprime le compte sous un
+mois). Sinon, elle liste votre matériel rangé dans un collectif : cochez ce que vous lui **donnez**
+(un don définitif) ; le reste est retiré de l'inventaire. Après confirmation, votre accès s'arrête
+et vos données sont effacées tout de suite (les sauvegardes sous 30 jours) ; l'historique garde
+seulement « Compte supprimé ».
 
 Pour changer votre nom ou votre téléphone, touchez le **crayon** au bout de sa ligne : la valeur
 devient modifiable, sur la même ligne. Le **✓** enregistre, la **✕** annule sans rien changer.

@@ -54,6 +54,8 @@ choose a password (ADR 0029).
 | Re-enable a disabled account                              | yes, except a listed admin       | yes, except an admin or a moderator | no                                                    | no                                                    | no                           |
 | Name or remove a moderator or an admin                    | except self or a listed admin    | no                                  | no                                                    | no                                                    | no                           |
 | Edit own profile (name, phone)                            | yes                              | yes                                 | yes                                                   | yes                                                   | yes                          |
+| Download own data (US-1.0.4)                              | yes                              | yes                                 | yes                                                   | yes                                                   | yes                          |
+| Delete own account (US-1.0.5)                             | yes                              | yes                                 | yes                                                   | yes                                                   | yes                          |
 | Choose the interface theme (a cookie on this device)      | yes                              | yes                                 | yes                                                   | yes                                                   | yes                          |
 | Request a new collectif                                   | yes                              | yes                                 | yes                                                   | yes                                                   | yes                          |
 | Approve or reject a collectif                             | yes                              | yes                                 | no                                                    | no                                                    | no                           |
@@ -132,3 +134,9 @@ An item's photo (US-0.12.1, ADR 0041) follows the item: whoever may change the i
 or removes it; whoever may see the item sees it. The page that shows the item signs the photo's
 URL for one to two hours, so the photo route itself checks the signature only, with no session and
 no query; a URL copied elsewhere works until it expires.
+
+
+Deleting one's account (US-1.0.5) is always one's own, and waits while one's places keep another
+owner's equipment or one is the only active responsible of an active collectif: the page says what
+to settle, or to write to the GDPR contact, who ends the erasure within a month. An item is given to
+the collectif that keeps it only when the person ticks it; everything else of theirs is deleted.

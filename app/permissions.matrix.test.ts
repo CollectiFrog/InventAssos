@@ -326,6 +326,34 @@ const rules: Rule[] = [
     },
   },
   {
+    // US-1.0.4: always one's own data.
+    row: 'Download own data',
+    allowed: [
+      'admin',
+      'namedAdmin',
+      'moderator',
+      'responsibleOfC',
+      'responsibleOfD',
+      'validated',
+      'memberOfC',
+    ],
+    act: (c) => c.post(routes.account.data.href()),
+    happened: async (_db, _w, response) => response.status === 200 && response.text.startsWith('{'),
+  },
+  {
+    // US-1.0.5: always one's own account. Otto is D's only responsible and Val keeps C's
+    // equipment at home: their page says what to settle first (Rita has Cora beside her).
+    row: 'Delete own account',
+    allowed: ['admin', 'namedAdmin', 'moderator', 'responsibleOfC', 'memberOfC'],
+    act: (c) => c.post(routes.account.deletion.action.href(), { confirmer: 'oui' }),
+    // A blocked deletion answers 409 with the page that explains it, not a 403.
+    denial: 'hidden',
+    happened: async (db) => {
+      const rows = await db.exec(sql`select 1 from users where status = 'deleted'`)
+      return (rows.rows?.length ?? 0) > 0
+    },
+  },
+  {
     row: 'Choose the interface theme (a cookie on this device)',
     allowed: ['admin', 'moderator', 'responsibleOfC', 'responsibleOfD', 'validated', 'memberOfC'],
     // The effect is the next page's theme; the redirect of the POST tells who was refused.
