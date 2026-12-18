@@ -8,24 +8,30 @@ import { appName } from './app/brand.ts'
 import { withClientAddress } from './app/client-address.ts'
 import { loadConfig } from './app/config.ts'
 import { migrateDatabase, openDatabase } from './app/db.ts'
-import { createLogMailer, createSmtpMailer } from './app/mail/mailer.ts'
+import { createLogMailer, createSmtpMailer, type Mail } from './app/mail/mailer.ts'
 import { purgeExpiredData, startPeriodicPurge } from './app/maintenance.ts'
 import { createPhotoStore } from './app/photos/store.ts'
 import { startPhotoSweeps } from './app/photos/sweep.ts'
 import { createAppRouter } from './app/router.ts'
+import { routes } from './app/routes.ts'
 
 const config = loadConfig()
 const db = openDatabase(config.databaseUrl)
 
 // Migrate before listening, so no request ever sees an old schema.
 await migrateDatabase(db)
-await purgeExpiredData(db)
-const stopPurge = startPeriodicPurge(db)
-
 const mailer = config.smtpUrl
   ? createSmtpMailer(config.smtpUrl, config.mailFrom)
   : createLogMailer()
 if (!config.smtpUrl) console.log('SMTP_URL is not set: e-mails are written to this log.')
+
+// Retention (US-1.0.6) warns inactive accounts by e-mail before it deletes them.
+const retentionMail = {
+  send: (mail: Mail) => mailer.send(mail),
+  signInUrl: `${config.appUrl}${routes.signIn.form.index.href()}`,
+}
+await purgeExpiredData(db, retentionMail)
+const stopPurge = startPeriodicPurge(db, { mail: retentionMail })
 
 if (config.production && !config.trustProxy) {
   console.warn('TRUST_PROXY is not set: per-client rate limits see the ingress, not the visitor.')

@@ -296,3 +296,17 @@ export function itemDeletedByPlatformMail(input: {
       signature,
   }
 }
+
+/** To a person without a sign-in for 23 months: the account goes in a month (US-1.0.6, R10.3). */
+export function inactivityWarningMail(to: string, signInUrl: string): Mail {
+  return {
+    to,
+    subject: `Votre compte ${appName} sera supprimé dans un mois`,
+    text:
+      'Bonjour,\n\nVous ne vous êtes pas connecté depuis bientôt deux ans. Sans connexion d’ici ' +
+      'un mois, votre compte sera supprimé : votre matériel, vos lieux et vos données seront ' +
+      'effacés. Votre matériel n’est donné à aucun collectif, sauf si vous le choisissez vous-même ' +
+      'avant, dans Mon compte › Supprimer mon compte.\n\nPour garder votre compte, il suffit de ' +
+      `vous connecter :\n${signInUrl}${signature}`,
+  }
+}
