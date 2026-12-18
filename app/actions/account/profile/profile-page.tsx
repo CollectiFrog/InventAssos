@@ -153,13 +153,25 @@ export function ProfilePage(handle: Handle<ProfilePageProps>) {
               {hasPassword ? 'Changer' : 'Choisir'}
             </a>
           </SettingRow>
+          <SettingRow
+            id="donnees"
+            label="Mes données"
+            value="Une copie de tout ce que la plateforme garde sur vous (fichier JSON)."
+          >
+            <form method="post" action={routes.account.data.href()}>
+              <CsrfField token={csrfToken} />
+              <button type="submit" class="secondary small">
+                Télécharger
+              </button>
+            </form>
+          </SettingRow>
           <SettingRow id="session" label="Session">
             <SignOutButton csrfToken={csrfToken} small />
           </SettingRow>
           <SettingRow
             id="supprimer"
             label="Supprimer mon compte"
-            value="Votre accès s’arrête ; vos données sont effacées ensuite."
+            value="Votre accès s’arrête et vos données sont effacées."
           >
             <a class="button danger small" href={routes.account.deletion.index.href()}>
               Supprimer…

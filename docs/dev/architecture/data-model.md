@@ -57,7 +57,7 @@ erDiagram
 `user.moderator_named|moderator_removed`, `collectif.approved|rejected|updated`,
 `member.requested|approved|rejected|removed|left`, `responsible.named`,
 `responsible.approved|rejected|removed`, `location.created|updated|deleted`,
-`item.created|updated|moved|archived|contacted|deleted|deletion_requested|deletion_rejected`. `photo.added|replaced|removed` (entity `item`, no payload) record an item's photo changes. `inventory.exported` (entity `collectif` or `user`, payload: the item count) records each CSV
+`item.created|updated|moved|archived|contacted|deleted|deletion_requested|deletion_rejected`. `photo.added|replaced|removed` (entity `item`, no payload) record an item's photo changes. `account.data_exported` and `account.deleted` (entity `user`; the latter with the counts given and deleted) and `item.given` (entity `item`, payload: the collectif) record the rights of US-1.0.4 and US-1.0.5; a deleted account keeps its row, status `deleted`, named « Compte supprimé », with no e-mail, phone or password. `inventory.exported` (entity `collectif` or `user`, payload: the item count) records each CSV
 export. `import.confirmed` (entity `import`, payload: owner, location and counts) records each
 import; the items it creates, updates or moves carry `importId` in their own entries. A
 deleted item's entries stay in the log (IDs only, ADR 0010); its page and history are gone. Payloads hold IDs, enum values and field names
