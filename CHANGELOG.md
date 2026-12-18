@@ -10,9 +10,6 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 - **Mes données**: download everything the platform keeps about you, as a file.
 - **Supprimer mon compte** works: you choose which of your items stored at a collectif you give it, the rest is removed, your access ends and your data is erased at once (backups within 30 days).
-
-### Added
-
 - Legal notice, privacy policy and terms of use, linked at the foot of every page: who runs AssoMatos, what it does with your data, who sees it, how long it is kept, and your rights.
 - Signing up asks to confirm being 15 or older, and says who processes your data and why.
 
