@@ -134,7 +134,13 @@ export function CollectifsPage(handle: Handle<CollectifsPageProps>) {
 export interface RequestCollectifPageProps {
   viewer: Viewer
   csrfToken: string
-  values?: { name: string; city: string; description: string; contactPhone: string }
+  values?: {
+    name: string
+    city: string
+    description: string
+    contactPhone: string
+    contactPhoneShared: boolean
+  }
   errors?: FieldErrors
 }
 
@@ -186,8 +192,20 @@ export function RequestCollectifPage(handle: Handle<RequestCollectifPageProps>) 
             value={values?.contactPhone}
             error={errors.contactPhone}
             maxLength={25}
-            hint="Visible par les personnes qui voient le matériel du collectif."
+            hint="Souvent le portable d’un responsable : il n’est montré que si vous cochez ci-dessous."
           />
+          <label class="check">
+            <input
+              type="checkbox"
+              class="switch"
+              role="switch"
+              name="contactPhoneShared"
+              value="oui"
+              aria-checked={values?.contactPhoneShared ? 'true' : 'false'}
+              checked={values?.contactPhoneShared}
+            />
+            Montrer ce téléphone aux membres du collectif et aux personnes qui voient son matériel
+          </label>
           <button type="submit">Envoyer la demande</button>
         </form>
       </Layout>

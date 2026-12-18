@@ -11,6 +11,10 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 - Legal notice, privacy policy and terms of use, linked at the foot of every page: who runs AssoMatos, what it does with your data, who sees it, how long it is kept, and your rights.
 - Signing up asks to confirm being 15 or older, and says who processes your data and why.
 
+### Changed
+
+- A phone number is shown only once its owner chooses to: « Partager mon téléphone » on Mon compte, « Montrer ce téléphone » for a collectif's contact phone. Numbers saved before stay saved but hidden until then.
+
 ## [0.13.0] - 2026-12-16
 
 ### Changed

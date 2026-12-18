@@ -20,6 +20,8 @@ export const users = table({
     email: c.text(),
     name: c.text(),
     phone: c.text().nullable(),
+    /** When the person chose to show their phone (US-1.0.3); null: not shown. */
+    phone_shared_at: c.timestamp({ withTimezone: true }).nullable(),
     status: c.enum(userStatuses),
     role: c.enum(userRoles),
     /** scrypt hash of the password (ADR 0029); null until the person chooses one. */
@@ -93,6 +95,8 @@ export const collectifs = table({
     /** Empty only for a collectif created before V0.7 with no location (migration 0010). */
     city: c.text(),
     contact_phone: c.text().nullable(),
+    /** When a responsible chose to show the contact phone (US-1.0.3); null: not shown. */
+    contact_phone_shared_at: c.timestamp({ withTimezone: true }).nullable(),
     status: c.enum(collectifStatuses),
     requested_by: c.uuid().nullable(),
     validated_by: c.uuid().nullable(),

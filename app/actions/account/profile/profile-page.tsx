@@ -1,9 +1,17 @@
 import type { Handle } from 'remix/component'
 import { appName, appVersion } from '../../../brand.ts'
 import { routes } from '../../../routes.ts'
-import { ErrorSummary, type FieldErrors } from '../../../ui/form.tsx'
+import { CsrfField, ErrorSummary, type FieldErrors } from '../../../ui/form.tsx'
 import { Layout, SignOutButton, ThemeSwitch, type Viewer } from '../../../ui/layout.tsx'
 import { EditableSettingRow, SettingRow } from '../../../ui/settings.tsx'
+
+/** « 16 décembre 2026 ». */
+const dateFormat = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'Europe/Paris',
+})
 
 /** The public user guide. */
 const guideUrl = 'https://collectifrog.github.io/InventAssos/'
@@ -18,6 +26,8 @@ export interface ProfilePageProps {
   csrfToken: string
   email: string
   values: { name: string; phone: string }
+  /** When the person chose to show their phone (US-1.0.3); null: not shown. */
+  phoneSharedAt: Date | null
   /** The person's collectifs, linked from their row. */
   collectifs: readonly { name: string; slug: string; city: string }[]
   /** Whether the person has chosen a password (US-0.10.8). */
@@ -36,6 +46,7 @@ export function ProfilePage(handle: Handle<ProfilePageProps>) {
       csrfToken,
       email,
       values,
+      phoneSharedAt,
       collectifs,
       hasPassword,
       editing,
@@ -85,9 +96,31 @@ export function ProfilePage(handle: Handle<ProfilePageProps>) {
             type="tel"
             autoComplete="tel"
             maxLength={25}
-            hint="Visible par les personnes de vos collectifs, pour qu’elles puissent vous joindre au sujet du matériel. Laissez vide pour ne pas le partager."
+            hint="Montré seulement si vous activez le partage ci-dessous."
             error={errors.phone}
           />
+          <SettingRow
+            id="partage-telephone"
+            label="Partager mon téléphone"
+            value={
+              values.phone === ''
+                ? 'Ajoutez d’abord un numéro.'
+                : phoneSharedAt
+                  ? `Montré aux membres de vos collectifs depuis le ${dateFormat.format(phoneSharedAt)}.`
+                  : 'Non montré : personne d’autre ne le voit.'
+            }
+          >
+            {values.phone === '' ? null : (
+              <form method="post" action={routes.account.profile.action.href()}>
+                <CsrfField token={csrfToken} />
+                <input type="hidden" name="intent" value="partage" />
+                <input type="hidden" name="partager" value={phoneSharedAt ? 'non' : 'oui'} />
+                <button type="submit" class="secondary small">
+                  {phoneSharedAt ? 'Ne plus partager' : 'Partager'}
+                </button>
+              </form>
+            )}
+          </SettingRow>
         </div>
         <div class="setting-rows">
           <SettingRow id="apparence" label="Apparence">

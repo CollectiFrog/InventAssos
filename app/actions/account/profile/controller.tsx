@@ -3,7 +3,7 @@ import { getCsrfToken } from 'remix/middleware/csrf'
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 
-import { findUserById, updateProfile } from '../../../data/users.ts'
+import { findUserById, setPhoneSharing, updateProfile } from '../../../data/users.ts'
 import { canEditOwnProfile } from '../../../permissions.ts'
 import { routes } from '../../../routes.ts'
 import { formValue, optionalPhone, parseForm, requiredText } from '../../../validation.ts'
@@ -37,6 +37,7 @@ export default createController(routes.account.profile, {
           csrfToken={getCsrfToken(context)}
           email={user.email}
           values={{ name: user.name, phone: user.phone ?? '' }}
+          phoneSharedAt={user.phone_shared_at ? new Date(String(user.phone_shared_at)) : null}
           collectifs={actor.collectifs}
           hasPassword={user.password_hash !== null}
           editing={editingFrom(context.url)}
@@ -52,8 +53,14 @@ export default createController(routes.account.profile, {
 
       const user = await findUserById(context.db, actor.id)
       if (user === null) return forbidden(context)
-      // Mon compte edits one field at a time (ADR 0034): a field the form leaves out keeps its value.
       const sent = context.formData
+      // US-1.0.3: the person shows or hides their phone; the date it starts is the proof of consent.
+      if (formValue(sent, 'intent') === 'partage') {
+        await setPhoneSharing(context.db, actor.id, formValue(sent, 'partager') === 'oui')
+        context.session.flash('profileSaved', true)
+        return redirect(`${routes.account.profile.index.href()}#partage-telephone`, 303)
+      }
+      // Mon compte edits one field at a time (ADR 0034): a field the form leaves out keeps its value.
       const values = {
         name: sent.has('name') ? formValue(sent, 'name') : user.name,
         phone: sent.has('phone') ? formValue(sent, 'phone') : (user.phone ?? ''),
@@ -69,6 +76,7 @@ export default createController(routes.account.profile, {
             csrfToken={getCsrfToken(context)}
             email={user.email}
             values={values}
+            phoneSharedAt={user.phone_shared_at ? new Date(String(user.phone_shared_at)) : null}
             collectifs={actor.collectifs}
             hasPassword={user.password_hash !== null}
             editing={parsed.errors.phone ? 'telephone' : 'nom'}
