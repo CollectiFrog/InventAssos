@@ -12,6 +12,8 @@ import type { RateLimits } from '../rate-limits.ts'
 export type AppSettings = Pick<Config, 'appUrl' | 'adminEmails'> & {
   rateLimits?: RateLimits
   production?: boolean
+  /** Keys the rate-limit counters (US-1.0.9); derived from the session secret. */
+  rateLimitSecret?: string
 }
 
 /** Context key for the mailer; actions read it as `context.mailer`. */

@@ -13,6 +13,13 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', {
   timeZone: 'Europe/Paris',
 })
 
+/** « 16 décembre 2026 à 14:05 », Paris time. */
+const timeFormat = new Intl.DateTimeFormat('fr-FR', {
+  dateStyle: 'long',
+  timeStyle: 'short',
+  timeZone: 'Europe/Paris',
+})
+
 /** The public user guide. */
 const guideUrl = 'https://collectifrog.github.io/InventAssos/'
 
@@ -28,6 +35,8 @@ export interface ProfilePageProps {
   values: { name: string; phone: string }
   /** When the person chose to show their phone (US-1.0.3); null: not shown. */
   phoneSharedAt: Date | null
+  /** The person's latest sign-ins (US-1.0.7). */
+  signIns: readonly { at: Date; method: 'link' | 'password' }[]
   /** The person's collectifs, linked from their row. */
   collectifs: readonly { name: string; slug: string; city: string }[]
   /** Whether the person has chosen a password (US-0.10.8). */
@@ -47,6 +56,7 @@ export function ProfilePage(handle: Handle<ProfilePageProps>) {
       email,
       values,
       phoneSharedAt,
+      signIns,
       collectifs,
       hasPassword,
       editing,
@@ -153,6 +163,24 @@ export function ProfilePage(handle: Handle<ProfilePageProps>) {
               {hasPassword ? 'Changer' : 'Choisir'}
             </a>
           </SettingRow>
+          <SettingRow
+            id="connexions"
+            label="Connexions récentes"
+            value={
+              signIns.length === 0 ? (
+                'Aucune enregistrée.'
+              ) : (
+                <ul class="plain-list">
+                  {signIns.map((signIn) => (
+                    <li>
+                      {timeFormat.format(signIn.at)} ·{' '}
+                      {signIn.method === 'password' ? 'mot de passe' : 'lien par e-mail'}
+                    </li>
+                  ))}
+                </ul>
+              )
+            }
+          />
           <SettingRow
             id="donnees"
             label="Mes données"

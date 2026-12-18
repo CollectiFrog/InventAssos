@@ -16,6 +16,7 @@ export interface PersonalData {
   items: Row[]
   conditionReports: Row[]
   actions: Row[]
+  signIns: Row[]
 }
 
 /** Gathers the person's data; photos are listed by item, without links (they expire). */
@@ -59,6 +60,9 @@ export async function collectPersonalData(db: Database, userId: string): Promise
   // The person's own actions; payloads are left out: they may name other people's objects.
   const actions = await db.exec(sql`
     select action, entity, at from audit_log where actor_id = ${userId} order by at
+  `)
+  const signIns = await db.exec(sql`
+    select method, at from sign_ins where user_id = ${userId} order by at
   `)
 
   return {
@@ -115,5 +119,6 @@ export async function collectPersonalData(db: Database, userId: string): Promise
       on: text(row.entity),
       at: date(row.at),
     })),
+    signIns: (signIns.rows ?? []).map((row) => ({ method: text(row.method), at: date(row.at) })),
   }
 }

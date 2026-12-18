@@ -62,6 +62,7 @@ export function createTestApp(db: Database, options: TestAppOptions = {}): TestA
       adminEmails: new Set(options.adminEmails?.map((email) => email.toLowerCase()) ?? []),
       rateLimits: options.rateLimits ?? relaxedRateLimits,
       production: options.production ?? false,
+      rateLimitSecret: 'test-rate-limit-secret',
     },
     sessionSecret,
     background,

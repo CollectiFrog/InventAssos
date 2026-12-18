@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto'
 import * as http from 'node:http'
 
 import { createRequestListener, type FetchHandler } from 'remix/node-fetch-server'
@@ -45,6 +46,7 @@ const router = createAppRouter({
     appUrl: config.appUrl,
     adminEmails: config.adminEmails,
     production: config.production,
+    rateLimitSecret: createHmac('sha256', config.sessionSecret).update('rate limits').digest('hex'),
   },
   sessionSecret: config.sessionSecret,
   background,

@@ -21,6 +21,7 @@ import {
 import { routes } from '../../routes.ts'
 import { backHref } from '../back-link.ts'
 import { forbidden, notFound, requireUser } from '../guards.tsx'
+import { traceStaffView } from '../staff-trace.ts'
 import { viewerOf } from '../viewer.ts'
 import { LocationPage } from './location-page.tsx'
 import { LocationsPage } from './locations-pages.tsx'
@@ -58,6 +59,19 @@ export default createController(routes.locations, {
         !canManageLocation(actor, location) &&
         (await locationShowsItemTo(context.db, location.id, itemScopeOf(actor)))
       if (!canSeeLocation(actor, location, seesAnItemThere)) return notFound(context)
+      await traceStaffView(
+        context,
+        actor,
+        'location',
+        location.id,
+        async (user) =>
+          canManageLocation(user, location) ||
+          canSeeLocation(
+            user,
+            location,
+            await locationShowsItemTo(context.db, location.id, itemScopeOf(user)),
+          ),
+      )
       return context.render(
         <LocationPage
           viewer={viewerOf(context)}

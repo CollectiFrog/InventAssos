@@ -120,13 +120,18 @@ Sur téléphone, touchez le rond avec vos initiales, en haut à droite ; sur ord
 **Mon compte** en bas du menu de gauche. **Mon compte** est une liste, un réglage par ligne avec son
 état et un bouton : votre **adresse e-mail**, votre **nom et prénom** et votre **téléphone**
 (facultatif), puis **Apparence** (thème **Automatique**, **Clair** ou **Sombre**), **Mes
-collectifs**, **Mot de passe** (le choisir ou le changer), **Mes données**, **Session** (se
+collectifs**, **Mot de passe** (le choisir ou le changer), **Connexions récentes**, **Mes données**, **Session** (se
 déconnecter) et, en dernier, **Supprimer mon compte**. Le numéro de version et le guide
 d'utilisation sont en bas de la page.
 
 **Mes données › Télécharger** donne un fichier (JSON) avec tout ce que la plateforme garde sur
-vous : compte, collectifs, lieux avec leur adresse, matériel et exemplaires, constats, actions.
+vous : compte, collectifs, lieux avec leur adresse, matériel et exemplaires, constats, actions,
+connexions.
 Rien sur les autres personnes.
+
+**Connexions récentes** montre vos cinq dernières connexions, avec la date et le moyen (lien par
+e-mail ou mot de passe). Une connexion que vous ne reconnaissez pas ? Changez votre mot de passe et
+prévenez un administrateur. Les connexions sont gardées 12 mois.
 
 **Supprimer mon compte** propose d'abord de télécharger vos données. Si du matériel d'autres
 propriétaires est rangé chez vous, ou si vous êtes le dernier responsable d'un collectif, la page

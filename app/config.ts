@@ -44,6 +44,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
 
   const smtpUrl = env.SMTP_URL?.trim() || null
   if (production && smtpUrl === null) errors.push('SMTP_URL is required in production')
+  // US-1.0.9: sign-in links and private messages never travel in clear.
+  if (production && smtpUrl !== null && !mailIsEncrypted(smtpUrl)) {
+    errors.push('SMTP_URL must use smtps://, or smtp:// with ?requireTLS=true, in production')
+  }
 
   const mailFrom = env.MAIL_FROM?.trim() || `${appName} <noreply@collecti-frog.fr>`
 
@@ -94,4 +98,12 @@ export function parseEmailList(value: string | undefined): ReadonlySet<string> {
       .map((email) => email.trim().toLowerCase())
       .filter((email) => email !== ''),
   )
+}
+
+/** True when nodemailer will encrypt: smtps://, or smtp:// that must upgrade with STARTTLS. */
+export function mailIsEncrypted(smtpUrl: string): boolean {
+  if (!URL.canParse(smtpUrl)) return false
+  const url = new URL(smtpUrl)
+  if (url.protocol === 'smtps:') return true
+  return url.protocol === 'smtp:' && url.searchParams.get('requireTLS') === 'true'
 }

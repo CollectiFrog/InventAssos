@@ -42,6 +42,7 @@ import { routes } from '../../routes.ts'
 import { parseItemSort, parseItemView } from '../../ui/item-table.tsx'
 import { backHref } from '../back-link.ts'
 import { forbidden, notFound, requireUser, tooManyRequests } from '../guards.tsx'
+import { traceStaffView } from '../staff-trace.ts'
 import { viewerOf } from '../viewer.ts'
 import { CollectifPage, type CollectifTab, type Membership } from './collectif-page.tsx'
 import { CollectifsPage } from './collectifs-pages.tsx'
@@ -69,6 +70,11 @@ async function renderCollectif(context: AppContext, slug: string, tab: Collectif
   const notice = context.session.get('notice')
   // Outsiders get the directory entry only: no equipment, locations or people (ADR 0021).
   const inside = canSeeCollectifInventory(actor, collectif.id)
+  if (inside) {
+    await traceStaffView(context, actor, 'collectif', collectif.id, (user) =>
+      canSeeCollectifInventory(user, collectif.id),
+    )
+  }
   const scope = itemScopeOf(actor)
   const params = context.url.searchParams
   const sort = parseItemSort(params.get('tri'))

@@ -43,6 +43,7 @@ describe('Mon compte as a settings page (US-0.7.13)', () => {
         'apparence',
         'collectifs',
         'mot-de-passe',
+        'connexions',
         'donnees',
         'session',
         'supprimer',
