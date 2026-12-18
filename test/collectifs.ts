@@ -16,6 +16,7 @@ export async function createPendingCollectif(
     city: 'Rennes',
     description: '',
     contactPhone: null,
+    contactPhoneShared: false,
     requestedBy: requesterId,
   })
 }

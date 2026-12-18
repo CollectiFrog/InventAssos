@@ -420,7 +420,10 @@ export interface ItemDetails extends Item {
   ownerSlug: string | null
   /** Set when a person owns the item, to link to their page. */
   ownerUserId: string | null
-  /** The collectif's contact phone, or the owner's phone while their account is active. */
+  /**
+   * The collectif's contact phone, or the owner's phone while their account is active, each only
+   * when shared (US-1.0.3).
+   */
   contactPhone: string | null
   /** Collectifs the owning person belongs to, for `canSeeItem` and `canSeePerson`. */
   ownerCollectifIds: string[]
@@ -434,8 +437,10 @@ export async function findItemDetails(db: Database, id: string): Promise<ItemDet
     select cat.name as category_name, l.name as location_name, l.city,
            lc.id as location_collectif_id, lu.id as location_user_id,
            coalesce(oc.name, ou.name) as owner_name, oc.slug as owner_slug,
-           case when oc.id is not null then oc.contact_phone
-                when ou.status = 'active' then ou.phone end as contact_phone,
+           case when oc.id is not null and oc.contact_phone_shared_at is not null
+                  then oc.contact_phone
+                when ou.status = 'active' and ou.phone_shared_at is not null then ou.phone
+           end as contact_phone,
            (select string_agg(r.collectif_id::text, ',') from collectif_members r
             join collectifs rc on rc.id = r.collectif_id
             where r.user_id = i.owner_id and r.status = 'active' and rc.status = 'active'

@@ -104,8 +104,8 @@ Le matériel d'un collectif, sur sa page, se trie et s'affiche de la même faço
 
 En haut de la page d'un objet : à qui il appartient, la ville où il est rangé et, juste dessous,
 les boutons **Appeler**, **SMS** et **Écrire**. Le téléphone est celui du collectif, ou celui de la
-personne si elle l'a renseigné dans son profil et que vous partagez un collectif avec elle ; sans
-téléphone, seul **Écrire** est proposé.
+personne si elle a choisi de le partager et que vous partagez un collectif avec elle ; sans
+téléphone partagé, seul **Écrire** est proposé.
 
 **Écrire** mène au formulaire à côté de l'objet (en dessous sur un téléphone) : le message part par
 e-mail au propriétaire (pour un collectif, à chacun de ses responsables, dans un e-mail séparé). Son
@@ -127,8 +127,11 @@ explique ce qu'elle fera. Le numéro de version et le guide d'utilisation sont e
 Pour changer votre nom ou votre téléphone, touchez le **crayon** au bout de sa ligne : la valeur
 devient modifiable, sur la même ligne. Le **✓** enregistre, la **✕** annule sans rien changer.
 
-Le téléphone est **visible par les personnes de vos collectifs** : c'est ainsi qu'elles vous
-contactent au sujet du matériel. Laissez le champ vide pour ne pas le partager.
+Votre téléphone n'est montré à personne tant que vous ne le décidez pas : la ligne **Partager mon
+téléphone** le montre aux membres de vos collectifs (c'est ainsi qu'ils vous contactent au sujet du
+matériel), **Ne plus partager** le cache à nouveau. Un numéro enregistré avant la version 1.0 reste
+caché tant que vous n'activez pas le partage. Le téléphone de contact d'un collectif fonctionne de
+même : ses responsables cochent **Montrer ce téléphone** dans **Modifier le collectif**.
 
 Le thème **Automatique** suit le réglage clair ou sombre de votre appareil. Votre choix est retenu
 sur cet appareil seulement ; sur ordinateur, les trois petits boutons en bas du menu de gauche le
