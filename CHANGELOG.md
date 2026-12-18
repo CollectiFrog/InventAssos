@@ -6,11 +6,11 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 ## [Unreleased]
 
-## [0.13.0] - 2026-12-16
-
 ### Changed
 
 - A phone number is shown only once its owner chooses to: « Partager mon téléphone » on Mon compte, « Montrer ce téléphone » for a collectif's contact phone. Numbers saved before stay saved but hidden until then.
+
+## [0.13.0] - 2026-12-16
 
 ### Changed
 
