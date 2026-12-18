@@ -44,6 +44,8 @@ export async function createCollectifRequest(
     city: string
     description: string
     contactPhone: string | null
+    /** Show the contact phone to members and to those who see its items (US-1.0.3). */
+    contactPhoneShared: boolean
     requestedBy: string
   },
 ): Promise<Collectif> {
@@ -55,6 +57,8 @@ export async function createCollectifRequest(
       city: input.city,
       description: input.description,
       contact_phone: input.contactPhone,
+      contact_phone_shared_at:
+        input.contactPhone !== null && input.contactPhoneShared ? new Date() : null,
       requested_by: input.requestedBy,
     },
     { returnRow: true },
@@ -150,14 +154,27 @@ export async function listPendingCollectifs(db: Database): Promise<PendingCollec
 export async function updateCollectifProfile(
   db: Database,
   id: string,
-  profile: { name: string; city: string; description: string; contactPhone: string | null },
+  profile: {
+    name: string
+    city: string
+    description: string
+    contactPhone: string | null
+    contactPhoneShared: boolean
+  },
 ): Promise<Collectif> {
+  const before = await db.find(collectifs, id)
+  // Sharing keeps the date it started (the proof of consent) while it goes on.
+  const sharedAt =
+    profile.contactPhone === null || !profile.contactPhoneShared
+      ? null
+      : (before?.contact_phone_shared_at ?? new Date())
   return db.update(collectifs, id, {
     name: profile.name,
     slug: slugify(profile.name),
     city: profile.city,
     description: profile.description,
     contact_phone: profile.contactPhone,
+    contact_phone_shared_at: sharedAt,
     updated_at: new Date(),
   })
 }

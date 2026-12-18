@@ -34,7 +34,7 @@ describe('profile (US-0.2.6)', () => {
     const page = await client.get(profileUrl)
     assert.equal(page.status, 200)
     assert.match(page.text, /<span class="setting-value">Camille<\/span>/)
-    assert.match(page.text, /Visible par les personnes de vos collectifs/)
+    assert.match(page.text, /Montré seulement si vous activez le partage/)
     assert.match((await client.get(`${profileUrl}?modifier=nom`)).text, /value="Camille"/)
   })
 

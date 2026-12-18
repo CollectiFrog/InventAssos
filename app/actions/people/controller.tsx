@@ -62,7 +62,7 @@ export default createController(routes.people, {
         <PersonPage
           viewer={viewerOf(context)}
           name={person.name}
-          phone={person.phone}
+          phone={person.phone_shared_at === null ? null : person.phone}
           back={backHref(context, routes.home.href())}
           items={await listItemsOwnedBy(context.db, { userId: person.id }, itemScopeOf(actor))}
         />,

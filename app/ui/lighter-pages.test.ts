@@ -87,11 +87,11 @@ describe('lighter pages (ADR 0031)', () => {
   it('shows a text hint on hover, still read by screen readers', async () => {
     const html = (await rita.get(`${routes.account.profile.index.href()}?modifier=telephone`)).text
     const hint = /<p id="field-phone-hint" class="visually-hidden">([^<]+)<\/p>/.exec(html)?.[1]
-    assert.ok(hint?.startsWith('Visible par les personnes de vos collectifs'))
+    assert.ok(hint?.startsWith('Montré seulement si vous activez le partage'))
     assert.match(html, new RegExp(`<span title="${hint}" class="hint-mark">`))
     assert.match(
       html,
-      /<input id="field-phone"[^>]*title="Visible par[^"]*"[^>]*aria-describedby="field-phone-hint"/,
+      /<input id="field-phone"[^>]*title="Montré seulement[^"]*"[^>]*aria-describedby="field-phone-hint"/,
     )
   })
 

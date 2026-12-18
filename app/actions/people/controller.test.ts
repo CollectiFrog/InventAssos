@@ -64,7 +64,9 @@ describe('collectif and person equipment pages (US-0.6.4)', () => {
       createdBy: max.id,
       name: 'Enceinte de Max',
     })
-    await db.exec(sql`update users set phone = '06 11 22 33 44' where id = ${max.id}`)
+    await db.exec(
+      sql`update users set phone = '06 11 22 33 44', phone_shared_at = now() where id = ${max.id}`,
+    )
     app = createTestApp(db)
     lou = app.client()
     await signIn(app, lou, 'lou@example.org')
