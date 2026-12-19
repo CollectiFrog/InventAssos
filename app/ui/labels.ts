@@ -1,4 +1,6 @@
 // French labels for values stored in English in the database.
+
+import type { ReportReason, ReportTarget } from '../data/reports.ts'
 import type { ArchiveReason, ItemCondition } from '../data/tables.ts'
 
 /** How an item's condition reads in the interface. */
@@ -17,6 +19,21 @@ export const archiveReasonLabels: Record<ArchiveReason, string> = {
   broken: 'Cassé',
   other: 'Autre raison',
   moderated: 'Retiré par la modération',
+}
+
+/** What a report is about (US-1.0.8). */
+export const reportTargetLabels: Record<ReportTarget, string> = {
+  item: 'L’objet',
+  photo: 'La photo',
+  other: 'Une page',
+}
+
+/** Why something is reported, as the form offers it. */
+export const reportReasonLabels: Record<ReportReason, string> = {
+  image: 'On me reconnaît sur la photo',
+  personal_data: 'Des données personnelles y figurent',
+  illegal: 'Contenu illégal ou injurieux',
+  other: 'Autre raison',
 }
 
 const euros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' })

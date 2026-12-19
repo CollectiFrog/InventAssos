@@ -26,7 +26,8 @@ import {
   requestMembership,
   setResponsible,
 } from './data/members.ts'
-import { findItemPhoto } from './data/photos.ts'
+import { findItemPhoto, setItemPhoto } from './data/photos.ts'
+import { createReport } from './data/reports.ts'
 import { createUser, findUserById, setUserRole, setUserStatus } from './data/users.ts'
 import { routes } from './routes.ts'
 
@@ -161,7 +162,31 @@ async function seed(db: Database) {
     createdBy: val.id,
     name: 'Scie de Val',
   })
+  // US-1.0.8: Mia reported the photo of C's speaker.
+  const reported = await createTestItem(db, {
+    locationId: local.id,
+    owner: { collectifId: c.id },
+    createdBy: rita.id,
+    name: 'Enceinte C',
+  })
+  await setItemPhoto(db, {
+    itemId: reported.id,
+    storageKey: `items/${reported.id}/00000000-0000-0000-0000-000000000001`,
+    width: 40,
+    height: 30,
+    bytes: 1000,
+    createdBy: rita.id,
+  })
+  const report = await createReport(db, {
+    itemId: reported.id,
+    target: 'photo',
+    reason: 'image',
+    note: null,
+    reportedBy: mia.id,
+  })
   return {
+    reported,
+    report,
     mia,
     pia,
     max,
@@ -638,6 +663,43 @@ const rules: Rule[] = [
     act: (c, w) =>
       c.post(routes.items.archive.action.href({ itemId: w.item.id }), { reason: 'sold' }),
     happened: async (db, w) => (await findItemById(db, w.item.id))?.archived_at != null,
+  },
+  {
+    // US-1.0.8: whoever sees the item.
+    row: 'Report an item or its photo',
+    allowed: ['admin', 'moderator', 'responsibleOfC', 'memberOfC'],
+    act: (c, w) =>
+      c.post(routes.items.report.action.href({ itemId: w.item.id }), {
+        target: 'item',
+        reason: 'illegal',
+      }),
+    happened: async (db, w) => {
+      const rows = await db.exec(sql`select 1 from reports where item_id = ${w.item.id}`)
+      return (rows.rows?.length ?? 0) > 0
+    },
+  },
+  {
+    row: 'Report a content through the public form',
+    allowed: [...actors],
+    act: (c) => c.post(routes.report.action.href(), { page: 'Une photo', reason: 'image' }),
+    happened: async (db) => {
+      const rows = await db.exec(sql`select 1 from reports where target = 'other'`)
+      return (rows.rows?.length ?? 0) > 0
+    },
+  },
+  {
+    row: 'Review reports',
+    allowed: ['admin', 'moderator'],
+    act: (c) => c.get(routes.admin.reports.index.href()),
+    happened: async (_db, _w, response) =>
+      response.status === 200 && /Masquer la photo/.test(response.text),
+  },
+  {
+    row: 'Hide, show or remove a reported photo',
+    allowed: ['admin', 'moderator'],
+    act: (c, w) =>
+      c.post(routes.admin.reports.decide.href({ reportId: w.report }), { intent: 'hide' }),
+    happened: async (db, w) => (await findItemPhoto(db, w.reported.id))?.hidden === true,
   },
   {
     // US-0.8.2: the owner is e-mailed the message; managers archive with their own reasons.

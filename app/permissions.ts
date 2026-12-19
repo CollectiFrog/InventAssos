@@ -500,3 +500,24 @@ export function canSeeLocation(
   if (isActiveStaff(actor) || canManageLocation(actor, location) || seesAnItemThere) return true
   return location.collectif_id !== null && actor.memberCollectifIds.has(location.collectif_id)
 }
+
+/**
+ * "Report an item or its photo" (US-1.0.8): whoever sees the item. People without an account use
+ * the public form, which names no item.
+ */
+export function canReportItem(actor: Actor, item: ItemVisibility): boolean {
+  return canSeeItem(actor, item)
+}
+
+/** "Review reports": admin or moderator (US-1.0.8). */
+export function canReviewReports(actor: Actor): boolean {
+  return isActiveStaff(actor)
+}
+
+/**
+ * "Hide, show or remove a reported photo" (US-1.0.8): admin or moderator; a moderator never on the
+ * personal item of an admin or another moderator, as for archiving an abusive item.
+ */
+export function canModeratePhoto(actor: Actor, owner: AccountTarget | null): boolean {
+  return isActiveStaff(actor) && (owner === null || staffMayActOn(actor, owner))
+}

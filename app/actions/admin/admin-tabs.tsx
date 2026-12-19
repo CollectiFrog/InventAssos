@@ -5,7 +5,13 @@ import type { Viewer } from '../../ui/layout.tsx'
 import { Tabs } from '../../ui/tabs.tsx'
 
 /** A section of Administration. */
-export type AdminSection = 'requests' | 'accounts' | 'collectifs' | 'team' | 'categories'
+export type AdminSection =
+  | 'requests'
+  | 'reports'
+  | 'accounts'
+  | 'collectifs'
+  | 'team'
+  | 'categories'
 
 /** Sections of Administration, each at its own URL (ADR 0022); Équipe is for admins only. */
 export function AdminTabs(handle: Handle<{ current: AdminSection; viewer: Viewer }>) {
@@ -13,6 +19,7 @@ export function AdminTabs(handle: Handle<{ current: AdminSection; viewer: Viewer
     const { current, viewer } = handle.props
     const sections = [
       { key: 'requests', label: 'Demandes', href: routes.admin.requests.href() },
+      { key: 'reports', label: 'Signalements', href: routes.admin.reports.index.href() },
       { key: 'accounts', label: 'Comptes', href: routes.admin.accounts.href() },
       { key: 'collectifs', label: 'Collectifs', href: routes.admin.collectifs.index.href() },
       ...(viewer?.isAdmin

@@ -267,9 +267,11 @@ export function TermsPage(handle: Handle<{ viewer: Viewer }>) {
         </ul>
         <h2>Signaler, modérer</h2>
         <p>
-          Chacun peut signaler une photo ou un objet ; une personne sans compte écrit à{' '}
-          {privacyContact}. Les modérateurs peuvent masquer une photo le temps de l’examen, retirer
-          un contenu, archiver un objet abusif ou suspendre un compte, en disant pourquoi.
+          Chacun peut signaler une photo ou un objet : « Signaler » sur sa page, ou, sans compte, le
+          formulaire <a href={routes.report.index.href()}>Signaler un contenu</a> en bas de chaque
+          page, ou un e-mail à {privacyContact}. Les modérateurs répondent sous un mois ; ils
+          peuvent masquer une photo le temps de l’examen, retirer un contenu, archiver un objet
+          abusif ou suspendre un compte, en disant pourquoi.
         </p>
         <h2>Quitter {appName}</h2>
         <p>

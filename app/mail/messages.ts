@@ -310,3 +310,44 @@ export function inactivityWarningMail(to: string, signInUrl: string): Mail {
       `vous connecter :\n${signInUrl}${signature}`,
   }
 }
+
+/** To the admins and moderators: a report waits in the queue (US-1.0.8). */
+export function newReportMail(to: string[], queueUrl: string): Mail {
+  return {
+    to,
+    subject: 'Nouveau signalement',
+    text: `Au moins un signalement attend votre décision (réponse sous un mois) :\n${queueUrl}${signature}`,
+  }
+}
+
+/** To whoever reported: the decision (US-1.0.8). The content is not named: the e-mail may travel. */
+export function reportDecidedMail(to: string, removed: boolean): Mail {
+  return {
+    to,
+    subject: `Votre signalement sur ${appName}`,
+    text:
+      'Bonjour,\n\nMerci pour votre signalement. Les modérateurs l’ont examiné : ' +
+      (removed
+        ? 'le contenu signalé a été retiré ou masqué.'
+        : 'le contenu signalé reste en ligne, il ne leur a pas paru contraire aux conditions d’utilisation.') +
+      signature,
+  }
+}
+
+/** To the item's owner: its photo was removed after a report, with the moderator's reason (US-1.0.8). */
+export function photoRemovedMail(input: {
+  to: string
+  itemName: string
+  itemUrl: string
+  message: string
+}): Mail {
+  return {
+    to: input.to,
+    subject: `Photo retirée : ${input.itemName}`,
+    text:
+      `Bonjour,\n\nLa photo de « ${input.itemName} » a été retirée par la modération, à la suite ` +
+      `d’un signalement. Vous pouvez en mettre une autre.\n${input.itemUrl}\n\n` +
+      `Motif :\n---\n${input.message}\n---` +
+      signature,
+  }
+}

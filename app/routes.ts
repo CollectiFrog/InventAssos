@@ -28,6 +28,8 @@ export const routes = route({
   /** Privacy policy and terms of use (US-1.0.1), open to everyone. */
   privacy: get('/confidentialite'),
   terms: get('/conditions'),
+  /** Report a content without an account (US-1.0.8): the page is described in words. */
+  report: form('/signaler'),
   account: {
     profile: form('/compte/profil'),
     /** Delete one's account (US-1.0.5), and the page that says it is done. */
@@ -93,6 +95,8 @@ export const routes = route({
     remove: form('/materiel/:itemId/supprimer'),
     contact: post('/materiel/:itemId/contacter'),
     requestDeletion: post('/materiel/:itemId/demander-suppression'),
+    /** Report the item or its photo to the moderators (US-1.0.8). */
+    report: form('/materiel/:itemId/signaler'),
   },
   /** A photo variant, signed for about an hour by the page that shows it (ADR 0041). */
   photos: {
@@ -133,6 +137,11 @@ export const routes = route({
       index: get('/admin/equipe'),
       name: post('/admin/equipe'),
       remove: post('/admin/equipe/:userId/retirer'),
+    },
+    /** Reports waiting for a decision, and the decision on one (US-1.0.8). */
+    reports: {
+      index: get('/admin/signalements'),
+      decide: post('/admin/signalements/:reportId'),
     },
     /** The Modérateurs tab until V0.10, kept for bookmarks: redirects to `team`. */
     oldModerators: get('/admin/moderateurs'),

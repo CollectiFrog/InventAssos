@@ -298,6 +298,20 @@ lieu). Sur la page d'un lot : ajouter des exemplaires (ils rejoignent le lieu du
 déplacer le lot avec tout son contenu, le renommer ou le défaire (ses exemplaires restent où ils
 sont). Un exemplaire rangé dans un lot ne se déplace qu'avec lui.
 
+## Signaler un contenu
+
+Une photo où l'on vous reconnaît, des données personnelles, un contenu illégal ou injurieux ? Sur
+la page d'un objet que vous voyez sans le gérer, **Signaler la photo** (sous la photo) ou
+**Signaler** (sous la description) ouvre un formulaire : ce que vous signalez, pourquoi, et des
+précisions si besoin. Sans compte, ou pour un contenu que vous ne trouvez pas, le lien **Signaler un
+contenu** en bas de chaque page mène à un formulaire public : décrivez la page, et laissez une
+adresse e-mail si vous voulez une réponse.
+
+Les modérateurs répondent sous un mois. Ils peuvent masquer une photo le temps de l'examen, la
+retirer, ou archiver l'objet. Vous recevez leur décision par e-mail. Le propriétaire ne sait pas qui
+a signalé ; si sa photo est retirée, il reçoit le motif. Un signalement est effacé 12 mois après la
+décision.
+
 ## La photo d'un objet
 
 Une photo aide à reconnaître un objet. Sur sa page, **Ajouter une photo** (ou **Changer la photo**
@@ -309,6 +323,10 @@ La photo est redimensionnée, et la position GPS que le téléphone y écrit est
 les autres informations du fichier : elle ne révèle pas où le matériel est rangé. Ceux qui voient
 l'objet voient sa photo ; ceux qui peuvent le modifier la changent. L'ajout, le remplacement et le
 retrait sont notés dans l'historique de l'objet.
+
+Si votre photo est signalée, les modérateurs peuvent la masquer pendant qu'ils examinent le
+signalement : la page de l'objet vous le dit. Vous pouvez la changer en attendant ; la nouvelle photo
+est visible tout de suite.
 
 ## Archiver du matériel
 

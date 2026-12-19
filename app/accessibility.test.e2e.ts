@@ -16,6 +16,7 @@ import { createTestItem } from '../test/items.ts'
 import { createTestLocation } from '../test/locations.ts'
 import { createActiveUser } from '../test/users.ts'
 import { createImport } from './data/imports.ts'
+import { createReport } from './data/reports.ts'
 
 const widths = [
   { width: 390, height: 844 },
@@ -105,6 +106,14 @@ describe('accessibility of the key pages (US-0.7.9)', () => {
         name,
       })
       itemPath = `/materiel/${item.id}`
+      // A report waits in Administration › Signalements (US-1.0.8).
+      await createReport(db, {
+        itemId: item.id,
+        target: 'item',
+        reason: 'other',
+        note: 'Description à revoir.',
+        reportedBy: rita.id,
+      })
     }
     // An import in progress, with a column left « à vérifier » (US-0.10.1).
     const importId = await createImport(db, {
@@ -129,7 +138,7 @@ describe('accessibility of the key pages (US-0.7.9)', () => {
       const { server } = await startBrowserApp(db)
       const page = await t.serve(server)
       await page.setViewportSize(size)
-      await audit(page, ['/', '/connexion', '/inscription', '/mot-de-passe'])
+      await audit(page, ['/', '/connexion', '/inscription', '/mot-de-passe', '/signaler'])
     })
 
     it(`member pages at ${size.width} px`, async (t) => {
@@ -145,6 +154,7 @@ describe('accessibility of the key pages (US-0.7.9)', () => {
         '/lieux',
         '/materiel/nouveau',
         itemPath,
+        `${itemPath}/signaler`,
         '/collectifs',
         '/collectifs/collecti-frog',
         '/collectifs/collecti-frog/lieux',
@@ -165,6 +175,7 @@ describe('accessibility of the key pages (US-0.7.9)', () => {
       await signInWithBrowser(page, app, 'boss@example.org')
       await audit(page, [
         '/admin',
+        '/admin/signalements',
         '/admin/comptes',
         '/admin/collectifs',
         '/admin/equipe',

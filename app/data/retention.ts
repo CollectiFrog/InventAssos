@@ -7,11 +7,14 @@ import type { Mail } from '../mail/mailer.ts'
 import { inactivityWarningMail } from '../mail/messages.ts'
 import { canDeleteNow, deleteAccount, findDeletionObstacles } from './account-deletion.ts'
 import { itemHistoryActions, logAction } from './audit-log.ts'
+import { deleteOldReports } from './reports.ts'
 import { deleteOldSignIns } from './sign-ins.ts'
 
 /** What one run removed; numbers only. */
 export interface RetentionCounts {
   signIns: number
+  /** Reports decided more than 12 months ago (US-1.0.8). */
+  reports: number
   auditEntries: number
   /** Item-history entries older than 12 months whose author's account is deleted: author removed. */
   deletedAuthors: number
@@ -36,6 +39,7 @@ export async function applyRetention(
 ): Promise<RetentionCounts> {
   const counts: RetentionCounts = {
     signIns: await deleteOldSignIns(db),
+    reports: await deleteOldReports(db),
     auditEntries: await deleteOldAuditEntries(db),
     deletedAuthors: await forgetDeletedAuthors(db),
     refusalReasons: await clearOldRefusalReasons(db),

@@ -3,6 +3,8 @@
 // place's address appears only for the person's own places.
 import { type Database, sql } from 'remix/data-table'
 
+import { listReportsSentBy } from './reports.ts'
+
 type Row = Record<string, unknown>
 
 const text = (value: unknown) => (value == null ? null : String(value))
@@ -17,6 +19,7 @@ export interface PersonalData {
   conditionReports: Row[]
   actions: Row[]
   signIns: Row[]
+  reports: Row[]
 }
 
 /** Gathers the person's data; photos are listed by item, without links (they expire). */
@@ -120,5 +123,6 @@ export async function collectPersonalData(db: Database, userId: string): Promise
       at: date(row.at),
     })),
     signIns: (signIns.rows ?? []).map((row) => ({ method: text(row.method), at: date(row.at) })),
+    reports: await listReportsSentBy(db, userId),
   }
 }
