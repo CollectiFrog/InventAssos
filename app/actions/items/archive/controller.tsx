@@ -10,6 +10,7 @@ import {
   type ItemDetails,
   listOwnerContactEmails,
 } from '../../../data/items.ts'
+import { decideItemReports } from '../../../data/reports.ts'
 import { type ArchiveReason, archiveReasons, ownerArchiveReasons } from '../../../data/tables.ts'
 import { sendSafely } from '../../../mail/mailer.ts'
 import { itemModeratedMail } from '../../../mail/messages.ts'
@@ -27,6 +28,7 @@ import { Layout, type Viewer } from '../../../ui/layout.tsx'
 import { formValue } from '../../../validation.ts'
 import { itemOwnerAccount } from '../../account-target.ts'
 import { forbidden, notFound, requireUser } from '../../guards.tsx'
+import { tellReporters } from '../../reports/notify.ts'
 import { viewerOf } from '../../viewer.ts'
 
 /** Longest message a moderator sends the owner. */
@@ -174,7 +176,7 @@ export default createController(routes.items.archive, {
         )
       }
 
-      await db.transaction(async (tx) => {
+      const decided = await db.transaction(async (tx) => {
         await archiveItem(tx, item.id, reason)
         // The message is free text: it is e-mailed, never stored nor logged (ADR 0010).
         await logAction(tx, {
@@ -184,8 +186,22 @@ export default createController(routes.items.archive, {
           entityId: item.id,
           payload: { reason },
         })
+        // A moderated item answers every open report on it (US-1.0.8).
+        if (reason !== 'moderated') return []
+        const ids = await decideItemReports(tx, item.id, 'removed', actor.id)
+        for (const id of ids) {
+          await logAction(tx, {
+            actorId: actor.id,
+            action: 'report.decided',
+            entity: 'report',
+            entityId: id,
+            payload: { decision: 'removed' },
+          })
+        }
+        return ids
       })
       if (reason === 'moderated') {
+        await tellReporters(context, decided, true)
         // One e-mail per responsible: co-responsibles never see each other's address.
         for (const to of await listOwnerContactEmails(db, item)) {
           await sendSafely(

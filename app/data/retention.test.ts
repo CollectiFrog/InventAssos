@@ -223,6 +223,21 @@ describe('retention applied (US-1.0.6)', () => {
     assert.equal(await status(rita.id), 'active')
   })
 
+  it('deletes a report 12 months after its decision, and never an open one', async () => {
+    await db.exec(sql`
+      insert into reports (target, reason, status, decided_at, created_at) values
+        ('other', 'image', 'kept', now() - interval '13 months', now() - interval '14 months'),
+        ('other', 'image', 'removed', now() - interval '11 months', now() - interval '12 months'),
+        ('other', 'image', 'open', null, now() - interval '20 months')
+    `)
+    assert.equal((await applyRetention(db, mail)).reports, 1)
+    const left = await db.exec(sql`select status from reports order by status`)
+    assert.deepEqual(
+      (left.rows ?? []).map((row) => row.status),
+      ['open', 'removed'],
+    )
+  })
+
   it('counts each run in the log, numbers only, and logs nothing when nothing went', async () => {
     assert.equal(
       Object.values(await applyRetention(db, mail)).every((n) => n === 0),

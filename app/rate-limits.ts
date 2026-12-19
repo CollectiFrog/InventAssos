@@ -21,6 +21,8 @@ export interface RateLimits {
   requestsPerUser: RateLimit
   /** Contact messages sent by one user (US-0.6.3). */
   contactsPerUser: RateLimit
+  /** Reports sent by one member, or through the public form from one client address (US-1.0.8). */
+  reportsPerSender: RateLimit
   /** "New request" e-mails to the admins, per kind; the admin queue lists every request anyway. */
   adminNotifications: RateLimit
   /** CSV exports by one user (US-0.10.4): each reads a whole inventory. */
@@ -41,6 +43,7 @@ export const defaultRateLimits: RateLimits = {
   passwordTriesPerAddress: { limit: 10, windowSeconds: hour },
   requestsPerUser: { limit: 5, windowSeconds: day },
   contactsPerUser: { limit: 10, windowSeconds: day },
+  reportsPerSender: { limit: 10, windowSeconds: day },
   adminNotifications: { limit: 5, windowSeconds: hour },
   exportsPerUser: { limit: 30, windowSeconds: hour },
   uploadsPerUser: { limit: 20, windowSeconds: hour },
@@ -139,8 +142,17 @@ export function hitContact(
   return hitRateLimit(db, keyed(settings, `contact:${userId}`), limits(settings).contactsPerUser)
 }
 
+/** One report, by a member (their ID) or through the public form (the client address). */
+export function hitReport(
+  db: Database,
+  settings: AppSettings,
+  sender: string,
+): Promise<RateLimitResult> {
+  return hitRateLimit(db, keyed(settings, `report:${sender}`), limits(settings).reportsPerSender)
+}
+
 /** Kinds of request the admins and moderators are told about. */
-export type AdminNotice = 'account' | 'collectif' | 'responsible'
+export type AdminNotice = 'account' | 'collectif' | 'responsible' | 'report'
 
 /**
  * E-mails the admins and the active moderators about a new request (US-0.8.2), unless they were

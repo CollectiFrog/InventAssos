@@ -334,6 +334,7 @@ function SiteFooter() {
       <a href={routes.legal.href()}>Mentions légales</a>
       <a href={routes.privacy.href()}>Confidentialité</a>
       <a href={routes.terms.href()}>Conditions d’utilisation</a>
+      <a href={routes.report.index.href()}>Signaler un contenu</a>
     </footer>
   )
 }

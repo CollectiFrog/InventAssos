@@ -8,17 +8,19 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 ### Added
 
+- **Signaler**: report an item or its photo from its page, or any content through the public form « Signaler un contenu » at the foot of every page, no account needed. Moderators answer within a month in Administration › **Signalements**: they can hide a photo while they look, remove it (the owner gets the reason) or keep it; whoever reported is told the decision.
 - **Mes données**: download everything the platform keeps about you, as a file.
 - **Supprimer mon compte** works: you choose which of your items stored at a collectif you give it, the rest is removed, your access ends and your data is erased at once (backups within 30 days).
 - Legal notice, privacy policy and terms of use, linked at the foot of every page: who runs AssoMatos, what it does with your data, who sees it, how long it is kept, and your rights.
 - Signing up asks to confirm being 15 or older, and says who processes your data and why.
-- Data is deleted when its announced time is up, by the hourly job: an account without a sign-in for 2 years (after an e-mail a month before), a sign-up request never validated after 6 months, a collectif's refusal reason after 6 months, sign-ins and log entries after 12 months. An item's history stays as long as the item.
+- Data is deleted when its announced time is up, by the hourly job: an account without a sign-in for 2 years (after an e-mail a month before), a sign-up request never validated after 6 months, a collectif's refusal reason after 6 months, sign-ins, log entries and decided reports after 12 months. An item's history stays as long as the item.
 - **Connexions récentes** on Mon compte: your last five sign-ins, with date and method. Sign-ins are kept 12 months and are part of **Mes données**.
 
 ### Changed
 
 - A phone number is shown only once its owner chooses to: « Partager mon téléphone » on Mon compte, « Montrer ce téléphone » for a collectif's contact phone. Numbers saved before stay saved but hidden until then.
 - The link to choose your first password lasts 24 hours instead of 7 days.
+- An account waiting for approval can read the legal pages and use the public report form.
 
 ### Security
 

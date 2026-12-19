@@ -43,8 +43,8 @@ rule, and `app/data/items.visibility.test.ts` checks both sides agree on every b
 moderators see everything ([ADR 0025](../../adr/0025-staff-see-every-inventory/)).
 
 Everything is denied unless a row below allows it. Pending, rejected, disabled and deleted users
-can only see their status page and sign out; pending and rejected ones may also sign in again and
-choose a password (ADR 0029).
+can only see their status page, the pages open to visitors (legal texts, the public report form)
+and sign out; pending and rejected ones may also sign in again and choose a password (ADR 0029).
 
 | Action                                                    | Platform admin                   | Moderator                           | Responsible of C                                      | Member of C                                           | Validated user               |
 |-----------------------------------------------------------|----------------------------------|-------------------------------------|-------------------------------------------------------|-------------------------------------------------------|------------------------------|
@@ -78,6 +78,10 @@ choose a password (ADR 0029).
 | Create, fill, move, rename or dissolve own kit            | yes                              | yes                                 | yes                                                   | yes                                                   | yes                          |
 | See C's kit                                               | yes                              | yes                                 | yes                                                   | yes                                                   | no                           |
 | Give or change an item's reference                        | yes                              | if owner                            | if owned by C, or owner                               | if owned by C, or owner                               | if owner                     |
+| Report an item or its photo (US-1.0.8)                    | yes                              | yes                                 | if they see it                                        | if they see it                                        | if they see it               |
+| Report a content through the public form                  | yes                              | yes                                 | yes                                                   | yes                                                   | yes                          |
+| Review reports                                            | yes                              | yes                                 | no                                                    | no                                                    | no                           |
+| Hide, show or remove a reported photo                     | yes                              | yes, except an admin or a moderator | no                                                    | no                                                    | no                           |
 | Archive an abusive item (owner e-mailed)                  | yes                              | yes                                 | no                                                    | no                                                    | no                           |
 | Delete an item (final)                                    | yes                              | yes                                 | if owned by C, or owner                               | if owner                                              | if owner                     |
 | Ask to delete an item of C                                | no                               | no                                  | no                                                    | yes                                                   | no                           |
@@ -134,6 +138,14 @@ An item's photo (US-0.12.1, ADR 0041) follows the item: whoever may change the i
 or removes it; whoever may see the item sees it. The page that shows the item signs the photo's
 URL for one to two hours, so the photo route itself checks the signature only, with no session and
 no query; a URL copied elsewhere works until it expires.
+
+Reports (US-1.0.8): whoever sees an item may report it or its photo from its page; anyone, signed in
+or not, may use the public form « Signaler un contenu », which names no item (visitors and pending
+accounts included: it is the only way in for someone who sees themselves on a photo shared
+elsewhere). Admins and moderators decide in Administration › Signalements. A hidden photo is shown
+to the staff only, and left out of every list; URLs signed before it was hidden still work until
+they expire (two hours at most), since the photo route reads no database. A moderator never hides
+or removes the photo of an admin's or another moderator's own item, as for the moderation archive.
 
 
 Deleting one's account (US-1.0.5) is always one's own, and waits while one's places keep another

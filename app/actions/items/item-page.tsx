@@ -26,8 +26,12 @@ export interface ItemPageProps {
   contact?: { csrfToken: string; sent?: boolean; error?: string }
   /** History section (US-0.5.6). */
   history?: RemixNode
-  /** Its photo, at a signed URL (US-0.12.1); null when it has none. */
-  photo?: { url: string; width: number; height: number } | null
+  /** Its photo, at a signed URL (US-0.12.1); null when it has none or it is hidden from the viewer. */
+  photo?: { url: string; width: number; height: number; hidden?: boolean } | null
+  /** Its photo is hidden while moderators look at a report, and the viewer may change it. */
+  photoUnderReview?: boolean
+  /** The report form, for whoever sees the item without managing it (US-1.0.8). */
+  reportHref?: string
   /** The photo page, for those who may change the item while photos are on. */
   photoHref?: string
   /** « Retour » on phones (`backHref`). */
@@ -104,6 +108,8 @@ export function ItemPage(handle: Handle<ItemPageProps>) {
       back,
       photo,
       photoHref,
+      photoUnderReview,
+      reportHref,
     } = handle.props
     // An item has no section of its own: the trail follows its owning collectif, else Rechercher.
     const trail = item.ownerSlug
@@ -236,12 +242,23 @@ export function ItemPage(handle: Handle<ItemPageProps>) {
             {photo ? (
               <figure class="item-photo">
                 <img src={photo.url} width={photo.width} height={photo.height} alt={item.name} />
-                {photoHref ? (
+                {photoHref || reportHref || photo.hidden ? (
                   <figcaption>
-                    <a href={photoHref}>Changer la photo</a>
+                    {photo.hidden ? (
+                      <span class="status">Masquée pendant l’examen d’un signalement. </span>
+                    ) : null}
+                    {photoHref ? <a href={photoHref}>Changer la photo</a> : null}
+                    {reportHref && !photo.hidden ? (
+                      <a href={`${reportHref}?cible=photo`}>Signaler la photo</a>
+                    ) : null}
                   </figcaption>
                 ) : null}
               </figure>
+            ) : photoUnderReview ? (
+              <p class="notice">
+                Votre photo est masquée le temps que les modérateurs examinent un signalement.{' '}
+                {photoHref ? <a href={photoHref}>Changer la photo</a> : null}
+              </p>
             ) : photoHref && !item.archived_at ? (
               <p>
                 <a class="button secondary" href={photoHref}>
@@ -292,6 +309,11 @@ export function ItemPage(handle: Handle<ItemPageProps>) {
             {item.description ? (
               <p class="prose">
                 <Linkified text={item.description} />
+              </p>
+            ) : null}
+            {reportHref ? (
+              <p class="status">
+                Un problème avec cet objet ? <a href={reportHref}>Signaler</a>
               </p>
             ) : null}
             {history ? (

@@ -4,9 +4,14 @@ import type { Middleware } from 'remix/router'
 import { routes } from '../routes.ts'
 import { CurrentUserKey } from './current-user.ts'
 
-// Paths a signed-in but not yet active user may reach (permissions.md: status page and sign-out).
+// Paths a signed-in but not yet active user may reach (permissions.md): the status page, sign-out,
+// and what a visitor sees: the legal texts and the public report form (US-1.0.1, US-1.0.8).
 const openPaths = new Set([
   routes.account.status.href(),
+  routes.legal.href(),
+  routes.privacy.href(),
+  routes.terms.href(),
+  routes.report.index.href(),
   routes.account.reapply.href(),
   routes.signOut.href(),
   routes.health.live.href(),

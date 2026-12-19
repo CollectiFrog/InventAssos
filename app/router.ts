@@ -6,6 +6,7 @@ import profileController from './actions/account/profile/controller.tsx'
 import adminCategoriesController from './actions/admin/categories/controller.tsx'
 import adminCollectifsController from './actions/admin/collectifs/controller.tsx'
 import adminController from './actions/admin/controller.tsx'
+import adminReportsController from './actions/admin/reports/controller.tsx'
 import adminResponsiblesController from './actions/admin/responsibles/controller.tsx'
 import adminTeamController from './actions/admin/team/controller.tsx'
 import collectifsController from './actions/collectifs/controller.tsx'
@@ -30,6 +31,7 @@ import moveItemController from './actions/items/move/controller.tsx'
 import itemPhotoController from './actions/items/photo/controller.tsx'
 import itemPiecesController from './actions/items/pieces/controller.tsx'
 import deleteItemController from './actions/items/remove/controller.tsx'
+import reportItemController from './actions/items/report/controller.tsx'
 import kitsController from './actions/kits/controller.tsx'
 import createKitController from './actions/kits/create/controller.tsx'
 import locationsController from './actions/locations/controller.tsx'
@@ -40,6 +42,7 @@ import passwordController from './actions/password/controller.tsx'
 import passwordRequestController from './actions/password/request/controller.tsx'
 import peopleController from './actions/people/controller.tsx'
 import photosController from './actions/photos/controller.ts'
+import reportController from './actions/reports/controller.tsx'
 import signInController from './actions/sign-in/controller.tsx'
 import signInFormController from './actions/sign-in/form/controller.tsx'
 import signUpController from './actions/sign-up/controller.tsx'
@@ -57,6 +60,7 @@ export function createAppRouter(deps: AppDependencies) {
   router.map(routes.admin, adminController)
   router.map(routes.admin.categories, adminCategoriesController)
   router.map(routes.admin.collectifs, adminCollectifsController)
+  router.map(routes.admin.reports, adminReportsController)
   router.map(routes.admin.responsibles, adminResponsiblesController)
   router.map(routes.admin.team, adminTeamController)
   router.map(routes.collectifs, collectifsController)
@@ -80,6 +84,7 @@ export function createAppRouter(deps: AppDependencies) {
   router.map(routes.items.remove, deleteItemController)
   router.map(routes.items.pieces, itemPiecesController)
   router.map(routes.items.photo, itemPhotoController)
+  router.map(routes.items.report, reportItemController)
   router.map(routes.kits, kitsController)
   router.map(routes.kits.create, createKitController)
   router.map(routes.locations, locationsController)
@@ -88,6 +93,7 @@ export function createAppRouter(deps: AppDependencies) {
   router.map(routes.password.choose, passwordChooseController)
   router.map(routes.people, peopleController)
   router.map(routes.photos, photosController)
+  router.map(routes.report, reportController)
   router.map(routes.locations.create, createLocationController)
   router.map(routes.locations.edit, editLocationController)
   router.map(routes.signIn, signInController)
