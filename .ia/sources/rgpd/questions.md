@@ -229,7 +229,19 @@ Une réponse qui devient fausse est corrigée sur place, avec la nouvelle date.
 - **Date** : 2026-12-16
 
 ## Q37. Le signalement par des personnes sans compte peut-il passer par le contact données personnelles ?
-- **Réponse** : pour le RGPD, oui (réponse sous un mois, photo masquée pendant l'examen). Le règlement sur les services numériques (art. 16) imposerait à tout hébergeur un mécanisme électronique de notification ouvert à tous, sans exiger l'identité du notifiant, et (art. 17) de motiver un retrait auprès de l'auteur : texte non lu, à faire valider par un juriste.
-- **Nature** : texte clair (art. 12, 17, 18 RGPD) ; volet DSA à faire valider par un juriste.
-- **Sources** : https://www.cnil.fr/fr/demander-le-retrait-de-votre-image-en-ligne — R4.10, R6.7, R6.8.
-- **Date** : 2026-12-16
+- **Réponse** : pour le RGPD, oui (réponse sous un mois, photo masquée pendant l'examen ; un rejet est motivé avec mention de la CNIL et du recours en justice, art. 12.4). Le DSA, lu le 2026-12-19, impose à tout hébergeur, s'il s'applique, un mécanisme électronique ouvert à tous (nom et e-mail permis, non exigés), un accusé de réception, une décision avec voies de recours (art. 16), et un exposé des motifs à l'auteur d'un contenu retiré (art. 17). Son application à un service gratuit sans publicité reste à trancher (« normalement contre rémunération »).
+- **Nature** : texte clair (art. 12, 17, 18 RGPD ; texte du DSA) ; applicabilité du DSA à faire valider par un juriste.
+- **Sources** : https://www.cnil.fr/fr/demander-le-retrait-de-votre-image-en-ligne ; https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:32022R2065 — R4.10, R4.17, R6.7, R6.8.
+- **Date** : 2026-12-19
+
+## Q38. La politique de confidentialité doit-elle parler des directives après le décès ?
+- **Réponse** : oui. En France, la personne est informée de son droit de définir des directives sur le sort de ses données après sa mort (art. 48 et 85 de la loi Informatique et Libertés). Une phrase suffit.
+- **Nature** : texte clair.
+- **Sources** : https://www.cnil.fr/fr/la-loi-informatique-et-libertes (art. 48) ; https://www.cnil.fr/fr/node/84781 — R3.8.
+- **Date** : 2026-12-19
+
+## Q39. Relecture des textes avant V1.0 : quels points reviennent ?
+- **Réponse** : (1) n'annoncer que ce qui existe (sauvegardes, procédure de violation) ; (2) art. 48 loi I&L (directives post mortem) ; (3) un signalement rejeté qui porte sur les données du signalant : motifs, CNIL, recours (art. 12.4) ; (4) droit d'opposition présenté à part, en nommant les traitements (art. 21.4) ; (5) intérêt légitime précisé (art. 13.1.d) ; (6) destinataires exacts (modérateurs aussi) ; (7) traitements oubliés : empreinte d'IP ou d'e-mail contre les abus, date de dernière activité, téléphone du collectif, données des signalants sans compte ; (8) comptes inactifs dont la suppression est bloquée : pas de conservation sans limite. Hors textes : écrit avec le bénévole hébergeur, registre des violations, procédure 72 h, personne qui lit le contact, registre des traitements.
+- **Nature** : texte clair pour (2) à (5) ; interprétation pour le reste.
+- **Sources** : chapitre3 du RGPD (CNIL) ; https://www.cnil.fr/fr/la-loi-informatique-et-libertes ; https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:32022R2065 — R3.2, R3.8, R3.9, R4.17, R4.18, R5.4, R6.8.
+- **Date** : 2026-12-19

@@ -26,6 +26,7 @@ export interface PersonalData {
 export async function collectPersonalData(db: Database, userId: string): Promise<PersonalData> {
   const user = await db.exec(sql`
     select name, email, phone, phone_shared_at, status, role, rejection_reason, created_at,
+           last_active_at,
            password_hash is not null as has_password
     from users where id = ${userId}
   `)
@@ -80,6 +81,7 @@ export async function collectPersonalData(db: Database, userId: string): Promise
       hasPassword: u.has_password === true,
       refusalReason: text(u.rejection_reason),
       createdAt: date(u.created_at),
+      lastActiveAt: date(u.last_active_at),
     },
     memberships: (memberships.rows ?? []).map((row) => ({
       collectif: text(row.collectif),

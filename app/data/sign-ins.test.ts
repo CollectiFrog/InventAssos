@@ -81,6 +81,7 @@ describe('sign-in log (US-1.0.7)', () => {
     const data = await collectPersonalData(db, rita.id)
     assert.equal(data.signIns.length, 1)
     assert.equal(data.signIns[0]?.method, 'password')
+    assert.ok(data.account.lastActiveAt, 'the last activity the inactivity purge reads')
   })
 
   it("shows the recent sign-ins on the person's account page", async () => {

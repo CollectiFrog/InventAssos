@@ -18,6 +18,9 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 ### Changed
 
+- The privacy policy, the terms and the e-mails were reviewed against the GDPR before V1.0: what is kept and for how long is complete and exact, the right to object and directives after death are stated, and backups are announced as planned, not as running.
+- A moderator who keeps a reported content gives a reason; whoever reported gets it by e-mail, with how to contest. Moderation e-mails say how to contest a decision.
+- Administration › Comptes lists the inactive accounts whose deletion something blocks, to contact the person.
 - A phone number is shown only once its owner chooses to: « Partager mon téléphone » on Mon compte, « Montrer ce téléphone » for a collectif's contact phone. Numbers saved before stay saved but hidden until then.
 - The link to choose your first password lasts 24 hours instead of 7 days.
 - An account waiting for approval can read the legal pages and use the public report form.

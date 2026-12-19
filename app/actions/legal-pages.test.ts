@@ -39,13 +39,25 @@ describe('legal pages and information at sign-up (US-1.0.1, US-1.0.2)', () => {
       /saisir la CNIL/,
       /Deux cookies seulement/,
       /à partir de 15 ans/,
+      // GDPR review before V1.0: the information the law requires, and nothing promised too soon.
+      /après votre décès/,
+      /Droit d’opposition/,
+      /si possible sous 72 heures/,
+      /sauvegardes\s+chiffrées, hors du serveur, sont prévues/,
+      /empreinte pseudonymisée/,
+      /Le téléphone d’un collectif/,
+      /Sans compte/,
     ]) {
       assert.match(privacy.text, part)
     }
+    assert.doesNotMatch(privacy.text, /sous forme chiffrée|mot de passe sont nécessaires/)
 
     const terms = await client.get(routes.terms.href())
     assert.equal(terms.status, 200)
     assert.match(terms.text, /donner au collectif/)
+    assert.match(terms.text, /contester une décision/)
+    assert.match(terms.text, /administrateur ou un modérateur valide/)
+    assert.doesNotMatch(terms.text, /à tout moment/)
   })
 
   it('links the three pages from the footer of every page', async () => {

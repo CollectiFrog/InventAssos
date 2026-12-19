@@ -4,6 +4,8 @@ import * as assert from 'remix/assert'
 import { type Database, sql } from 'remix/data-table'
 import { after, before, beforeEach, describe, it } from 'remix/test'
 
+import { createTestApp } from '../../test/app.ts'
+import { signIn } from '../../test/auth.ts'
 import { createActiveCollectif } from '../../test/collectifs.ts'
 import { openTestDatabase, resetDatabase } from '../../test/database.ts'
 import { createTestItem } from '../../test/items.ts'
@@ -11,7 +13,7 @@ import { createTestLocation } from '../../test/locations.ts'
 import { createTestMailer, type TestMailer } from '../../test/mailer.ts'
 import { createActiveUser } from '../../test/users.ts'
 import { logAction } from './audit-log.ts'
-import { applyRetention, type RetentionMail } from './retention.ts'
+import { applyRetention, listBlockedInactiveAccounts, type RetentionMail } from './retention.ts'
 import { recordSignIn } from './sign-ins.ts'
 import type { User } from './tables.ts'
 import { createUser } from './users.ts'
@@ -212,6 +214,23 @@ describe('retention applied (US-1.0.6)', () => {
     await age('last_active_at', '25 months', rita.id)
     assert.equal((await applyRetention(db, null)).inactiveAccounts, 0)
     assert.equal(await status(rita.id), 'active')
+  })
+
+  it('lists a blocked inactive account for the staff to settle', async () => {
+    await createActiveCollectif(db, 'Frog', rita.id)
+    await age('last_active_at', '25 months', rita.id)
+    await age('inactivity_warned_at', '2 months', rita.id)
+    await applyRetention(db, mail)
+    assert.deepEqual(
+      (await listBlockedInactiveAccounts(db)).map((account) => account.email),
+      ['rita@example.org'],
+    )
+    const admin = createTestApp(db, { adminEmails: ['boss@example.org'] })
+    await createActiveUser(db, 'Boss', 'boss@example.org')
+    const boss = admin.client()
+    await signIn(admin, boss, 'boss@example.org')
+    const page = await boss.get('/admin/comptes')
+    assert.match(page.text, /Comptes inactifs à régler[\s\S]*rita@example\.org/)
   })
 
   it('keeps an inactive last responsible of a collectif and counts it as blocked', async () => {

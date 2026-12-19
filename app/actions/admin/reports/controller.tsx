@@ -163,12 +163,20 @@ export default createController(routes.admin.reports, {
         for (const to of await listOwnerContactEmails(db, item)) {
           await sendSafely(mailer, photoRemovedMail({ to, itemName: item.name, itemUrl, message }))
         }
-        await tellReporters(context, decided, true)
+        await tellReporters(context, decided, { removed: true })
         return done(context, 'La photo est retirée ; le propriétaire est prévenu.')
       }
 
       if (intent === 'keep' || intent === 'done') {
         const decision = intent === 'done' ? 'removed' : 'kept'
+        // Keeping a content refuses the request: the reporter is told why (GDPR art. 12.4).
+        const reason = formValue(formData, 'reason').trim()
+        if (decision === 'kept' && (reason === '' || reason.length > reportLimits.note)) {
+          return done(
+            context,
+            'Donnez à la personne qui a signalé le motif de la décision (1 000 caractères au plus).',
+          )
+        }
         // Keeping a photo answers every report on it, and shows it again if it was hidden.
         const photoKept = decision === 'kept' && report.target === 'photo' && itemId !== null
         if (photoKept && report.photo?.hidden && !(await mayTouchPhoto(context, report))) {
@@ -183,7 +191,12 @@ export default createController(routes.admin.reports, {
             ? [report.id]
             : []
         await logDecisions(context, actor.id, ids, decision)
-        await tellReporters(context, ids, decision === 'removed')
+        // The reason is free text: e-mailed, never stored nor logged (ADR 0010).
+        await tellReporters(
+          context,
+          ids,
+          decision === 'removed' ? { removed: true } : { removed: false, reason },
+        )
         return done(
           context,
           decision === 'kept' ? 'Signalement classé : le contenu reste.' : 'Signalement traité.',

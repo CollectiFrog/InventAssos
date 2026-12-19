@@ -1,5 +1,6 @@
 import type { Handle } from 'remix/component'
 import { appName, appVersion } from '../../../brand.ts'
+import { privacyContact } from '../../../legal.ts'
 import { routes } from '../../../routes.ts'
 import { CsrfField, ErrorSummary, type FieldErrors } from '../../../ui/form.tsx'
 import { Layout, SignOutButton, ThemeSwitch, type Viewer } from '../../../ui/layout.tsx'
@@ -184,7 +185,7 @@ export function ProfilePage(handle: Handle<ProfilePageProps>) {
           <SettingRow
             id="donnees"
             label="Mes données"
-            value="Une copie de tout ce que la plateforme garde sur vous (fichier JSON)."
+            value={`Une copie de vos données : compte, collectifs, lieux, matériel, connexions, signalements (fichier JSON). Pour une copie complète, journal compris, écrivez à ${privacyContact}.`}
           >
             <form method="post" action={routes.account.data.href()}>
               <CsrfField token={csrfToken} />

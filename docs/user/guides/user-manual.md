@@ -124,9 +124,10 @@ collectifs**, **Mot de passe** (le choisir ou le changer), **Connexions récente
 déconnecter) et, en dernier, **Supprimer mon compte**. Le numéro de version et le guide
 d'utilisation sont en bas de la page.
 
-**Mes données › Télécharger** donne un fichier (JSON) avec tout ce que la plateforme garde sur
-vous : compte, collectifs, lieux avec leur adresse, matériel et exemplaires, constats, actions,
-connexions.
+**Mes données › Télécharger** donne un fichier (JSON) avec vos données : compte (avec la date de
+dernière connexion), collectifs, lieux avec leur adresse, matériel et exemplaires, constats,
+actions, connexions, signalements envoyés. Pour une copie complète, journal compris, écrivez à
+l'adresse de contact.
 Rien sur les autres personnes.
 
 **Connexions récentes** montre vos cinq dernières connexions, avec la date et le moyen (lien par

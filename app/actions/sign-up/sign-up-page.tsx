@@ -23,8 +23,8 @@ export function SignUpPage(handle: Handle<SignUpPageProps>) {
           Déjà un compte ? <a href={routes.signIn.form.index.href()}>Se connecter</a>
         </p>
         <p>
-          Votre demande sera examinée par un administrateur de la plateforme. Vous recevrez un
-          e-mail quand votre compte sera validé.
+          Votre demande sera examinée par l’équipe d’AssoMatos (administrateurs et modérateurs).
+          Vous recevrez un e-mail quand votre compte sera validé.
         </p>
         <ErrorSummary errors={errors} />
         <form method="post" action={routes.signUp.form.action.href()} class="stack">
