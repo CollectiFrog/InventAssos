@@ -15,14 +15,17 @@ export function notifyStaffOfReport(context: AppContext): void {
   )
 }
 
+/** How a report ended, as the reporter is told: kept content comes with the moderator's reason. */
+export type ReporterNotice = { removed: true } | { removed: false; reason: string }
+
 /** Tells each reporter who can be reached how their report ended. */
 export async function tellReporters(
   context: AppContext,
   reportIds: readonly string[],
-  removed: boolean,
+  notice: ReporterNotice,
 ): Promise<void> {
   for (const id of reportIds) {
     const to = await reporterAddress(context.db, id)
-    if (to) await sendSafely(context.mailer, reportDecidedMail(to, removed))
+    if (to) await sendSafely(context.mailer, reportDecidedMail(to, notice))
   }
 }

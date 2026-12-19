@@ -134,6 +134,33 @@ async function warnInactiveAccounts(db: Database, mail: RetentionMail): Promise<
   return warned
 }
 
+/** An inactive account its deletion waits for: the staff contact the person (gdpr-audit C1). */
+export interface BlockedInactiveAccount {
+  id: string
+  name: string
+  email: string
+  lastActiveAt: Date
+}
+
+/**
+ * Accounts past their 24 months still there after the hourly run: an obstacle blocks their
+ * deletion (US-1.0.5). Administration › Comptes lists them for the staff to settle.
+ */
+export async function listBlockedInactiveAccounts(db: Database): Promise<BlockedInactiveAccount[]> {
+  const result = await db.exec(sql`
+    select id, name, email, coalesce(last_active_at, updated_at) as last_active_at from users
+    where status = 'active' and coalesce(last_active_at, updated_at) < now() - interval '24 months'
+      and inactivity_warned_at < now() - interval '28 days'
+    order by last_active_at
+  `)
+  return (result.rows ?? []).map((row) => ({
+    id: String(row.id),
+    name: String(row.name),
+    email: String(row.email),
+    lastActiveAt: new Date(String(row.last_active_at)),
+  }))
+}
+
 /**
  * Active accounts without a sign-in for 24 months, warned at least four weeks ago. A sign-in clears
  * the warning, so an account used since is never listed. An account approved but never used counts

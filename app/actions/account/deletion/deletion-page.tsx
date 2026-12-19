@@ -27,10 +27,11 @@ export function DeleteAccountPage(handle: Handle<DeleteAccountPageProps>) {
         <div class="prose-block">
           <h1>Supprimer mon compte</h1>
           <p>
-            La suppression coupe votre accès tout de suite et efface vos données personnelles : nom,
-            e-mail, téléphone, lieux, matériel non donné. Il ne reste qu’un identifiant dans
-            l’historique, sous le nom « Compte supprimé », et les sauvegardes s’effacent sous 30
-            jours. C’est définitif.
+            La suppression coupe votre accès tout de suite. Elle efface votre nom, votre e-mail,
+            votre téléphone, votre mot de passe, vos connexions, vos lieux et le matériel que vous
+            ne donnez pas, avec ses photos. Dans l’historique et les journaux, vos actions restent
+            signées « Compte supprimé », sans nom, 12 mois au plus. Les sauvegardes s’effaceront
+            sous 30 jours. C’est définitif.
           </p>
 
           <h2>1. Garder une copie</h2>

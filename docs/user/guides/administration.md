@@ -61,6 +61,15 @@ Quand le collectif n'a aucun membre à nommer, la section **Remplacer un respons
 **Retirer** un responsable en indiquant l'e-mail d'un utilisateur validé qui le remplace. La
 personne concernée est prévenue par e-mail.
 
+## Comptes inactifs à régler
+
+Un compte sans connexion depuis 2 ans est supprimé automatiquement, un mois après un e-mail
+d'avertissement. Quand la personne est le dernier responsable d'un collectif, ou que du matériel
+d'autres personnes est rangé dans ses lieux, la suppression est bloquée : le compte apparaît alors
+en haut de **Comptes**, sous **Comptes inactifs à régler**. Contactez la personne (ou les membres du
+collectif) pour nommer un autre responsable ou reprendre le matériel ; le compte est supprimé dans
+l'heure qui suit.
+
 ## Désactiver un compte
 
 L'onglet **Comptes** d'**Administration** liste les comptes actifs. **Désactiver** coupe immédiatement
@@ -131,7 +140,7 @@ affiché. Un e-mail prévient l'équipe d'un nouveau signalement (cinq par heure
 - **Une photo** : **Masquer la photo** la cache à tous sauf à l'équipe pendant l'examen (**Ne plus
   masquer** la remet). **Retirer la photo** la supprime : écrivez le motif, envoyé au propriétaire
   et jamais conservé. **Garder la photo** clôt tous les signalements sur cette photo et la remet si
-  elle était masquée.
+  elle était masquée : écrivez pourquoi, ce motif est envoyé à qui a signalé.
 - **Un objet** : **Retirer l'objet (modération)** ouvre l'archivage habituel (voir plus bas) ; il
   clôt les signalements sur l'objet. **Traité** clôt le signalement quand le problème est réglé
   autrement (le propriétaire a corrigé la description, par exemple), **Classer sans suite** quand le
@@ -139,8 +148,11 @@ affiché. Un e-mail prévient l'équipe d'un nouveau signalement (cinq par heure
 - **Formulaire public** : la page est décrite en mots ; retrouvez-la, agissez, puis **Traité** ou
   **Classer sans suite**. Si une adresse est donnée, vous pouvez y répondre directement.
 
-À chaque décision, la personne qui a signalé reçoit un e-mail qui dit si le contenu a été retiré ou
-non. Un modérateur ne peut ni masquer ni retirer la photo du matériel personnel d'un administrateur
+À chaque décision, la personne qui a signalé reçoit un e-mail qui dit si le contenu a été retiré.
+Quand il reste (**Garder la photo**, **Classer sans suite**), le motif est obligatoire : la loi
+veut qu'elle sache pourquoi, et qu'elle puisse contester (auprès de l'association, puis de la
+CNIL). Une contestation reçue à l'adresse de contact est réexaminée par un autre membre de
+l'équipe. Un modérateur ne peut ni masquer ni retirer la photo du matériel personnel d'un administrateur
 ou d'un autre modérateur.
 
 ## Retirer du matériel abusif

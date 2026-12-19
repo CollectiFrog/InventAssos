@@ -53,6 +53,28 @@ function Decide(
   }
 }
 
+/** Keeps the content: the reporter gets this reason by e-mail, with the ways to contest. */
+function Keep(handle: Handle<{ report: string; csrfToken: string; label: string }>) {
+  return () => {
+    const { report, csrfToken, label } = handle.props
+    return (
+      <form
+        method="post"
+        action={routes.admin.reports.decide.href({ reportId: report })}
+        class="inline-form"
+      >
+        <CsrfField token={csrfToken} />
+        <input type="hidden" name="intent" value="keep" />
+        <label for={`reason-${report}`}>Motif envoyé à qui a signalé</label>
+        <input id={`reason-${report}`} name="reason" maxLength={reportLimits.note} required />
+        <button type="submit" class="secondary">
+          {label}
+        </button>
+      </form>
+    )
+  }
+}
+
 /** The actions on one report: on its photo, on its item, or on a page described in words. */
 function ReportActions(handle: Handle<{ report: QueuedReport; csrfToken: string }>) {
   return () => {
@@ -66,7 +88,7 @@ function ReportActions(handle: Handle<{ report: QueuedReport; csrfToken: string 
           ) : (
             <Decide report={id} csrfToken={csrfToken} intent="hide" label="Masquer la photo" />
           )}
-          <Decide report={id} csrfToken={csrfToken} intent="keep" label="Garder la photo" />
+          <Keep report={id} csrfToken={csrfToken} label="Garder la photo" />
           <form
             method="post"
             action={routes.admin.reports.decide.href({ reportId: id })}
@@ -94,7 +116,7 @@ function ReportActions(handle: Handle<{ report: QueuedReport; csrfToken: string 
           </a>
         ) : null}
         <Decide report={id} csrfToken={csrfToken} intent="done" label="Traité" />
-        <Decide report={id} csrfToken={csrfToken} intent="keep" label="Classer sans suite" />
+        <Keep report={id} csrfToken={csrfToken} label="Classer sans suite" />
       </div>
     )
   }

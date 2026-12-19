@@ -201,7 +201,7 @@ export default createController(routes.items.archive, {
         return ids
       })
       if (reason === 'moderated') {
-        await tellReporters(context, decided, true)
+        await tellReporters(context, decided, { removed: true })
         // One e-mail per responsible: co-responsibles never see each other's address.
         for (const to of await listOwnerContactEmails(db, item)) {
           await sendSafely(

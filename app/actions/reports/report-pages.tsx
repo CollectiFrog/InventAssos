@@ -1,7 +1,7 @@
 import type { Handle } from 'remix/component'
 
 import { type ReportTarget, reportLimits, reportReasons } from '../../data/reports.ts'
-import { privacyContact } from '../../legal.ts'
+import { privacyContact, publisher } from '../../legal.ts'
 import { routes } from '../../routes.ts'
 import {
   CsrfField,
@@ -164,6 +164,10 @@ export function PublicReportPage(handle: Handle<PublicReportPageProps>) {
         </form>
         <p>
           Vous pouvez aussi écrire à <a href={`mailto:${privacyContact}`}>{privacyContact}</a>.
+        </p>
+        <p class="status">
+          {publisher.name} traite ce signalement pour l’examiner et vous répondre. N’écrivez que ce
+          qui est utile. <a href={routes.privacy.href()}>Politique de confidentialité</a>.
         </p>
       </Layout>
     )

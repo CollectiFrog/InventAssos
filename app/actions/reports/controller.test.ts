@@ -213,7 +213,7 @@ describe('reports (US-1.0.8)', () => {
     const toRita = app.mailer.outbox.find((mail) => mail.to === 'rita@example.org')
     assert.match(toRita?.text ?? '', /Une personne y est reconnaissable/)
     const toMia = app.mailer.outbox.find((mail) => mail.to === 'mia@example.org')
-    assert.match(toMia?.text ?? '', /retiré ou masqué/)
+    assert.match(toMia?.text ?? '', /a été retiré/)
     const logged = await db.exec(sql`select payload::text as p from audit_log`)
     assert.doesNotMatch(JSON.stringify(logged.rows), /reconnaissable/)
     assert.match((await mona.get(routes.admin.reports.index.href())).text, /Aucun signalement/)
@@ -225,14 +225,27 @@ describe('reports (US-1.0.8)', () => {
     await mona.get(routes.admin.reports.index.href())
     await decide(mona, first, { intent: 'hide' })
     await mona.get(routes.admin.reports.index.href())
+    const noReason = await decide(mona, first, { intent: 'keep', reason: '' })
+    assert.equal(noReason.status, 303)
+    assert.equal((await reports())[0]?.status, 'open')
+    await mona.get(routes.admin.reports.index.href())
     app.mailer.outbox.length = 0
-    await decide(mona, first, { intent: 'keep' })
+    await decide(mona, first, { intent: 'keep', reason: 'Le visage n’est pas reconnaissable.' })
     assert.equal((await findItemPhoto(db, speaker.id))?.hidden, false)
     assert.deepEqual(
       (await reports()).map((report) => report.status),
       ['kept', 'kept'],
     )
-    assert.equal(app.mailer.outbox.filter((mail) => /reste en ligne/.test(mail.text)).length, 2)
+    const answers = app.mailer.outbox.filter((mail) =>
+      /laisser le contenu en ligne/.test(mail.text),
+    )
+    assert.equal(answers.length, 2)
+    assert.match(
+      answers[0]?.text ?? '',
+      /pas reconnaissable[\s\S]*contact@collecti-frog\.fr[\s\S]*CNIL/,
+    )
+    const logged = await db.exec(sql`select payload::text as p from audit_log`)
+    assert.doesNotMatch(JSON.stringify(logged.rows), /reconnaissable/)
   })
 
   it('answers the reports on an item when a moderator archives it', async () => {
