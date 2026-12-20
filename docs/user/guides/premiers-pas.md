@@ -15,7 +15,7 @@ AssoMatos est un service en ligne : rien à installer, un navigateur suffit.
    et vous écrit quand votre compte est validé.
 4. L'e-mail « Votre compte AssoMatos est validé » contient un lien pour **choisir votre mot de
    passe** : cliquez dessus, tapez votre mot de passe deux fois, et vous êtes connecté. Ce lien est
-   valable **7 jours** et ne sert qu'une fois ; s'il a expiré, la page propose d'en demander un
+   valable **24 heures** et ne sert qu'une fois ; s'il a expiré, la page propose d'en demander un
    nouveau. Vous pouvez aussi ne pas choisir de mot de passe et vous connecter par lien.
 
 Si l'adresse a déjà un compte, aucun nouveau compte n'est créé : vous recevez un e-mail qui vous le

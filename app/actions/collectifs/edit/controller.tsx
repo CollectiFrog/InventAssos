@@ -51,6 +51,7 @@ export default createController(routes.collectifs.edit, {
             city: collectif.city,
             description: collectif.description,
             contactPhone: collectif.contact_phone ?? '',
+            contactPhoneShared: collectif.contact_phone_shared_at !== null,
           }}
         />,
       )
@@ -83,6 +84,7 @@ export default createController(routes.collectifs.edit, {
               city: formValue(formData, 'city'),
               description: formValue(formData, 'description'),
               contactPhone: formValue(formData, 'contactPhone'),
+              contactPhoneShared: formValue(formData, 'contactPhoneShared') === 'oui',
             }}
             errors={errors}
           />,
@@ -97,6 +99,7 @@ export default createController(routes.collectifs.edit, {
           city: parsed.value.city,
           description: parsed.value.description ?? '',
           contactPhone: parsed.value.contactPhone,
+          contactPhoneShared: formValue(formData, 'contactPhoneShared') === 'oui',
         })
         await logAction(tx, {
           actorId: actor.id,

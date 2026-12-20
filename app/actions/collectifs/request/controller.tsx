@@ -63,6 +63,7 @@ export default createController(routes.collectifs.request, {
               city: formValue(formData, 'city'),
               description: formValue(formData, 'description'),
               contactPhone: formValue(formData, 'contactPhone'),
+              contactPhoneShared: formValue(formData, 'contactPhoneShared') === 'oui',
             }}
             errors={errors}
           />,
@@ -78,6 +79,7 @@ export default createController(routes.collectifs.request, {
         city: parsed.value.city,
         description: parsed.value.description ?? '',
         contactPhone: parsed.value.contactPhone,
+        contactPhoneShared: formValue(formData, 'contactPhoneShared') === 'oui',
         requestedBy: actor.id,
       })
       const reviewUrl = settings.appUrl + routes.admin.index.href()

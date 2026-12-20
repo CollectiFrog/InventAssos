@@ -34,7 +34,7 @@ describe('sign-up (US-0.2.1)', () => {
     const app = createTestApp(db, { adminEmails: ['admin@example.org'] })
     const response = await app
       .client()
-      .post(signUpUrl, { name: '  Camille Dupont ', email: 'Camille@Example.org' })
+      .post(signUpUrl, { age: 'oui', name: '  Camille Dupont ', email: 'Camille@Example.org' })
 
     assert.equal(response.status, 303)
     assert.equal(response.location, routes.signUp.sent.href())
@@ -56,7 +56,7 @@ describe('sign-up (US-0.2.1)', () => {
 
     const response = await app
       .client()
-      .post(signUpUrl, { name: 'Other', email: 'CAMILLE@example.org' })
+      .post(signUpUrl, { age: 'oui', name: 'Other', email: 'CAMILLE@example.org' })
 
     // Same redirect as a new sign-up: the form does not tell whether the e-mail exists.
     assert.equal(response.status, 303)
@@ -73,7 +73,9 @@ describe('sign-up (US-0.2.1)', () => {
     await setUserStatus(db, rejected.id, 'rejected', 'Inconnu')
     const app = createTestApp(db, { adminEmails: ['admin@example.org'] })
 
-    await app.client().post(signUpUrl, { name: 'Camille', email: 'camille@example.org' })
+    await app
+      .client()
+      .post(signUpUrl, { age: 'oui', name: 'Camille', email: 'camille@example.org' })
 
     const user = await findUserByEmail(db, 'camille@example.org')
     assert.equal(user?.status, 'rejected')
@@ -86,7 +88,9 @@ describe('sign-up (US-0.2.1)', () => {
   })
 
   it('shows French errors for invalid input and creates nothing', async () => {
-    const response = await createTestApp(db).client().post(signUpUrl, { name: ' ', email: 'nope' })
+    const response = await createTestApp(db)
+      .client()
+      .post(signUpUrl, { age: 'oui', name: ' ', email: 'nope' })
 
     assert.equal(response.status, 400)
     assert.match(response.text, /Ce champ est obligatoire/)
@@ -98,7 +102,11 @@ describe('sign-up (US-0.2.1)', () => {
   it('rejects a post without a CSRF token', async () => {
     const response = await createTestApp(db)
       .client()
-      .post(signUpUrl, { name: 'Camille', email: 'camille@example.org' }, { csrf: false })
+      .post(
+        signUpUrl,
+        { age: 'oui', name: 'Camille', email: 'camille@example.org' },
+        { csrf: false },
+      )
 
     assert.equal(response.status, 403)
     assert.equal(await findUserByEmail(db, 'camille@example.org'), null)

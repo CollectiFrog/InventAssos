@@ -129,6 +129,35 @@ The maintainer accepted the proposals:
    deleted.
 6. **Admin second factor**: after V1.0 (V1.0.x); sign-in links already go by e-mail.
 
+## Final review of the texts (2026-12-19)
+
+The expert read every page and e-mail a person sees, against what the platform does (base: R3.8,
+R3.9, R4.17, R4.18 added; R5.4, R6.8, R9.3 updated). Done in the code:
+
+- **Blocking, fixed**: backups are no longer announced as running, only as planned (B1); keeping a
+  reported content needs a reason, e-mailed to the reporter with the ways to contest, CNIL included
+  (B2, GDPR art. 12.4); directives after death (B3, loi Informatique et Libertés art. 48); breach
+  notice « si possible sous 72 heures » (B4).
+- **Fixed**: inactive accounts an obstacle blocks are listed in Administration › Comptes and the
+  texts say the team contacts the person (C1); moderators named as recipients of sign-up requests,
+  never-validated requests deleted after 6 months (C2); password optional, account data listed in
+  full (C3); right to object set apart, legitimate interests named (C4); reports, rate limits and a
+  collectif's phone described (C5 to C7); staff named for shared phones (C8); what stays after a
+  deletion, 12 months at most (C9); « Mes données » no longer says « everything », last activity
+  added (C10); moderation e-mails give a way to contest, through the contact address since e-mails
+  come from a no-reply one (C11); terms on members, leaving and moderation (C12); a notice under
+  the public report form (C13); people without an account; the policy's own changes.
+- **Open, not code**, needed before V1.0 because the policy promises them:
+  1. a written agreement with the volunteer host (art. 28.3 or 29, lawyer);
+  2. a breach register, even empty, and a written 72-hour procedure (art. 33.5);
+  3. a named person who reads the contact address and answers within a month;
+  4. checks: the mail provider and its subprocessors stay in the EU and keep no copy of contact
+     messages; the web server keeps no access log with IP addresses (or the policy names it);
+  5. ~~the association's phone in the legal notice~~: done, a member's mobile (2026-12-20).
+- **Open, lawyer**: whether the DSA applies to a free service with no advertising (point of contact,
+  report form fields, acknowledgement of receipt); the volunteer host's personal details in the
+  legal notice (R9.4).
+
 ## Lawyer
 
 From the rules base: status of collectifs (R1.11) and of the volunteer host (R11.6), exact LCEN

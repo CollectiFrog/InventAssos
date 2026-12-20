@@ -2,6 +2,7 @@ import type { Handle } from 'remix/component'
 
 import type { PendingCollectif } from '../../data/collectifs.ts'
 import type { PendingResponsible } from '../../data/members.ts'
+import type { BlockedInactiveAccount } from '../../data/retention.ts'
 import type { User } from '../../data/tables.ts'
 import { routes } from '../../routes.ts'
 import { CsrfField } from '../../ui/form.tsx'
@@ -185,13 +186,15 @@ export interface AccountsPageProps {
   csrfToken: string
   active: AccountRow[]
   disabled: AccountRow[]
+  /** Accounts inactive for 2 years whose deletion an obstacle blocks (US-1.0.6). */
+  blockedInactive?: BlockedInactiveAccount[]
   notice?: string
 }
 
 /** Administration › Comptes: active accounts to disable, disabled ones to re-enable. */
 export function AccountsPage(handle: Handle<AccountsPageProps>) {
   return () => {
-    const { viewer, csrfToken, active, disabled, notice } = handle.props
+    const { viewer, csrfToken, active, disabled, blockedInactive = [], notice } = handle.props
     return (
       <Layout title="Comptes" viewer={viewer} section="admin">
         <h1 class="visually-hidden">Administration</h1>
@@ -200,6 +203,28 @@ export function AccountsPage(handle: Handle<AccountsPageProps>) {
           <p class="notice notice-success" role="status">
             {notice}
           </p>
+        ) : null}
+        {blockedInactive.length > 0 ? (
+          <>
+            <h2 id="comptes-inactifs">Comptes inactifs à régler</h2>
+            <p>
+              Sans connexion depuis 2 ans et prévenus, ces comptes devraient être supprimés, mais
+              quelque chose bloque : la personne est le dernier responsable d’un collectif, ou du
+              matériel d’autres personnes est rangé dans ses lieux. Contactez-la pour régler ce
+              point ; le compte sera supprimé dans l’heure qui suit.
+            </p>
+            <ul class="cards">
+              {blockedInactive.map((account) => (
+                <li key={account.id} class="card">
+                  <strong>{account.name}</strong> · {account.email}
+                  <span class="status">
+                    {' '}
+                    · dernière connexion le {dateFormat.format(account.lastActiveAt)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
         ) : null}
         <h2 id="comptes-actifs">Comptes actifs</h2>
         <p>

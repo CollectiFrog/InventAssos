@@ -54,6 +54,7 @@ describe('Administration sections at their own URLs (US-0.7.13)', () => {
       assert.doesNotMatch(html, /Comptes actifs/)
       assert.deepEqual(tabs(html), [
         '*Demandes /admin/demandes',
+        'Signalements /admin/signalements',
         'Comptes /admin/comptes',
         'Collectifs /admin/collectifs',
         'Équipe /admin/equipe',
@@ -62,7 +63,7 @@ describe('Administration sections at their own URLs (US-0.7.13)', () => {
     }
     const accounts = (await boss.get(routes.admin.accounts.href())).text
     assert.match(accounts, /Comptes actifs[\s\S]*Rita/)
-    assert.equal(tabs(accounts)[1], '*Comptes /admin/comptes')
+    assert.equal(tabs(accounts)[2], '*Comptes /admin/comptes')
   })
 
   it('lists the active collectifs with city, responsibles and items, linked to their responsibles', async () => {

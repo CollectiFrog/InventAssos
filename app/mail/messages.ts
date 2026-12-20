@@ -1,6 +1,7 @@
 // Texts of the e-mails the app sends, in French (the users' language).
 
 import { appName } from '../brand.ts'
+import { publisher } from '../legal.ts'
 import type { Mail } from './mailer.ts'
 
 const signature = `\n\n— ${appName}, l'inventaire partagé entre associations`
@@ -92,7 +93,7 @@ export function accountApprovedMail(to: string, chooseUrl: string, signInUrl: st
     subject: `Votre compte ${appName} est validé`,
     text:
       'Bonjour,\n\nVotre compte est validé. Choisissez votre mot de passe, vous serez connecté ' +
-      `aussitôt :\n${chooseUrl}\n\nCe lien est valable 7 jours et ne sert qu’une fois. ` +
+      `aussitôt :\n${chooseUrl}\n\nCe lien est valable 24 heures et ne sert qu’une fois. ` +
       `Vous pouvez aussi vous connecter sans mot de passe, avec un lien reçu par e-mail :\n` +
       `${signInUrl}${signature}`,
   }
@@ -106,7 +107,8 @@ export function accountRejectedMail(to: string, reason: string | null): Mail {
     text:
       'Bonjour,\n\nVotre demande de compte n’a pas été acceptée.' +
       (reason ? `\n\nMotif : ${reason}` : '') +
-      '\n\nSi la situation change, vous pouvez refaire une demande en vous connectant.' +
+      '\n\nSi la situation change, vous pouvez refaire une demande en vous connectant. Votre ' +
+      'demande et ce motif seront effacés dans 6 mois.' +
       signature,
   }
 }
@@ -207,9 +209,10 @@ export function itemModeratedMail(input: {
     subject: `« ${input.itemName} » retiré par la modération`,
     text:
       `Bonjour,\n\nLa modération d’${appName} a retiré « ${input.itemName} » de l’inventaire. ` +
-      `Il est archivé : sa page et son historique restent visibles.\n${input.itemUrl}\n\n` +
-      `Motif :\n---\n${input.message}\n---` +
-      signature,
+      `Il est archivé : seuls ceux qui le gèrent et l’équipe voient encore sa page et son ` +
+      `historique.\n${input.itemUrl}\n\nMotif :\n---\n${input.message}\n---\n\n` +
+      `Si vous pensez que c’est une erreur, écrivez à ${publisher.email} : un autre membre de ` +
+      `l’équipe réexaminera la décision.${signature}`,
   }
 }
 
@@ -294,5 +297,74 @@ export function itemDeletedByPlatformMail(input: {
       `La suppression est définitive : l’objet et son historique n’existent plus.\n\n` +
       `Motif :\n---\n${input.message}\n---` +
       signature,
+  }
+}
+
+/** To a person without a sign-in for 23 months: the account goes in a month (US-1.0.6, R10.3). */
+export function inactivityWarningMail(to: string, signInUrl: string): Mail {
+  return {
+    to,
+    subject: `Votre compte ${appName} sera supprimé dans un mois`,
+    text:
+      'Bonjour,\n\nVous ne vous êtes pas connecté depuis bientôt deux ans. Sans connexion d’ici ' +
+      'un mois, votre compte sera supprimé : votre matériel, vos lieux et vos données seront ' +
+      'effacés. Votre matériel n’est donné à aucun collectif, sauf si vous le choisissez vous-même ' +
+      'avant, dans Mon compte › Supprimer mon compte.\n\nSi vous êtes le dernier responsable ' +
+      'd’un collectif, ou si du matériel d’autres personnes est rangé dans vos lieux, votre ' +
+      `compte ne pourra pas être supprimé tout de suite : l’équipe de ${publisher.name} vous ` +
+      'contactera.\n\nPour garder votre compte, il suffit de ' +
+      `vous connecter :\n${signInUrl}${signature}`,
+  }
+}
+
+/** To the admins and moderators: a report waits in the queue (US-1.0.8). */
+export function newReportMail(to: string[], queueUrl: string): Mail {
+  return {
+    to,
+    subject: 'Nouveau signalement',
+    text: `Au moins un signalement attend votre décision (réponse sous un mois) :\n${queueUrl}${signature}`,
+  }
+}
+
+/**
+ * To whoever reported: the decision (US-1.0.8). The content is not named: the e-mail may travel.
+ * Keeping it comes with the moderator's reason and the ways to contest (GDPR art. 12.4).
+ */
+export function reportDecidedMail(
+  to: string,
+  decision: { removed: true } | { removed: false; reason: string },
+): Mail {
+  return {
+    to,
+    subject: `Votre signalement sur ${appName}`,
+    text: decision.removed
+      ? 'Bonjour,\n\nMerci pour votre signalement. Les modérateurs l’ont examiné : le contenu ' +
+        `signalé a été retiré.${signature}`
+      : 'Bonjour,\n\nMerci pour votre signalement. Les modérateurs l’ont examiné et ont décidé ' +
+        `de laisser le contenu en ligne.\n\nPourquoi :\n---\n${decision.reason}\n---\n\n` +
+        `Si vous n’êtes pas d’accord, écrivez à ${publisher.email} : un autre membre de l’équipe ` +
+        'réexaminera votre demande. Si votre signalement concerne vos données personnelles ' +
+        '(votre image, vos coordonnées), vous pouvez aussi saisir la CNIL ' +
+        `(cnil.fr/fr/adresser-une-plainte) ou la justice.${signature}`,
+  }
+}
+
+/** To the item's owner: its photo was removed after a report, with the moderator's reason (US-1.0.8). */
+export function photoRemovedMail(input: {
+  to: string
+  itemName: string
+  itemUrl: string
+  message: string
+}): Mail {
+  return {
+    to: input.to,
+    subject: `Photo retirée : ${input.itemName}`,
+    text:
+      `Bonjour,\n\nLa photo de « ${input.itemName} » a été retirée par la modération, à la suite ` +
+      `d’un signalement.\n${input.itemUrl}\n\n` +
+      `Motif :\n---\n${input.message}\n---\n\n` +
+      'Vous pouvez en mettre une autre qui respecte les conditions d’utilisation. Si vous pensez ' +
+      `que c’est une erreur, écrivez à ${publisher.email} : un autre membre de l’équipe ` +
+      `réexaminera la décision.${signature}`,
   }
 }

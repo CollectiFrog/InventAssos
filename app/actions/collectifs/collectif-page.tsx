@@ -505,7 +505,13 @@ function PeopleTab(handle: Handle<CollectifPageProps>) {
           </table>
           <dl class="facts">
             <dt>Téléphone de contact</dt>
-            <dd>{collectif.contact_phone ?? 'non renseigné'}</dd>
+            <dd>
+              {collectif.contact_phone === null
+                ? 'non renseigné'
+                : collectif.contact_phone_shared_at === null
+                  ? 'non partagé'
+                  : collectif.contact_phone}
+            </dd>
           </dl>
         </section>
         {me ? (

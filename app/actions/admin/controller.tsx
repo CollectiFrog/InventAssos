@@ -6,6 +6,7 @@ import { createController } from 'remix/router'
 import { logAction } from '../../data/audit-log.ts'
 import { listPendingCollectifs } from '../../data/collectifs.ts'
 import { listCollectifsRelyingOn, listPendingResponsibles } from '../../data/members.ts'
+import { listBlockedInactiveAccounts } from '../../data/retention.ts'
 import { deleteUserSessions } from '../../data/sessions.ts'
 import { createSignInToken, welcomeTokenTtlMs } from '../../data/sign-in-tokens.ts'
 import type { User } from '../../data/tables.ts'
@@ -84,6 +85,7 @@ export default createController(routes.admin, {
           csrfToken={getCsrfToken(context)}
           active={(await listActiveUsers(context.db)).map(rowOf)}
           disabled={(await listDisabledUsers(context.db)).map(rowOf)}
+          blockedInactive={await listBlockedInactiveAccounts(context.db)}
           notice={typeof notice === 'string' ? notice : undefined}
         />,
       )

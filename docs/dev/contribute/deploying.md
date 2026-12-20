@@ -45,7 +45,7 @@ Use an immutable tag `X.Y.Z`, never `latest`. If the GHCR package is private, ad
 |-------------------------|--------|----------------------------------------------------------------------------------|
 | `DATABASE_URL`          | yes    | `postgres://user:password@host:5432/inventassos`                                 |
 | `SESSION_SECRET`        | yes    | ≥ 32 random characters (`openssl rand -base64 48`); the example value is refused |
-| `SMTP_URL`              | yes    | e.g. `smtps://noreply%40collecti-frog.fr:password@mail.example:465`              |
+| `SMTP_URL`              | yes    | encrypted: `smtps://…:465`, or `smtp://…:587?requireTLS=true`; else refused      |
 | `APP_URL`               | no     | public origin, used in e-mail links and to check form origins (CSRF)            |
 | `PLATFORM_ADMIN_EMAILS` | no     | comma-separated e-mails that become admin at first sign-in; read at startup      |
 | `MAIL_FROM`             | no     | `AssoMatos <noreply@collecti-frog.fr>`                                         |

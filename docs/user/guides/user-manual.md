@@ -48,6 +48,15 @@ la souris, leur nom s'affiche :
 Dans les formulaires, un **i** après le nom d'un champ signale une aide : passez la souris dessus
 pour la lire.
 
+Au bas de chaque page : **Mentions légales**, **Confidentialité** (ce que la plateforme fait de vos
+données, qui les voit, combien de temps, et vos droits) et **Conditions d'utilisation**.
+
+## Créer un compte
+
+**Créer un compte** demande votre nom, votre e-mail et de cocher **J'ai 15 ans ou plus** : la
+plateforme est ouverte à partir de 15 ans. La date de naissance n'est pas demandée. Un
+administrateur valide ensuite la demande ; vous recevez un e-mail quand c'est fait.
+
 ## L'accueil
 
 **Accueil** commence par un champ de recherche dans le matériel de vos collectifs, qui mène à
@@ -95,8 +104,8 @@ Le matériel d'un collectif, sur sa page, se trie et s'affiche de la même faço
 
 En haut de la page d'un objet : à qui il appartient, la ville où il est rangé et, juste dessous,
 les boutons **Appeler**, **SMS** et **Écrire**. Le téléphone est celui du collectif, ou celui de la
-personne si elle l'a renseigné dans son profil et que vous partagez un collectif avec elle ; sans
-téléphone, seul **Écrire** est proposé.
+personne si elle a choisi de le partager et que vous partagez un collectif avec elle ; sans
+téléphone partagé, seul **Écrire** est proposé.
 
 **Écrire** mène au formulaire à côté de l'objet (en dessous sur un téléphone) : le message part par
 e-mail au propriétaire (pour un collectif, à chacun de ses responsables, dans un e-mail séparé). Son
@@ -111,15 +120,39 @@ Sur téléphone, touchez le rond avec vos initiales, en haut à droite ; sur ord
 **Mon compte** en bas du menu de gauche. **Mon compte** est une liste, un réglage par ligne avec son
 état et un bouton : votre **adresse e-mail**, votre **nom et prénom** et votre **téléphone**
 (facultatif), puis **Apparence** (thème **Automatique**, **Clair** ou **Sombre**), **Mes
-collectifs**, **Mot de passe** (le choisir ou le changer), **Session** (se déconnecter) et, en
-dernier, **Supprimer mon compte**. La suppression elle-même arrive avec la version 1.0 : la page
-explique ce qu'elle fera. Le numéro de version et le guide d'utilisation sont en bas de la page.
+collectifs**, **Mot de passe** (le choisir ou le changer), **Connexions récentes**, **Mes données**, **Session** (se
+déconnecter) et, en dernier, **Supprimer mon compte**. Le numéro de version et le guide
+d'utilisation sont en bas de la page.
+
+**Mes données › Télécharger** donne un fichier (JSON) avec vos données : compte (avec la date de
+dernière connexion), collectifs, lieux avec leur adresse, matériel et exemplaires, constats,
+actions, connexions, signalements envoyés. Pour une copie complète, journal compris, écrivez à
+l'adresse de contact.
+Rien sur les autres personnes.
+
+**Connexions récentes** montre vos cinq dernières connexions, avec la date et le moyen (lien par
+e-mail ou mot de passe). Une connexion que vous ne reconnaissez pas ? Changez votre mot de passe et
+prévenez un administrateur. Les connexions sont gardées 12 mois.
+
+Un compte sans connexion depuis 2 ans est supprimé. Un e-mail vous prévient un mois avant : il
+suffit de vous connecter pour le garder. Votre matériel n'est alors donné à aucun collectif.
+
+**Supprimer mon compte** propose d'abord de télécharger vos données. Si du matériel d'autres
+propriétaires est rangé chez vous, ou si vous êtes le dernier responsable d'un collectif, la page
+dit quoi régler d'abord (ou d'écrire au contact de la plateforme, qui supprime le compte sous un
+mois). Sinon, elle liste votre matériel rangé dans un collectif : cochez ce que vous lui **donnez**
+(un don définitif) ; le reste est retiré de l'inventaire. Après confirmation, votre accès s'arrête
+et vos données sont effacées tout de suite (les sauvegardes sous 30 jours) ; l'historique garde
+seulement « Compte supprimé ».
 
 Pour changer votre nom ou votre téléphone, touchez le **crayon** au bout de sa ligne : la valeur
 devient modifiable, sur la même ligne. Le **✓** enregistre, la **✕** annule sans rien changer.
 
-Le téléphone est **visible par les personnes de vos collectifs** : c'est ainsi qu'elles vous
-contactent au sujet du matériel. Laissez le champ vide pour ne pas le partager.
+Votre téléphone n'est montré à personne tant que vous ne le décidez pas : la ligne **Partager mon
+téléphone** le montre aux membres de vos collectifs (c'est ainsi qu'ils vous contactent au sujet du
+matériel), **Ne plus partager** le cache à nouveau. Un numéro enregistré avant la version 1.0 reste
+caché tant que vous n'activez pas le partage. Le téléphone de contact d'un collectif fonctionne de
+même : ses responsables cochent **Montrer ce téléphone** dans **Modifier le collectif**.
 
 Le thème **Automatique** suit le réglage clair ou sombre de votre appareil. Votre choix est retenu
 sur cet appareil seulement ; sur ordinateur, les trois petits boutons en bas du menu de gauche le
@@ -266,6 +299,20 @@ lieu). Sur la page d'un lot : ajouter des exemplaires (ils rejoignent le lieu du
 déplacer le lot avec tout son contenu, le renommer ou le défaire (ses exemplaires restent où ils
 sont). Un exemplaire rangé dans un lot ne se déplace qu'avec lui.
 
+## Signaler un contenu
+
+Une photo où l'on vous reconnaît, des données personnelles, un contenu illégal ou injurieux ? Sur
+la page d'un objet que vous voyez sans le gérer, **Signaler la photo** (sous la photo) ou
+**Signaler** (sous la description) ouvre un formulaire : ce que vous signalez, pourquoi, et des
+précisions si besoin. Sans compte, ou pour un contenu que vous ne trouvez pas, le lien **Signaler un
+contenu** en bas de chaque page mène à un formulaire public : décrivez la page, et laissez une
+adresse e-mail si vous voulez une réponse.
+
+Les modérateurs répondent sous un mois. Ils peuvent masquer une photo le temps de l'examen, la
+retirer, ou archiver l'objet. Vous recevez leur décision par e-mail. Le propriétaire ne sait pas qui
+a signalé ; si sa photo est retirée, il reçoit le motif. Un signalement est effacé 12 mois après la
+décision.
+
 ## La photo d'un objet
 
 Une photo aide à reconnaître un objet. Sur sa page, **Ajouter une photo** (ou **Changer la photo**
@@ -277,6 +324,10 @@ La photo est redimensionnée, et la position GPS que le téléphone y écrit est
 les autres informations du fichier : elle ne révèle pas où le matériel est rangé. Ceux qui voient
 l'objet voient sa photo ; ceux qui peuvent le modifier la changent. L'ajout, le remplacement et le
 retrait sont notés dans l'historique de l'objet.
+
+Si votre photo est signalée, les modérateurs peuvent la masquer pendant qu'ils examinent le
+signalement : la page de l'objet vous le dit. Vous pouvez la changer en attendant ; la nouvelle photo
+est visible tout de suite.
 
 ## Archiver du matériel
 

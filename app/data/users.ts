@@ -81,7 +81,16 @@ export async function updateProfile(
   id: string,
   profile: { name: string; phone: string | null },
 ): Promise<User> {
-  return db.update(users, id, { name: profile.name, phone: profile.phone, updated_at: new Date() })
+  const user = await db.update(users, id, {
+    name: profile.name,
+    phone: profile.phone,
+    updated_at: new Date(),
+  })
+  // An emptied phone has nothing left to share: a new one starts unshared.
+  if (profile.phone === null && user.phone_shared_at !== null) {
+    return db.update(users, id, { phone_shared_at: null })
+  }
+  return user
 }
 
 /** Disabled accounts, by name, for the admin who may re-enable them (US-0.6.5). */
@@ -130,4 +139,20 @@ export async function listActiveStaffEmails(db: Database): Promise<string[]> {
     where: and({ status: 'active' }, inList(users.role, ['moderator', 'admin'])),
   })
   return rows.map((user) => user.email)
+}
+
+/**
+ * Shows or hides the person's phone (US-1.0.3). Sharing needs a phone; the date it starts is kept as
+ * the proof of consent. Returns false when there is no phone to share.
+ */
+export async function setPhoneSharing(db: Database, id: string, shared: boolean): Promise<boolean> {
+  const user = await db.find(users, id)
+  if (user === null) return false
+  if (shared && user.phone === null) return false
+  if (shared === (user.phone_shared_at !== null)) return true
+  await db.update(users, id, {
+    phone_shared_at: shared ? new Date() : null,
+    updated_at: new Date(),
+  })
+  return true
 }

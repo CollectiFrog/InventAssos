@@ -60,9 +60,11 @@ describe('item page and contact (US-0.6.3)', () => {
     (await client.get(routes.items.show.href({ itemId: item.id }))).text
 
   it("shows the collectif's contact phone, or the person's phone, with the city", async () => {
-    await db.exec(sql`update collectifs set contact_phone = '01 02 03 04 05'`)
     await db.exec(
-      sql`update users set phone = '06 07 08 09 10' where email = 'max.secret@example.org'`,
+      sql`update collectifs set contact_phone = '01 02 03 04 05', contact_phone_shared_at = now()`,
+    )
+    await db.exec(
+      sql`update users set phone = '06 07 08 09 10', phone_shared_at = now() where email = 'max.secret@example.org'`,
     )
 
     const collectifPage = await page(collectifItem)
@@ -128,7 +130,7 @@ describe('item page and contact (US-0.6.3)', () => {
 
   it('no longer shows the phone of an owner whose account is disabled', async () => {
     await db.exec(
-      sql`update users set phone = '06 07 08 09 10' where email = 'max.secret@example.org'`,
+      sql`update users set phone = '06 07 08 09 10', phone_shared_at = now() where email = 'max.secret@example.org'`,
     )
     await db.exec(sql`update users set status = 'disabled' where email = 'max.secret@example.org'`)
     const html = await page(personItem)
@@ -149,7 +151,7 @@ describe('item page and contact (US-0.6.3)', () => {
 
   it("shows a person's phone and page only to who shares a collectif with them", async () => {
     await db.exec(
-      sql`update users set phone = '06 07 08 09 10' where email = 'max.secret@example.org'`,
+      sql`update users set phone = '06 07 08 09 10', phone_shared_at = now() where email = 'max.secret@example.org'`,
     )
     // Max deposits an item at the Grenouilles: Rita keeps it, but does not share a collectif with him.
     const local = await createTestLocation(
@@ -196,7 +198,9 @@ describe('item page and contact (US-0.6.3)', () => {
   })
 
   it('reaches the phone in two taps from the dashboard (US-0.7.6)', async () => {
-    await db.exec(sql`update collectifs set contact_phone = '01 02 03 04 05'`)
+    await db.exec(
+      sql`update collectifs set contact_phone = '01 02 03 04 05', contact_phone_shared_at = now()`,
+    )
     const home = (await lou.get(routes.home.href())).text
     const href = new RegExp(`href="(${routes.items.show.href({ itemId: collectifItem.id })})"`)
     const link = href.exec(home)?.[1]

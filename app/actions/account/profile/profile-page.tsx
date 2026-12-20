@@ -1,9 +1,25 @@
 import type { Handle } from 'remix/component'
 import { appName, appVersion } from '../../../brand.ts'
+import { privacyContact } from '../../../legal.ts'
 import { routes } from '../../../routes.ts'
-import { ErrorSummary, type FieldErrors } from '../../../ui/form.tsx'
+import { CsrfField, ErrorSummary, type FieldErrors } from '../../../ui/form.tsx'
 import { Layout, SignOutButton, ThemeSwitch, type Viewer } from '../../../ui/layout.tsx'
 import { EditableSettingRow, SettingRow } from '../../../ui/settings.tsx'
+
+/** « 16 décembre 2026 ». */
+const dateFormat = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'Europe/Paris',
+})
+
+/** « 16 décembre 2026 à 14:05 », Paris time. */
+const timeFormat = new Intl.DateTimeFormat('fr-FR', {
+  dateStyle: 'long',
+  timeStyle: 'short',
+  timeZone: 'Europe/Paris',
+})
 
 /** The public user guide. */
 const guideUrl = 'https://collectifrog.github.io/InventAssos/'
@@ -18,6 +34,10 @@ export interface ProfilePageProps {
   csrfToken: string
   email: string
   values: { name: string; phone: string }
+  /** When the person chose to show their phone (US-1.0.3); null: not shown. */
+  phoneSharedAt: Date | null
+  /** The person's latest sign-ins (US-1.0.7). */
+  signIns: readonly { at: Date; method: 'link' | 'password' }[]
   /** The person's collectifs, linked from their row. */
   collectifs: readonly { name: string; slug: string; city: string }[]
   /** Whether the person has chosen a password (US-0.10.8). */
@@ -36,6 +56,8 @@ export function ProfilePage(handle: Handle<ProfilePageProps>) {
       csrfToken,
       email,
       values,
+      phoneSharedAt,
+      signIns,
       collectifs,
       hasPassword,
       editing,
@@ -85,9 +107,31 @@ export function ProfilePage(handle: Handle<ProfilePageProps>) {
             type="tel"
             autoComplete="tel"
             maxLength={25}
-            hint="Visible par les personnes de vos collectifs, pour qu’elles puissent vous joindre au sujet du matériel. Laissez vide pour ne pas le partager."
+            hint="Montré seulement si vous activez le partage ci-dessous."
             error={errors.phone}
           />
+          <SettingRow
+            id="partage-telephone"
+            label="Partager mon téléphone"
+            value={
+              values.phone === ''
+                ? 'Ajoutez d’abord un numéro.'
+                : phoneSharedAt
+                  ? `Montré aux membres de vos collectifs depuis le ${dateFormat.format(phoneSharedAt)}.`
+                  : 'Non montré : personne d’autre ne le voit.'
+            }
+          >
+            {values.phone === '' ? null : (
+              <form method="post" action={routes.account.profile.action.href()}>
+                <CsrfField token={csrfToken} />
+                <input type="hidden" name="intent" value="partage" />
+                <input type="hidden" name="partager" value={phoneSharedAt ? 'non' : 'oui'} />
+                <button type="submit" class="secondary small">
+                  {phoneSharedAt ? 'Ne plus partager' : 'Partager'}
+                </button>
+              </form>
+            )}
+          </SettingRow>
         </div>
         <div class="setting-rows">
           <SettingRow id="apparence" label="Apparence">
@@ -120,15 +164,45 @@ export function ProfilePage(handle: Handle<ProfilePageProps>) {
               {hasPassword ? 'Changer' : 'Choisir'}
             </a>
           </SettingRow>
+          <SettingRow
+            id="connexions"
+            label="Connexions récentes"
+            value={
+              signIns.length === 0 ? (
+                'Aucune enregistrée.'
+              ) : (
+                <ul class="plain-list">
+                  {signIns.map((signIn) => (
+                    <li>
+                      {timeFormat.format(signIn.at)} ·{' '}
+                      {signIn.method === 'password' ? 'mot de passe' : 'lien par e-mail'}
+                    </li>
+                  ))}
+                </ul>
+              )
+            }
+          />
+          <SettingRow
+            id="donnees"
+            label="Mes données"
+            value={`Une copie de vos données : compte, collectifs, lieux, matériel, connexions, signalements (fichier JSON). Pour une copie complète, journal compris, écrivez à ${privacyContact}.`}
+          >
+            <form method="post" action={routes.account.data.href()}>
+              <CsrfField token={csrfToken} />
+              <button type="submit" class="secondary small">
+                Télécharger
+              </button>
+            </form>
+          </SettingRow>
           <SettingRow id="session" label="Session">
             <SignOutButton csrfToken={csrfToken} small />
           </SettingRow>
           <SettingRow
             id="supprimer"
             label="Supprimer mon compte"
-            value="Votre accès s’arrête ; vos données sont effacées ensuite."
+            value="Votre accès s’arrête et vos données sont effacées."
           >
-            <a class="button danger small" href={routes.account.deletion.href()}>
+            <a class="button danger small" href={routes.account.deletion.index.href()}>
               Supprimer…
             </a>
           </SettingRow>
@@ -139,39 +213,4 @@ export function ProfilePage(handle: Handle<ProfilePageProps>) {
       </Layout>
     )
   }
-}
-
-/** /compte/supprimer: what deleting will do. Deletion itself comes with V1.0 (US-1.0.4). */
-export function DeleteAccountPage(handle: Handle<{ viewer: Viewer }>) {
-  return () => (
-    <Layout title="Supprimer mon compte" viewer={handle.props.viewer} headerLink="account">
-      <h1>Supprimer mon compte</h1>
-      <div class="notice">
-        <p>
-          <strong>Pas encore possible depuis l’application.</strong> La suppression du compte arrive
-          avec la version 1.0.
-        </p>
-      </div>
-      <div class="prose-block">
-        <p>Quand elle sera disponible, supprimer votre compte :</p>
-        <ul>
-          <li>coupera votre accès tout de suite ;</li>
-          <li>effacera vos données personnelles 2 à 3 mois plus tard, sauvegardes comprises ;</li>
-          <li>
-            ne laissera dans l’historique de la plateforme qu’un identifiant, jamais votre nom ni
-            votre e-mail.
-          </li>
-        </ul>
-        <p>
-          En attendant, vous pouvez vider votre profil (téléphone) et demander la suppression à un
-          administrateur de la plateforme.
-        </p>
-      </div>
-      <p>
-        <a class="button secondary" href={routes.account.profile.index.href()}>
-          Retour à mon compte
-        </a>
-      </p>
-    </Layout>
-  )
 }

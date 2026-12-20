@@ -1,5 +1,7 @@
 // Limits on what someone can make the server do repeatedly: e-mails sent on their request (ADR 0018,
 // issue #70) and whole-inventory exports (US-0.10.4).
+import { createHmac } from 'node:crypto'
+
 import type { Database } from 'remix/data-table'
 
 import { hitRateLimit, type RateLimit, type RateLimitResult } from './data/rate-limits.ts'
@@ -19,6 +21,8 @@ export interface RateLimits {
   requestsPerUser: RateLimit
   /** Contact messages sent by one user (US-0.6.3). */
   contactsPerUser: RateLimit
+  /** Reports sent by one member, or through the public form from one client address (US-1.0.8). */
+  reportsPerSender: RateLimit
   /** "New request" e-mails to the admins, per kind; the admin queue lists every request anyway. */
   adminNotifications: RateLimit
   /** CSV exports by one user (US-0.10.4): each reads a whole inventory. */
@@ -39,10 +43,21 @@ export const defaultRateLimits: RateLimits = {
   passwordTriesPerAddress: { limit: 10, windowSeconds: hour },
   requestsPerUser: { limit: 5, windowSeconds: day },
   contactsPerUser: { limit: 10, windowSeconds: day },
+  reportsPerSender: { limit: 10, windowSeconds: day },
   adminNotifications: { limit: 5, windowSeconds: hour },
   exportsPerUser: { limit: 30, windowSeconds: hour },
   uploadsPerUser: { limit: 20, windowSeconds: hour },
   photosPerUser: { limit: 60, windowSeconds: hour },
+}
+
+/**
+ * The key a counter is stored under: an HMAC with a server secret (US-1.0.9), so an e-mail or an IP
+ * address cannot be found again from the table by hashing guesses.
+ */
+function keyed(settings: AppSettings, key: string): string {
+  return createHmac('sha256', settings.rateLimitSecret ?? '')
+    .update(key)
+    .digest('hex')
 }
 
 function limits(settings: AppSettings): RateLimits {
@@ -55,7 +70,7 @@ export function hitFormFromClient(
   settings: AppSettings,
   clientAddress: string,
 ): Promise<RateLimitResult> {
-  return hitRateLimit(db, `form:${clientAddress}`, limits(settings).formsPerClient)
+  return hitRateLimit(db, keyed(settings, `form:${clientAddress}`), limits(settings).formsPerClient)
 }
 
 /** One e-mail to an address that asked for a link or an account, whether it has one or not. */
@@ -64,7 +79,9 @@ export async function mayMailAddress(
   settings: AppSettings,
   email: string,
 ): Promise<boolean> {
-  return (await hitRateLimit(db, `mail:${email}`, limits(settings).mailsPerAddress)).allowed
+  return (
+    await hitRateLimit(db, keyed(settings, `mail:${email}`), limits(settings).mailsPerAddress)
+  ).allowed
 }
 
 /** One password try for an address, whether it has an account or not (ADR 0029). */
@@ -73,7 +90,11 @@ export function hitPasswordTry(
   settings: AppSettings,
   email: string,
 ): Promise<RateLimitResult> {
-  return hitRateLimit(db, `password:${email}`, limits(settings).passwordTriesPerAddress)
+  return hitRateLimit(
+    db,
+    keyed(settings, `password:${email}`),
+    limits(settings).passwordTriesPerAddress,
+  )
 }
 
 /** One CSV export by a user (US-0.10.4). */
@@ -82,7 +103,7 @@ export function hitExport(
   settings: AppSettings,
   userId: string,
 ): Promise<RateLimitResult> {
-  return hitRateLimit(db, `export:${userId}`, limits(settings).exportsPerUser)
+  return hitRateLimit(db, keyed(settings, `export:${userId}`), limits(settings).exportsPerUser)
 }
 
 /** One file sent to the import by a user (US-0.10.1). */
@@ -91,7 +112,7 @@ export function hitUpload(
   settings: AppSettings,
   userId: string,
 ): Promise<RateLimitResult> {
-  return hitRateLimit(db, `import:${userId}`, limits(settings).uploadsPerUser)
+  return hitRateLimit(db, keyed(settings, `import:${userId}`), limits(settings).uploadsPerUser)
 }
 
 /** One photo sent by a user (US-0.12.1). */
@@ -100,7 +121,7 @@ export function hitPhotoUpload(
   settings: AppSettings,
   userId: string,
 ): Promise<RateLimitResult> {
-  return hitRateLimit(db, `photo:${userId}`, limits(settings).photosPerUser)
+  return hitRateLimit(db, keyed(settings, `photo:${userId}`), limits(settings).photosPerUser)
 }
 
 /** One request that notifies the admins (new collectif, responsibility, re-application). */
@@ -109,7 +130,7 @@ export function hitUserRequest(
   settings: AppSettings,
   userId: string,
 ): Promise<RateLimitResult> {
-  return hitRateLimit(db, `request:${userId}`, limits(settings).requestsPerUser)
+  return hitRateLimit(db, keyed(settings, `request:${userId}`), limits(settings).requestsPerUser)
 }
 
 /** One contact message sent by a user. */
@@ -118,11 +139,20 @@ export function hitContact(
   settings: AppSettings,
   userId: string,
 ): Promise<RateLimitResult> {
-  return hitRateLimit(db, `contact:${userId}`, limits(settings).contactsPerUser)
+  return hitRateLimit(db, keyed(settings, `contact:${userId}`), limits(settings).contactsPerUser)
+}
+
+/** One report, by a member (their ID) or through the public form (the client address). */
+export function hitReport(
+  db: Database,
+  settings: AppSettings,
+  sender: string,
+): Promise<RateLimitResult> {
+  return hitRateLimit(db, keyed(settings, `report:${sender}`), limits(settings).reportsPerSender)
 }
 
 /** Kinds of request the admins and moderators are told about. */
-export type AdminNotice = 'account' | 'collectif' | 'responsible'
+export type AdminNotice = 'account' | 'collectif' | 'responsible' | 'report'
 
 /**
  * E-mails the admins and the active moderators about a new request (US-0.8.2), unless they were
@@ -137,7 +167,11 @@ export async function notifyAdmins(
 ): Promise<void> {
   const admins = [...new Set([...settings.adminEmails, ...(await listActiveStaffEmails(db))])]
   if (admins.length === 0) return
-  const { allowed } = await hitRateLimit(db, `admins:${kind}`, limits(settings).adminNotifications)
+  const { allowed } = await hitRateLimit(
+    db,
+    keyed(settings, `admins:${kind}`),
+    limits(settings).adminNotifications,
+  )
   if (!allowed) return
   // One e-mail per person: admins and moderators never see each other's address.
   for (const to of admins) await sendSafely(mailer, mail([to]))

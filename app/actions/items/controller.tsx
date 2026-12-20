@@ -2,7 +2,7 @@ import * as f from 'remix/data-schema/form-data'
 import { getCsrfToken } from 'remix/middleware/csrf'
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
-import { logAction, readHistory } from '../../data/audit-log.ts'
+import { itemHistoryActions, logAction, readHistory } from '../../data/audit-log.ts'
 import { hasDeletionRequest, requestItemDeletion } from '../../data/deletion-requests.ts'
 import {
   findItemDetails,
@@ -20,6 +20,7 @@ import {
   canDeleteItem,
   canEditItem,
   canModerateItem,
+  canReportItem,
   canRequestItemDeletion,
   canSeeItem,
   canSeePerson,
@@ -33,8 +34,9 @@ import { optionalText, parseForm } from '../../validation.ts'
 import { itemOwnerAccount } from '../account-target.ts'
 import { backHref } from '../back-link.ts'
 import { forbidden, notFound, requireUser, tooManyRequests } from '../guards.tsx'
+import { traceStaffView } from '../staff-trace.ts'
 import { viewerOf } from '../viewer.ts'
-import { ItemHistory, itemHistoryActions } from './history.tsx'
+import { ItemHistory } from './history.tsx'
 import { ItemPage } from './item-page.tsx'
 import { MyItemsPage } from './items-pages.tsx'
 
@@ -98,19 +100,24 @@ export default createController(routes.items, {
       if (item.archived_at && !canEditItem(actor, item) && !isActiveStaff(actor)) {
         return notFound(context)
       }
+      await traceStaffView(context, actor, 'item', item.id, (user) => canSeeItem(user, item))
       const notice = context.session.get('notice')
       const owner = await itemOwnerAccount(context.db, item, context.settings.adminEmails)
       // The page checked who may see the item: the signed URL lets the browser fetch its photo.
       const store = context.photos
       const stored = store ? await findItemPhoto(context.db, item.id) : null
+      // A photo hidden after a report (US-1.0.8) is seen by the staff only.
+      const seesPhoto = stored !== null && (!stored.hidden || isActiveStaff(actor))
       const photo =
-        store && stored
+        store && stored && seesPhoto
           ? {
               url: signedPhotoUrl(store.urlSecret, stored.storageKey, 'large'),
               width: stored.width,
               height: stored.height,
+              hidden: stored.hidden,
             }
           : null
+      const editable = canEditItem(actor, item)
       return context.render(
         <ItemPage
           viewer={viewerOf(context)}
@@ -121,8 +128,14 @@ export default createController(routes.items, {
               ? routes.collectifs.show.href({ slug: item.ownerSlug })
               : routes.inventory.index.href(),
           )}
-          canEdit={canEditItem(actor, item)}
+          canEdit={editable}
           photo={photo}
+          photoUnderReview={stored?.hidden === true && !seesPhoto && canChangeItem(actor, item)}
+          reportHref={
+            !editable && canReportItem(actor, item)
+              ? routes.items.report.index.href({ itemId: item.id })
+              : undefined
+          }
           photoHref={
             store && canChangeItem(actor, item)
               ? routes.items.photo.index.href({ itemId: item.id })

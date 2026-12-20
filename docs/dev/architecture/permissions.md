@@ -34,7 +34,7 @@ only, and only while they may still import into its location; anyone else gets t
 for an expired or unknown import.
 
 Visibility ([ADR 0021](../../adr/0021-inventory-within-collectifs/)), from V0.7: an item is seen
-only by the people who keep it, until sharing arrives in V1.1. "A person of C" is a responsible of
+only by the people who keep it, until sharing arrives in V1.3. "A person of C" is a responsible of
 C, and from V0.8 a member too; a user who belongs to several collectifs gets the union of their
 rows. Every listing (dashboard, search, collectif page, person page, history, export) filters with
 the same rule as `canSeeItem`, in SQL; a page for an item or a person one may not see answers 404,
@@ -43,8 +43,8 @@ rule, and `app/data/items.visibility.test.ts` checks both sides agree on every b
 moderators see everything ([ADR 0025](../../adr/0025-staff-see-every-inventory/)).
 
 Everything is denied unless a row below allows it. Pending, rejected, disabled and deleted users
-can only see their status page and sign out; pending and rejected ones may also sign in again and
-choose a password (ADR 0029).
+can only see their status page, the pages open to visitors (legal texts, the public report form)
+and sign out; pending and rejected ones may also sign in again and choose a password (ADR 0029).
 
 | Action                                                    | Platform admin                   | Moderator                           | Responsible of C                                      | Member of C                                           | Validated user               |
 |-----------------------------------------------------------|----------------------------------|-------------------------------------|-------------------------------------------------------|-------------------------------------------------------|------------------------------|
@@ -54,6 +54,8 @@ choose a password (ADR 0029).
 | Re-enable a disabled account                              | yes, except a listed admin       | yes, except an admin or a moderator | no                                                    | no                                                    | no                           |
 | Name or remove a moderator or an admin                    | except self or a listed admin    | no                                  | no                                                    | no                                                    | no                           |
 | Edit own profile (name, phone)                            | yes                              | yes                                 | yes                                                   | yes                                                   | yes                          |
+| Download own data (US-1.0.4)                              | yes                              | yes                                 | yes                                                   | yes                                                   | yes                          |
+| Delete own account (US-1.0.5)                             | yes                              | yes                                 | yes                                                   | yes                                                   | yes                          |
 | Choose the interface theme (a cookie on this device)      | yes                              | yes                                 | yes                                                   | yes                                                   | yes                          |
 | Request a new collectif                                   | yes                              | yes                                 | yes                                                   | yes                                                   | yes                          |
 | Approve or reject a collectif                             | yes                              | yes                                 | no                                                    | no                                                    | no                           |
@@ -76,6 +78,10 @@ choose a password (ADR 0029).
 | Create, fill, move, rename or dissolve own kit            | yes                              | yes                                 | yes                                                   | yes                                                   | yes                          |
 | See C's kit                                               | yes                              | yes                                 | yes                                                   | yes                                                   | no                           |
 | Give or change an item's reference                        | yes                              | if owner                            | if owned by C, or owner                               | if owned by C, or owner                               | if owner                     |
+| Report an item or its photo (US-1.0.8)                    | yes                              | yes                                 | if they see it                                        | if they see it                                        | if they see it               |
+| Report a content through the public form                  | yes                              | yes                                 | yes                                                   | yes                                                   | yes                          |
+| Review reports                                            | yes                              | yes                                 | no                                                    | no                                                    | no                           |
+| Hide, show or remove a reported photo                     | yes                              | yes, except an admin or a moderator | no                                                    | no                                                    | no                           |
 | Archive an abusive item (owner e-mailed)                  | yes                              | yes                                 | no                                                    | no                                                    | no                           |
 | Delete an item (final)                                    | yes                              | yes                                 | if owned by C, or owner                               | if owner                                              | if owner                     |
 | Ask to delete an item of C                                | no                               | no                                  | no                                                    | yes                                                   | no                           |
@@ -132,3 +138,17 @@ An item's photo (US-0.12.1, ADR 0041) follows the item: whoever may change the i
 or removes it; whoever may see the item sees it. The page that shows the item signs the photo's
 URL for one to two hours, so the photo route itself checks the signature only, with no session and
 no query; a URL copied elsewhere works until it expires.
+
+Reports (US-1.0.8): whoever sees an item may report it or its photo from its page; anyone, signed in
+or not, may use the public form « Signaler un contenu », which names no item (visitors and pending
+accounts included: it is the only way in for someone who sees themselves on a photo shared
+elsewhere). Admins and moderators decide in Administration › Signalements. A hidden photo is shown
+to the staff only, and left out of every list; URLs signed before it was hidden still work until
+they expire (two hours at most), since the photo route reads no database. A moderator never hides
+or removes the photo of an admin's or another moderator's own item, as for the moderation archive.
+
+
+Deleting one's account (US-1.0.5) is always one's own, and waits while one's places keep another
+owner's equipment or one is the only active responsible of an active collectif: the page says what
+to settle, or to write to the GDPR contact, who ends the erasure within a month. An item is given to
+the collectif that keeps it only when the person ticks it; everything else of theirs is deleted.

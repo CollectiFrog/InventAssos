@@ -58,23 +58,9 @@ export function LandingPage(handle: Handle<{ databaseOk: boolean; signedOut?: bo
               <Icon name="heart" />
               Un projet Collecti’FROG
             </span>
-            <a href={routes.legal.href()}>Mentions légales</a>
           </footer>
         </div>
       </Layout>
     )
   }
-}
-
-/** Legal notice: a placeholder until V1.0 writes it with the GDPR work (US-0.10.24). */
-export function LegalPage(handle: Handle<{ viewer: Viewer }>) {
-  return () => (
-    <Layout title="Mentions légales" viewer={handle.props.viewer}>
-      <h1>Mentions légales</h1>
-      <p>Cette page est en cours de construction.</p>
-      <p>
-        <a href={routes.home.href()}>Retour à l’accueil</a>
-      </p>
-    </Layout>
-  )
 }
