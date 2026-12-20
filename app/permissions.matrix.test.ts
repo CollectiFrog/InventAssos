@@ -187,7 +187,13 @@ async function seed(db: Database) {
   // US-1.1: the code of the projector's only piece, as its QR label carries it.
   const itemCodes = await db.exec(sql`select code from item_units where item_id = ${item.id}`)
   const itemCode = String(itemCodes.rows?.[0]?.code)
+  // US-1.2: a proposed model of the shared catalogue.
+  const models = await db.exec(sql`
+    insert into models (category_id, brand, model) values ('sound', 'Alto', 'TS212') returning id
+  `)
+  const catalogueModel = String(models.rows?.[0]?.id)
   return {
+    catalogueModel,
     itemCode,
     reported,
     report,
@@ -667,6 +673,28 @@ const rules: Rule[] = [
     act: (c, w) =>
       c.post(routes.items.archive.action.href({ itemId: w.item.id }), { reason: 'sold' }),
     happened: async (db, w) => (await findItemById(db, w.item.id))?.archived_at != null,
+  },
+  {
+    // US-1.2.2: the catalogue names no one; every validated user reads it.
+    row: 'See a model of the shared catalogue',
+    allowed: ['admin', 'moderator', 'responsibleOfC', 'responsibleOfD', 'validated', 'memberOfC'],
+    act: (c, w) => c.get(routes.models.show.href({ modelId: w.catalogueModel })),
+    happened: async (_db, _w, response) =>
+      response.status === 200 && /Alto TS212/.test(response.text),
+  },
+  {
+    row: 'Validate, correct or merge a catalogue model',
+    allowed: ['admin', 'moderator'],
+    act: (c, w) =>
+      c.post(routes.admin.catalogue.save.href({ modelId: w.catalogueModel }), {
+        brand: 'Alto',
+        model: 'TS212',
+        categoryId: 'sound',
+      }),
+    happened: async (db, w) => {
+      const rows = await db.exec(sql`select status from models where id = ${w.catalogueModel}`)
+      return rows.rows?.[0]?.status === 'validated'
+    },
   },
   {
     // US-1.1.3: a scanned label leads to the piece for whoever sees its item.

@@ -155,6 +155,8 @@ export interface AddItemPageProps {
   }
   errors?: FieldErrors
   categories: SelectOption[]
+  /** Suggestions from the shared catalogue (US-1.2.1). */
+  catalogue?: { brands: string[]; models: string[] }
   /** Existing locations, then « Un nouveau lieu ». */
   locations: SelectOption[]
   /** Who a new location may belong to: me, or a collectif I manage. */
@@ -171,6 +173,7 @@ export function AddItemPage(handle: Handle<AddItemPageProps>) {
       values,
       errors = {},
       categories,
+      catalogue,
       locations,
       locationOwners,
       owners,
@@ -184,7 +187,12 @@ export function AddItemPage(handle: Handle<AddItemPageProps>) {
         <ErrorSummary errors={errors} />
         <form method="post" action={routes.items.create.action.href()} class="stack form-wide">
           <CsrfField token={csrfToken} />
-          <ItemFields values={values} errors={errors} categories={categories} />
+          <ItemFields
+            values={values}
+            errors={errors}
+            categories={categories}
+            catalogue={catalogue}
+          />
           {/* US-0.7.7: where it goes and whose it is, last, right above the button. */}
           <fieldset class="recap">
             <legend>Vérifiez avant d’ajouter</legend>

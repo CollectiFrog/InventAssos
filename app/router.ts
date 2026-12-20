@@ -3,6 +3,7 @@ import { createRouter } from 'remix/router'
 import accountController from './actions/account/controller.tsx'
 import accountDeletionController from './actions/account/deletion/controller.tsx'
 import profileController from './actions/account/profile/controller.tsx'
+import adminCatalogueController from './actions/admin/catalogue/controller.tsx'
 import adminCategoriesController from './actions/admin/categories/controller.tsx'
 import adminCollectifsController from './actions/admin/collectifs/controller.tsx'
 import adminController from './actions/admin/controller.tsx'
@@ -38,6 +39,7 @@ import labelsController from './actions/labels/controller.tsx'
 import locationsController from './actions/locations/controller.tsx'
 import createLocationController from './actions/locations/create/controller.tsx'
 import editLocationController from './actions/locations/edit/controller.tsx'
+import modelsController from './actions/models/controller.tsx'
 import passwordChooseController from './actions/password/choose/controller.tsx'
 import passwordController from './actions/password/controller.tsx'
 import passwordRequestController from './actions/password/request/controller.tsx'
@@ -60,6 +62,7 @@ export function createAppRouter(deps: AppDependencies) {
   router.map(routes.account.deletion, accountDeletionController)
   router.map(routes.account.profile, profileController)
   router.map(routes.admin, adminController)
+  router.map(routes.admin.catalogue, adminCatalogueController)
   router.map(routes.admin.categories, adminCategoriesController)
   router.map(routes.admin.collectifs, adminCollectifsController)
   router.map(routes.admin.reports, adminReportsController)
@@ -91,6 +94,7 @@ export function createAppRouter(deps: AppDependencies) {
   router.map(routes.kits.create, createKitController)
   router.map(routes.labels, labelsController)
   router.map(routes.locations, locationsController)
+  router.map(routes.models, modelsController)
   router.map(routes.password, passwordController)
   router.map(routes.password.request, passwordRequestController)
   router.map(routes.password.choose, passwordChooseController)

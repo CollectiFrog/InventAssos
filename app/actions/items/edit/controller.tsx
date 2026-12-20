@@ -13,6 +13,7 @@ import {
   refTaken,
   updateItemFields,
 } from '../../../data/items.ts'
+import { listCatalogueSuggestions } from '../../../data/models.ts'
 import type { AppContext } from '../../../middleware/index.ts'
 import { canChangeItem, canSeeItem, canSetItemRef } from '../../../permissions.ts'
 import { routes } from '../../../routes.ts'
@@ -41,10 +42,11 @@ function EditItemPage(
     values: ItemFormValues
     errors?: FieldErrors
     categories: { value: string; label: string }[]
+    catalogue?: { brands: string[]; models: string[] }
   }>,
 ) {
   return () => {
-    const { viewer, csrfToken, item, values, errors = {}, categories } = handle.props
+    const { viewer, csrfToken, item, values, errors = {}, categories, catalogue } = handle.props
     return (
       <Layout title={`Modifier ${item.name}`} viewer={viewer}>
         <h1>Modifier « {item.name} »</h1>
@@ -55,7 +57,12 @@ function EditItemPage(
           class="stack form-wide"
         >
           <CsrfField token={csrfToken} />
-          <ItemFields values={values} errors={errors} categories={categories} />
+          <ItemFields
+            values={values}
+            errors={errors}
+            categories={categories}
+            catalogue={catalogue}
+          />
           <div class="actions form-footer">
             <button type="submit">Enregistrer</button>
             <a class="button secondary" href={routes.items.show.href({ itemId: item.id })}>
@@ -99,6 +106,7 @@ async function render(
       values={values}
       errors={errors}
       categories={categories}
+      catalogue={await listCatalogueSuggestions(context.db)}
     />,
     { status: errors ? 400 : 200 },
   )

@@ -645,6 +645,36 @@ day).
       never-printed pieces first; a printed piece that must go is retired, not deleted, and its
       code still answers, saying when it left.
 
+## V1.2 — Shared catalogue
+
+Decided on 2026-12-20: anyone feeds the catalogue by typing a brand and a model on an item;
+moderators and admins validate, correct and merge; a model's sheet is simple (no photo).
+
+- **US-1.2.1 A model from a brand and a model.** As a member, I want the item form to suggest the
+  brands and models already known, and a new pair to join the catalogue, so that the same equipment
+  is named the same way in every collectif.
+    - « Marque » and « Modèle » suggest the catalogue as one types (no script); the item keeps its
+      own texts.
+    - Saving links the item to the model with that brand and model, case, accents and spaces
+      ignored; an unknown pair becomes a « proposé » model with the item's category and value. The
+      same goes for imports. Clearing the model unlinks the item.
+    - The items already in the inventory join the catalogue when it opens.
+- **US-1.2.2 A model's sheet.** As a member, I want to see what a model is, so that I know its value
+  and its main data without searching elsewhere.
+    - Brand, range, model, category, replacement value, power (W), weight (kg), dimensions, a note.
+    - `/modeles/<id>` for every validated user: the catalogue names no one. An item's page links its
+      model and shows its data, with the model's value when the item has none.
+- **US-1.2.3 Validate and correct.** As a moderator, I want to check the proposed models, so that
+  the catalogue stays clean.
+    - Administration › Catalogue: proposed models first, a search, how many items use each one.
+    - Saving a model validates it; a new brand or model name is applied to its items; a name
+      another model has is refused, with merging proposed instead.
+- **US-1.2.4 Merge duplicates.** As a moderator, I want to merge « Alto TS-212 » into « Alto TS212 »,
+  so that one model counts all its items.
+    - The duplicate's items move to the model chosen (the closest names first); the duplicate stays
+      as an alias, so a later « TS-212 » joins the right model, and its page leads there.
+    - Each validation and merge is in the log (IDs only).
+
 ## Open points
 
 | Story     | Question                                         | Proposal                                                                     |
@@ -654,7 +684,7 @@ day).
 | US-0.11.5 | Who manages a collectif's kits?                  | as for its items: its members and responsibles                               |
 | V1.5      | Who books kits for a collectif?                  | decided: any member of the collectif (2026-12-13)                            |
 | V1.3      | Can a share let another collectif edit an item?  | decided: no; shares grant seeing or borrowing (2026-12-14)                   |
-| —         | How is the models catalogue fed and kept clean?  | open: anyone proposes, the add form finds existing models first; who merges? |
+| V1.2      | How is the models catalogue fed and kept clean?  | decided: anyone proposes by typing; moderators and admins validate and merge (2026-12-20) |
 | V1.4      | How early must a kit be requested?               | decided: a notice period per owner (collectif or person), not per kit        |
 | US-0.6.3  | Contact when there is no phone?                  | a form that e-mails the owner without revealing their address                |
 | US-0.2.4  | Can a rejected account apply again?              | yes                                                                          |

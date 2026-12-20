@@ -78,6 +78,8 @@ and sign out; pending and rejected ones may also sign in again and choose a pass
 | Create, fill, move, rename or dissolve own kit            | yes                              | yes                                 | yes                                                   | yes                                                   | yes                          |
 | See C's kit                                               | yes                              | yes                                 | yes                                                   | yes                                                   | no                           |
 | Give or change an item's reference                        | yes                              | if owner                            | if owned by C, or owner                               | if owned by C, or owner                               | if owner                     |
+| See a model of the shared catalogue (US-1.2.2)            | yes                              | yes                                 | yes                                                   | yes                                                   | yes                          |
+| Validate, correct or merge a catalogue model              | yes                              | yes                                 | no                                                    | no                                                    | no                           |
 | See a piece from its QR code (US-1.1.3)                   | yes                              | yes                                 | if they see the item                                  | if they see the item                                  | if they see the item         |
 | Print an item's QR labels (US-1.1.2)                      | yes                              | if owner                            | if owned by C or stored in C                          | if owned by C, or owner                               | if owner                     |
 | Print the QR labels of a place's pieces                   | yes                              | own places                          | C's places, own places                                | own places                                            | own places                   |
@@ -141,6 +143,11 @@ An item's photo (US-0.12.1, ADR 0041) follows the item: whoever may change the i
 or removes it; whoever may see the item sees it. The page that shows the item signs the photo's
 URL for one to two hours, so the photo route itself checks the signature only, with no session and
 no query; a URL copied elsewhere works until it expires.
+
+The shared catalogue (US-1.2): typing a brand and a model on an item links it to a model, created
+« proposed » when new; the catalogue holds no personal data, so every validated user reads a
+model's sheet. Admins and moderators validate, correct (a renamed model renames its items) and
+merge (the duplicate's items move; its name stays as an alias).
 
 QR labels (US-1.1, ADR 0042): every piece has a code, and `/q/<code>` shows the piece to whoever
 sees its item, with the item page's 404 otherwise; a visitor signs in first. Printing a sheet

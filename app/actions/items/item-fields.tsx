@@ -15,10 +15,16 @@ const conditionOptions = itemConditions.map((value) => ({ value, label: conditio
 
 /** The descriptive inputs of the item form (no owner, no location). */
 export function ItemFields(
-  handle: Handle<{ values: ItemFormValues; errors: FieldErrors; categories: SelectOption[] }>,
+  handle: Handle<{
+    values: ItemFormValues
+    errors: FieldErrors
+    categories: SelectOption[]
+    /** The shared catalogue's brands and models, suggested as one types (US-1.2.1). */
+    catalogue?: { brands: string[]; models: string[] }
+  }>,
 ) {
   return () => {
-    const { values, errors, categories } = handle.props
+    const { values, errors, categories, catalogue } = handle.props
     // Wizard template (ADR 0022): two fields per row when the form is wide enough.
     return (
       <div class="field-grid">
@@ -56,6 +62,7 @@ export function ItemFields(
           value={values.brand}
           error={errors.brand}
           maxLength={120}
+          list={catalogue ? 'catalogue-brands' : undefined}
         />
         <TextField
           name="model"
@@ -63,7 +70,23 @@ export function ItemFields(
           value={values.model}
           error={errors.model}
           maxLength={120}
+          list={catalogue ? 'catalogue-models' : undefined}
+          hint="Suggéré par le catalogue partagé ; un nouveau modèle y est ajouté."
         />
+        {catalogue ? (
+          <>
+            <datalist id="catalogue-brands">
+              {catalogue.brands.map((brand) => (
+                <option value={brand} />
+              ))}
+            </datalist>
+            <datalist id="catalogue-models">
+              {catalogue.models.map((model) => (
+                <option value={model} />
+              ))}
+            </datalist>
+          </>
+        ) : null}
         <TextField
           name="serialNumber"
           label="Numéro de série"

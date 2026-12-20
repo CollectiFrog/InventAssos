@@ -3,6 +3,7 @@ import { type Database, sql } from 'remix/data-table'
 
 import { isUuid } from './ids.ts'
 import { ownerIdOf } from './locations.ts'
+import { syncItemModels } from './models.ts'
 import { likeLiteral } from './search.ts'
 import { type Item, type ItemCondition, items } from './tables.ts'
 import {
@@ -46,6 +47,7 @@ function toItem(row: Record<string, unknown>): Item {
     location_id: String(row.location_id ?? ''),
     condition: (row.condition ?? null) as Item['condition'],
     serial_number: row.serial_number == null ? null : String(row.serial_number),
+    model_id: row.model_id == null ? null : String(row.model_id),
   }
 }
 
@@ -97,6 +99,7 @@ export async function createItem(
       serialNumber: input.fields.serialNumber,
     },
   ])
+  await syncItemModels(db, [row.id])
   const item = await findItemById(db, row.id)
   if (item === null) throw new Error(`item ${row.id} vanished during its creation`)
   return item
@@ -255,6 +258,10 @@ export async function createItems(db: Database, list: readonly NewItem[]): Promi
       serialNumber: item.fields.serialNumber,
     })),
   )
+  await syncItemModels(
+    db,
+    list.map((item) => item.id),
+  )
 }
 
 /** Writes an import's update of one item: its fields, its stock, and its location when it moves. */
@@ -267,6 +274,7 @@ export async function updateImportedItem(
 ): Promise<void> {
   const before = await findItemById(db, itemId)
   await db.update(items, itemId, { ...toColumns(fields), updated_at: new Date() })
+  await syncItemModels(db, [itemId])
   // Rows per location and condition (US-0.11.7): the pieces are spread as they say.
   if (stock !== null) {
     await setDistribution(db, itemId, stock)
@@ -495,6 +503,7 @@ export async function updateItemFields(
   }
   const stockChanged = stockKeys.filter((key) => item[key] !== stock[key])
   if (changed.length > 0) await db.update(items, item.id, { ...next, updated_at: new Date() })
+  if (changed.includes('brand') || changed.includes('model')) await syncItemModels(db, [item.id])
   if (stockChanged.length > 0) {
     await setStock(db, item.id, {
       quantity: fields.quantity,

@@ -21,6 +21,13 @@ export const archiveReasonLabels: Record<ArchiveReason, string> = {
   moderated: 'Retiré par la modération',
 }
 
+/** A catalogue model's state (US-1.2.3). */
+export const modelStatusLabels = {
+  proposed: 'Proposé',
+  validated: 'Validé',
+  merged: 'Fusionné',
+} as const
+
 /** What a report is about (US-1.0.8). */
 export const reportTargetLabels: Record<ReportTarget, string> = {
   item: 'L’objet',

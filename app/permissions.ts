@@ -509,6 +509,16 @@ export function canReportItem(actor: Actor, item: ItemVisibility): boolean {
   return canSeeItem(actor, item)
 }
 
+/** "See the shared catalogue of models" (US-1.2.2): every validated user; it names no one. */
+export function canSeeCatalogue(actor: Actor): boolean {
+  return isValidatedUser(actor)
+}
+
+/** "Validate, correct or merge a catalogue model" (US-1.2.3, US-1.2.4): admin or moderator. */
+export function canCurateModels(actor: Actor): boolean {
+  return isActiveStaff(actor)
+}
+
 /** "Review reports": admin or moderator (US-1.0.8). */
 export function canReviewReports(actor: Actor): boolean {
   return isActiveStaff(actor)

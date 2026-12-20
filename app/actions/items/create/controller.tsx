@@ -12,6 +12,7 @@ import {
   locationNameTaken,
   locationNameTakenMessage,
 } from '../../../data/locations.ts'
+import { listCatalogueSuggestions } from '../../../data/models.ts'
 import { findUserByEmail, normalizeEmail } from '../../../data/users.ts'
 import type { CurrentUser } from '../../../middleware/current-user.ts'
 import type { AppContext } from '../../../middleware/index.ts'
@@ -69,6 +70,7 @@ async function renderForm(
       values={{ ...values, locationId }}
       errors={errors}
       categories={categories}
+      catalogue={await listCatalogueSuggestions(db)}
       locations={[...existing, { value: newLocationChoice, label: 'Un nouveau lieu (à décrire)' }]}
       locationOwners={await ownerOptionsFor(db, actor)}
       owners={await ownerOptions(db, actor)}

@@ -181,6 +181,7 @@ describe('accessibility of the key pages (US-0.7.9)', () => {
       await audit(page, [
         '/admin',
         '/admin/signalements',
+        '/admin/catalogue',
         '/admin/comptes',
         '/admin/collectifs',
         '/admin/equipe',
