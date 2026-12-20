@@ -1,7 +1,7 @@
 // ADR 0021: listings filter in SQL with the same rule as `canSeeItem`. This test builds every
 // branch of the rule and checks that both sides agree, item by item, for each kind of viewer.
 import * as assert from 'remix/assert'
-import type { Database } from 'remix/data-table'
+import { type Database, sql } from 'remix/data-table'
 import { after, before, beforeEach, describe, it } from 'remix/test'
 
 import { createActiveCollectif } from '../../test/collectifs.ts'
@@ -10,9 +10,10 @@ import { createTestItem } from '../../test/items.ts'
 import { createTestLocation } from '../../test/locations.ts'
 import { createActiveUser } from '../../test/users.ts'
 import type { CurrentUser } from '../middleware/current-user.ts'
-import { canSeeItem, itemScopeOf } from '../permissions.ts'
+import { canSeeItem, canSeeSharedItem, itemScopeOf } from '../permissions.ts'
 import { findItemDetails, listInventory, listItemsOwnedBy, locationShowsItemTo } from './items.ts'
 import { decideMembership, listMyCollectifs, requestMembership, setResponsible } from './members.ts'
+import { setDefaultVisibility, setItemVisibility, setPartners } from './sharing.ts'
 import type { User } from './tables.ts'
 
 describe('item visibility: SQL listings match canSeeItem (ADR 0021)', () => {
@@ -104,7 +105,9 @@ describe('item visibility: SQL listings match canSeeItem (ADR 0021)', () => {
       const expected: string[] = []
       for (const summary of all.items) {
         const item = await findItemDetails(db, summary.id)
-        if (item !== null && canSeeItem(actor, item)) expected.push(summary.name)
+        if (item !== null && (canSeeItem(actor, item) || canSeeSharedItem(actor, item))) {
+          expected.push(summary.name)
+        }
       }
       assert.deepEqual(
         listed.items.map((item) => item.name).sort(),
@@ -112,6 +115,73 @@ describe('item visibility: SQL listings match canSeeItem (ADR 0021)', () => {
         `${user.name} sees a different set`,
       )
     }
+  })
+
+  it('keeps both sides in step once owners share (US-1.3, ADR 0043)', async () => {
+    const byName = (name: string) => {
+      const user = people.find((person) => person.name === name)
+      if (!user) throw new Error(name)
+      return user
+    }
+    const all = await listInventory(db, { scope: { everything: true }, page: 1, pageSize: 100 })
+    const idOf = (name: string) => {
+      const found = all.items.find((item) => item.name === name)
+      if (!found) throw new Error(name)
+      return found.id
+    }
+    const collectifOf = async (name: string) =>
+      String((await db.exec(sql`select id from collectifs where name = ${name}`)).rows?.[0]?.id)
+    const c = await collectifOf('Collectif C')
+    const d = await collectifOf('Collectif D')
+    // Cora keeps her own items to herself; D opens its inventory to everyone, except one item;
+    // C shares its inventory with D only; Val opens one item.
+    await setDefaultVisibility(db, byName('Cora').id, 'private')
+    await setDefaultVisibility(db, d, 'public')
+    await setItemVisibility(db, idOf('d @ depot'), 'collectifs')
+    await setPartners(db, c, [d], byName('Rita').id)
+    await setItemVisibility(db, idOf('val @ valHome'), 'public')
+
+    for (const user of people) {
+      const actor = await actorFor(user)
+      const scope = itemScopeOf(actor)
+      const listed = await listInventory(db, { scope, page: 1, pageSize: 100 })
+      const full: string[] = []
+      const shared: string[] = []
+      for (const summary of all.items) {
+        const item = await findItemDetails(db, summary.id)
+        if (item === null) continue
+        if (canSeeItem(actor, item)) full.push(summary.name)
+        else if (canSeeSharedItem(actor, item)) shared.push(summary.name)
+      }
+      assert.deepEqual(
+        listed.items.map((item) => item.name).sort(),
+        [...full, ...shared].sort(),
+        `${user.name} lists a different set`,
+      )
+      // A shared row never carries its place.
+      for (const row of listed.items) {
+        if (shared.includes(row.name)) assert.equal(row.locationName, '', row.name)
+      }
+    }
+
+    const names = async (name: string) =>
+      (
+        await listInventory(db, {
+          scope: itemScopeOf(await actorFor(byName(name))),
+          page: 1,
+          pageSize: 100,
+        })
+      ).items.map((item) => item.name)
+    // Rita no longer sees Cora's own items away from C's places; Cora still sees hers.
+    const rita = await names('Rita')
+    assert.ok(!rita.includes('cora @ depot') && rita.includes('cora @ local'))
+    // D is public, but « d @ depot » is kept to D's people.
+    assert.ok(rita.includes('d @ valHome') && !rita.includes('d @ depot'))
+    // Otto, of D, sees C's items as C's partner; Mia, of C, does not see Val's but the public one.
+    const otto = await names('Otto')
+    assert.ok(otto.includes('c @ coraHome'))
+    const mia = await names('Mia')
+    assert.ok(mia.includes('val @ valHome') && !mia.includes('val @ depot'))
   })
 
   it('gives each viewer what ADR 0021 says', async () => {

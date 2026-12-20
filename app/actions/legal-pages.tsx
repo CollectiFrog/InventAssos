@@ -127,7 +127,7 @@ const activities: Activity[] = [
     what: 'Votre matériel et son historique : objets, exemplaires, photos, constats d’état, qui a ajouté, modifié ou déplacé quoi',
     why: 'tenir l’inventaire, savoir où sont les choses et dans quel état',
     basis: 'exécution des conditions d’utilisation',
-    who: 'les membres des collectifs concernés, historique compris ; les administrateurs et modérateurs voient tout l’inventaire. Les membres d’un même collectif voient aussi le matériel personnel les uns des autres',
+    who: 'les membres des collectifs concernés, historique compris ; les administrateurs et modérateurs voient tout l’inventaire. Les membres d’un même collectif voient aussi le matériel personnel les uns des autres, sauf si son propriétaire le garde pour lui. Si le propriétaire le choisit, les membres de collectifs partenaires ou de toute la plateforme voient une fiche de l’objet : nom, photo, catégorie, état, quantité, ville et propriétaire, jamais le lieu, les exemplaires ni l’historique',
     howLong:
       'tant que l’objet existe ; les photos remplacées ou supprimées sont effacées dans les minutes qui suivent. La position GPS et les autres informations des photos sont retirées à l’envoi',
   },

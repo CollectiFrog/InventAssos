@@ -40,6 +40,7 @@ describe('Mon compte as a settings page (US-0.7.13)', () => {
         'nom',
         'telephone',
         'partage-telephone',
+        'visibilite',
         'apparence',
         'collectifs',
         'mot-de-passe',

@@ -675,6 +675,32 @@ moderators and admins validate, correct and merge; a model's sheet is simple (no
       as an alias, so a later « TS-212 » joins the right model, and its page leads there.
     - Each validation and merge is in the log (IDs only).
 
+## V1.3 — Sharing between collectifs
+
+Decided on 2026-12-20: private by default; three levels for a collectif (members, chosen partner
+collectifs, the whole platform) and an override per item; a person decides for their own items;
+outsiders see a card without the place ([ADR 0043](../../adr/0043-sharing-beyond-collectifs/)).
+
+- **US-1.3.1 Open a collectif's equipment.** As a responsible of C, I want to choose who sees C's
+  equipment beyond its members, so that other collectifs can find what we can lend.
+    - « Partage » on C's page: members only (the default), members and chosen partner collectifs,
+      or every member of the platform. Responsibles of C or an admin; never a moderator.
+- **US-1.3.2 Partner collectifs.** As a responsible of C, I want to pick the collectifs we work
+  with, so that only they see our equipment.
+    - A list of the active collectifs to tick; « partners » needs at least one. Partnering is one
+      way: C's partners see C's equipment, not the other way round.
+- **US-1.3.3 Keep one item apart, or a person's items.** As an owner, I want one item to differ
+  from the rest, and my own equipment to follow my choice, so that I share only what I mean to.
+    - On an item's page, for whoever chooses: like its owner, its owner's people only, or every
+      member (a person's item also: only me). In Mon compte, « Mon matériel perso »: only me, my
+      collectifs (the default), or every member.
+- **US-1.3.4 A shared item's card.** As someone outside the owner's collectifs, I want to see what
+  is shared with me and write to its owner, so that we can arrange a loan.
+    - Search lists shared items with their city, never their place. The card shows name, photo,
+      category, brand, model, condition, quantity, city and owner, « Écrire » and « Signaler »; never
+      the place, its notes, the pieces, the QR codes, the kits or the history, which still answer
+      404.
+
 ## Open points
 
 | Story     | Question                                         | Proposal                                                                     |

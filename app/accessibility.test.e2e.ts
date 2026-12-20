@@ -164,6 +164,7 @@ describe('accessibility of the key pages (US-0.7.9)', () => {
         '/collectifs/collecti-frog',
         '/collectifs/collecti-frog/lieux',
         '/collectifs/collecti-frog/membres',
+        '/collectifs/collecti-frog/partage',
         '/compte/profil',
         '/compte/supprimer',
         '/import',

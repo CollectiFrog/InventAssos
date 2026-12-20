@@ -33,6 +33,8 @@ export interface CollectifPageProps {
   inside: boolean
   membership: Membership
   canEdit: boolean
+  /** May choose who sees C's equipment (US-1.3.1). */
+  canShare?: boolean
   /** Its responsibles and members, and admins: « Ajouter du matériel » comes first. */
   canAddItems: boolean
   canManageLocations: boolean
@@ -103,8 +105,15 @@ export function CollectifPage(handle: Handle<CollectifPageProps>) {
               </p>
             ) : null}
           </div>
-          {inside && (p.canEdit || p.canManageLocations) ? (
+          {inside && (p.canEdit || p.canManageLocations || p.canShare) ? (
             <div class="icon-toolbar">
+              {p.canShare ? (
+                <IconLink
+                  icon="people"
+                  label="Partage : qui voit le matériel"
+                  href={routes.collectifs.sharing.index.href({ slug })}
+                />
+              ) : null}
               {p.canEdit ? (
                 <IconLink
                   icon="edit"

@@ -190,6 +190,8 @@ export const items = table({
     model: c.text().nullable(),
     /** The catalogue model its brand + model name (US-1.2.1); null without a model text. */
     model_id: c.uuid().nullable(),
+    /** Who sees it, overriding its owner's default (US-1.3.3); null: the owner's default. */
+    visibility: c.enum(['private', 'collectifs', 'public'] as const).nullable(),
     ref: c.text().nullable(),
     replacement_value: c.decimal(10, 2).nullable(),
     /** The owning actor: a collectif or a person (ADR 0040). */

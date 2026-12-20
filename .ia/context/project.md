@@ -5,8 +5,9 @@
 Volunteer associations doing scenography, sound, lighting and events each keep a private, more or
 less complete inventory of their equipment. AssoMatos (repository `InventAssos`) is a web platform where each association
 (a *collectif*) keeps its inventory with its members and responsibles: what it owns, where it is
-stored, who holds it. Until V1.3 an inventory is seen only inside its collectifs
-([ADR 0021](../../docs/adr/0021-inventory-within-collectifs.md)); sharing with other collectifs, so
+stored, who holds it. An inventory is seen only inside its collectifs unless its owner shares it
+with partner collectifs or the whole platform, as a card without the place
+([ADR 0043](../../docs/adr/0043-sharing-beyond-collectifs.md)); sharing with other collectifs, so
 they can arrange a loan, rental or swap directly with the owner, comes with fine-grained
 visibility. Open source (MIT), self-hosted.
 
@@ -48,8 +49,8 @@ visibility. Open source (MIT), self-hosted.
 ## Boundaries
 
 - No loans, bookings or availability calendar before V1.4 / V1.5: users call the owner.
-- No sharing before V1.3: an item is seen only by the people of the collectifs that own or hold it
-  (ADR 0021); every validated user sees the collectifs directory (name, city, description).
+- Sharing from V1.3 is a card only (ADR 0043): outsiders never see the place, the pieces or the
+  history; every validated user sees the collectifs directory (name, city, description).
 - No exact address shown to others: only the city of a location.
 - Passwords are optional and stored as scrypt hashes only; no SSO before V1.0.
 

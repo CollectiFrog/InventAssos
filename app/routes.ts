@@ -49,6 +49,8 @@ export const routes = route({
     /** The tab's address until V0.7, kept for bookmarks: redirects to `people`. */
     oldPeople: get('/collectifs/:slug/responsables'),
     edit: form('/collectifs/:slug/modifier'),
+    /** Who sees C's equipment beyond its members (US-1.3.1, US-1.3.2). */
+    sharing: form('/collectifs/:slug/partage'),
     requestResponsibility: post('/collectifs/:slug/devenir-responsable'),
     join: post('/collectifs/:slug/rejoindre'),
     members: {
@@ -95,6 +97,8 @@ export const routes = route({
     remove: form('/materiel/:itemId/supprimer'),
     contact: post('/materiel/:itemId/contacter'),
     requestDeletion: post('/materiel/:itemId/demander-suppression'),
+    /** Who sees this item, overriding its owner's default (US-1.3.3). */
+    visibility: post('/materiel/:itemId/visibilite'),
     /** Report the item or its photo to the moderators (US-1.0.8). */
     report: form('/materiel/:itemId/signaler'),
   },

@@ -34,6 +34,7 @@ import {
   canRequestResponsibility,
   canSeeCollectifInventory,
   canSeeFullAddress,
+  canShareCollectifInventory,
   isValidatedUser,
   itemScopeOf,
 } from '../../permissions.ts'
@@ -100,6 +101,7 @@ async function renderCollectif(context: AppContext, slug: string, tab: Collectif
       inside={inside}
       membership={membership}
       canEdit={canEditCollectif(actor, collectif.id)}
+      canShare={canShareCollectifInventory(actor, collectif.id)}
       canAddItems={canAssignItemOwner(actor, { collectifId: collectif.id })}
       canManageLocations={canManageCollectifLocations(actor, collectif.id)}
       canManageResponsibles={canManageResponsibles(actor)}

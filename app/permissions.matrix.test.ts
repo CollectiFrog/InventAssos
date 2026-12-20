@@ -192,7 +192,20 @@ async function seed(db: Database) {
     insert into models (category_id, brand, model) values ('sound', 'Alto', 'TS212') returning id
   `)
   const catalogueModel = String(models.rows?.[0]?.id)
+  // US-1.3: D opens one item to the whole platform.
+  const dId = String(
+    (await db.exec(sql`select id from collectifs where name = 'Collectif D'`)).rows?.[0]?.id,
+  )
+  const depot = await createTestLocation(db, { collectifId: dId }, 'Dépôt D')
+  const sharedItem = await createTestItem(db, {
+    locationId: depot.id,
+    owner: { collectifId: dId },
+    createdBy: otto.id,
+    name: 'Projecteur D',
+  })
+  await db.exec(sql`update items set visibility = 'public' where id = ${sharedItem.id}`)
   return {
+    sharedItem,
     catalogueModel,
     itemCode,
     reported,
@@ -673,6 +686,36 @@ const rules: Rule[] = [
     act: (c, w) =>
       c.post(routes.items.archive.action.href({ itemId: w.item.id }), { reason: 'sold' }),
     happened: async (db, w) => (await findItemById(db, w.item.id))?.archived_at != null,
+  },
+  {
+    // US-1.3.1: C's responsibles, or an admin; never a moderator.
+    row: "Choose who sees C's equipment",
+    allowed: ['admin', 'responsibleOfC'],
+    act: (c, w) =>
+      c.post(routes.collectifs.sharing.action.href({ slug: w.c.slug }), { niveau: 'public' }),
+    happened: async (db, w) => {
+      const rows = await db.exec(sql`select default_visibility from actors where id = ${w.c.id}`)
+      return rows.rows?.[0]?.default_visibility === 'public'
+    },
+  },
+  {
+    row: 'Choose who sees one item',
+    allowed: ['admin', 'responsibleOfC'],
+    act: (c, w) =>
+      c.post(routes.items.visibility.href({ itemId: w.item.id }), { visibilite: 'public' }),
+    happened: async (db, w) => {
+      const rows = await db.exec(sql`select visibility from items where id = ${w.item.id}`)
+      return rows.rows?.[0]?.visibility === 'public'
+    },
+  },
+  {
+    // US-1.3.4: the card is for those who do not see the item through its collectifs.
+    row: "See a shared item's card",
+    allowed: ['responsibleOfC', 'validated', 'memberOfC'],
+    denial: 'hidden',
+    act: (c, w) => c.get(routes.items.show.href({ itemId: w.sharedItem.id })),
+    happened: async (_db, _w, response) =>
+      response.status === 200 && /Partagé par/.test(response.text),
   },
   {
     // US-1.2.2: the catalogue names no one; every validated user reads it.
