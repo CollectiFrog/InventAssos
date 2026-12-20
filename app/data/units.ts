@@ -119,13 +119,19 @@ export async function setStock(db: Database, itemId: string, change: StockChange
   }
 }
 
-/** Removes the newest unlabelled pieces first; one with a condition report is retired instead. */
+/**
+ * Removes the newest unlabelled pieces first, those whose QR label was printed last; one with a
+ * condition report or a printed label (US-1.1.4) is retired instead, so its code still answers.
+ */
 async function removePieces(db: Database, itemId: string, count: number): Promise<void> {
   const picked = await db.exec(sql`
-    select u.id, exists (select 1 from condition_reports r where r.unit_id = u.id) as has_history
+    select u.id,
+           u.labelled_at is not null
+             or exists (select 1 from condition_reports r where r.unit_id = u.id) as has_history
     from item_units u
     where u.item_id = ${itemId} and u.retired_at is null
-    order by u.label is not null, u.kit_id is not null, u.created_at desc, u.id
+    order by u.label is not null, u.labelled_at is not null, u.kit_id is not null,
+             u.created_at desc, u.id
     limit ${count}
   `)
   const rows = picked.rows ?? []
@@ -244,8 +250,8 @@ export interface PieceGroup {
 }
 
 /**
- * Picks `count` unlabelled pieces of a group, outside kits, newest first, and locks them; fewer
- * when the group holds fewer.
+ * Picks `count` unlabelled pieces of a group, outside kits, newest first and those with a printed
+ * QR label last (US-1.1.4), and locks them; fewer when the group holds fewer.
  */
 async function pickPieces(db: Database, group: PieceGroup, count: number): Promise<string[]> {
   const result = await db.exec(sql`
@@ -253,7 +259,7 @@ async function pickPieces(db: Database, group: PieceGroup, count: number): Promi
     where item_id = ${group.itemId} and location_id = ${group.locationId}
       and condition is not distinct from ${group.condition}
       and label is null and kit_id is null and retired_at is null
-    order by created_at desc, id
+    order by labelled_at is not null, created_at desc, id
     limit ${count}
     for update skip locked
   `)
@@ -367,7 +373,7 @@ export async function removeSomePieces(
   if (ids.length === 0) return 0
   if (reason === 'error') {
     await db.exec(sql`
-      delete from item_units u where u.id = any(${ids}::uuid[])
+      delete from item_units u where u.id = any(${ids}::uuid[]) and u.labelled_at is null
         and not exists (select 1 from condition_reports r where r.unit_id = u.id)
     `)
   }
@@ -443,7 +449,7 @@ export async function setDistribution(
   const units = await db.exec(sql`
     select id, location_id, condition, kit_id is not null as in_kit
     from item_units where item_id = ${itemId} and retired_at is null
-    order by label is not null, created_at desc, id
+    order by label is not null, labelled_at is not null, created_at desc, id
     for update
   `)
   const want = new Map(wanted.map((cell) => [cellKey(cell), cell.count]))
@@ -499,13 +505,14 @@ export async function setDistribution(
   if (spare.length > 0) await removeUnits(db, spare)
 }
 
-/** Deletes the given pieces, or retires those with a condition report. */
+/** Deletes the given pieces, or retires those with a condition report or a printed QR label. */
 async function removeUnits(db: Database, ids: readonly string[]): Promise<void> {
   await db.exec(sql`
     update item_units set retired_at = now(), retire_reason = 'other', kit_id = null,
       updated_at = now()
     where id = any(${[...ids]}::uuid[])
-      and exists (select 1 from condition_reports r where r.unit_id = item_units.id)
+      and (labelled_at is not null
+        or exists (select 1 from condition_reports r where r.unit_id = item_units.id))
   `)
   await db.exec(sql`
     delete from item_units

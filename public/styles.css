@@ -135,10 +135,26 @@ main > p,
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-5);
-  margin-top: var(--space-12);
-  padding-top: var(--space-4);
+  /* Under main, same width and side padding. */
+  width: 100%;
+  max-width: 1760px;
+  /* Pushed to the bottom of the window by the column below; centred like main. */
+  margin: auto auto 0;
+  padding: var(--space-4) var(--space-4) var(--space-6);
   border-top: 1px solid var(--border-subtle);
   font-size: var(--text-sm);
+}
+/* The footer sits at the bottom of the window when the page is shorter than it (V1.0 feedback). */
+.shell-body,
+body.bare {
+  display: flex;
+  flex-direction: column;
+  /* The visible height on phones, whose address bar comes and goes. */
+  min-height: 100dvh;
+}
+.shell-body > main,
+body.bare > main {
+  width: 100%;
 }
 .site-foot a {
   color: var(--text-tertiary);
@@ -261,13 +277,17 @@ main > p,
   width: var(--icon-md);
   height: var(--icon-md);
 }
-body.has-nav main {
+/* Phones: the bottom tab bar covers the end of the page; the footer, last, keeps clear of it. */
+body.has-nav .site-foot {
   padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 720px) {
   main {
     padding: var(--space-6) var(--space-8) var(--space-16);
+  }
+  .site-foot {
+    padding: var(--space-4) var(--space-8) var(--space-6);
   }
   .has-nav .shell {
     display: grid;
@@ -362,8 +382,8 @@ body.has-nav main {
     font-size: 0.5625rem;
     font-weight: var(--weight-semibold);
   }
-  body.has-nav main {
-    padding-bottom: var(--space-16);
+  body.has-nav .site-foot {
+    padding-bottom: var(--space-6);
   }
 }
 
@@ -2307,4 +2327,90 @@ kbd {
   left: 0;
   min-width: 14rem;
   padding: var(--space-1);
+}
+
+/* QR labels (US-1.1.2): A4, 3 × 7 labels of 63.5 × 38.1 mm (Avery L7160), printed by the browser. */
+.label-sheet {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.piece-label {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-2);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  /* Light whatever the theme: what is on screen is what is printed. */
+  color-scheme: light;
+  background: var(--qr-paper);
+  color: var(--qr-ink);
+}
+.piece-qr {
+  flex: none;
+  width: 7rem;
+  height: 7rem;
+  fill: var(--qr-ink);
+  background: var(--qr-paper);
+}
+.piece-label-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  overflow-wrap: anywhere;
+}
+.piece-code {
+  font-family: var(--font-mono);
+  letter-spacing: 0.05em;
+}
+@media print {
+  /* The L7160 sheet's own margins: @page cannot read custom properties. */
+  @page {
+    size: A4;
+    margin: 15.15mm 7.25mm;
+  }
+  body.has-nav .sidebar,
+  .top-bar,
+  .page-nav,
+  .site-foot,
+  .labels-intro,
+  .skip-link {
+    display: none !important;
+  }
+  .shell,
+  .shell-body,
+  main {
+    display: block;
+    margin: 0;
+    padding: 0;
+  }
+  .label-sheet {
+    grid-template-columns: repeat(3, var(--label-width));
+    grid-auto-rows: var(--label-height);
+    column-gap: var(--label-column-gap);
+    row-gap: 0;
+    margin: 0;
+  }
+  .piece-label {
+    box-sizing: border-box;
+    height: var(--label-height);
+    padding: var(--space-2) var(--space-3);
+    gap: var(--space-2);
+    border: none;
+    border-radius: 0;
+    break-inside: avoid;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
+  }
+  .piece-qr {
+    width: var(--label-qr);
+    height: var(--label-qr);
+  }
 }

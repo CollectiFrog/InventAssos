@@ -69,12 +69,18 @@ export function LocationPage(handle: Handle<LocationPageProps>) {
           ) : null}
         </dl>
         {canManage ? (
-          <p>
+          <p class="actions">
             <IconLink
               icon="edit"
               label="Modifier"
               href={routes.locations.edit.index.href({ locationId: location.id })}
             />
+            <a
+              class="button secondary"
+              href={routes.labels.location.href({ locationId: location.id })}
+            >
+              Étiquettes QR
+            </a>
           </p>
         ) : null}
       </Layout>

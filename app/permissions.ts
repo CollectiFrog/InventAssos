@@ -521,3 +521,22 @@ export function canReviewReports(actor: Actor): boolean {
 export function canModeratePhoto(actor: Actor, owner: AccountTarget | null): boolean {
   return isActiveStaff(actor) && (owner === null || staffMayActOn(actor, owner))
 }
+
+/**
+ * "Print an item's QR labels" (US-1.1.2): whoever may change the item, since a printed label keeps
+ * its pieces from being deleted to lower a quantity (US-1.1.4).
+ */
+export function canPrintItemLabels(
+  actor: Actor,
+  item: ItemAccess & { archived_at: unknown },
+): boolean {
+  return canChangeItem(actor, item)
+}
+
+/** "Print the QR labels of a place's pieces" (US-1.1.2): whoever manages the place. */
+export function canPrintLocationLabels(
+  actor: Actor,
+  location: { collectif_id: string | null; user_id: string | null },
+): boolean {
+  return canManageLocation(actor, location)
+}

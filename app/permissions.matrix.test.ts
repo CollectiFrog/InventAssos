@@ -184,7 +184,11 @@ async function seed(db: Database) {
     note: null,
     reportedBy: mia.id,
   })
+  // US-1.1: the code of the projector's only piece, as its QR label carries it.
+  const itemCodes = await db.exec(sql`select code from item_units where item_id = ${item.id}`)
+  const itemCode = String(itemCodes.rows?.[0]?.code)
   return {
+    itemCode,
     reported,
     report,
     mia,
@@ -663,6 +667,29 @@ const rules: Rule[] = [
     act: (c, w) =>
       c.post(routes.items.archive.action.href({ itemId: w.item.id }), { reason: 'sold' }),
     happened: async (db, w) => (await findItemById(db, w.item.id))?.archived_at != null,
+  },
+  {
+    // US-1.1.3: a scanned label leads to the piece for whoever sees its item.
+    row: 'See a piece from its QR code',
+    allowed: ['admin', 'moderator', 'responsibleOfC', 'memberOfC'],
+    act: (c, w) => c.get(routes.pieces.show.href({ code: w.itemCode })),
+    happened: async (_db, _w, response) =>
+      response.status === 200 && /Projecteur C/.test(response.text),
+  },
+  {
+    // US-1.1.2: printing keeps pieces from deletion, so it follows changing the item.
+    row: "Print an item's QR labels",
+    allowed: ['admin', 'responsibleOfC', 'memberOfC'],
+    act: (c, w) => c.get(routes.labels.item.href({ itemId: w.item.id })),
+    happened: async (_db, _w, response) =>
+      response.status === 200 && /class="piece-label"/.test(response.text),
+  },
+  {
+    row: "Print the QR labels of a place's pieces",
+    allowed: ['admin', 'responsibleOfC'],
+    act: (c, w) => c.get(routes.labels.location.href({ locationId: w.local.id })),
+    happened: async (_db, _w, response) =>
+      response.status === 200 && /class="piece-label"/.test(response.text),
   },
   {
     // US-1.0.8: whoever sees the item.

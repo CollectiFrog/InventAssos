@@ -202,6 +202,8 @@ Admins come only from `PLATFORM_ADMIN_EMAILS`. Adding or removing one is a chang
 
 ## Deploy a version
 
+0. Take a `pg_dump` first. When production skips releases, the migrations of all of them run at
+   once, and the image it ran before may not start on the new schema (see *Roll back*).
 1. Release `vX.Y.Z` (see the git-workflow skill); wait for the `release` workflow to push the image.
 2. In the infra repository, set the image to `ghcr.io/collectifrog/inventassos:X.Y.Z` and apply.
 3. Check `/readyz` and the home page as above. Each new pod migrates before it serves.
@@ -213,7 +215,20 @@ Admins come only from `PLATFORM_ADMIN_EMAILS`. Adding or removing one is a chang
 
 The schema is **not** rolled back with the image. Migrations are written to stay compatible with
 the previous release (add columns or tables, drop them only in a later release), so the previous
-image runs on the newer schema. Only if a release must be undone together with its schema, and the
+image runs on the newer schema. That holds for one release only: after a jump over several, and
+across V0.11 (the target data model, ADR 0040) in any case, restore the `pg_dump` taken before
+instead.
+
+From V1.0, the first start also applies the retention periods (US-1.0.6): sign-up requests
+untouched for 6 months and log entries older than 12 months are deleted, and accounts inactive for
+23 months are e-mailed. Before a first V1.0 deployment, count what will go:
+
+```sql
+select
+  (select count(*) from users where status in ('pending', 'rejected')
+     and updated_at < now() - interval '6 months') as requests_deleted,
+  (select count(*) from audit_log where at < now() - interval '12 months') as log_entries_deleted;
+``` Only if a release must be undone together with its schema, and the
 migration has a `down.sql`, revert it from a checkout of the released tag, with `DATABASE_URL`
 pointing at production (for example through `kubectl port-forward`):
 

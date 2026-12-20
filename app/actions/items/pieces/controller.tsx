@@ -107,6 +107,12 @@ function PiecesPage(handle: Handle<PiecesPageProps>) {
         <p class="status">
           {item.quantity} exemplaire{item.quantity > 1 ? 's' : ''} ·{' '}
           <a href={routes.items.show.href({ itemId: item.id })}>Retour à l’objet</a>
+          {locations ? (
+            <>
+              {' '}
+              · <a href={routes.labels.item.href({ itemId: item.id })}>Étiquettes QR</a>
+            </>
+          ) : null}
         </p>
         <ErrorSummary errors={errors} />
         <table class="data-table">
