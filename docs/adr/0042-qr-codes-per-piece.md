@@ -32,6 +32,7 @@ keep pointing to its piece. Pages carry no script (CSP), and labels are printed 
 | A code per item | simpler | does not tell pieces apart | the decision is per piece |
 | `qrcode` (npm) | popular | three dependencies (pngjs, yargs…), PNG and CLI code we would not use | heavier for the same SVG |
 | Drawing in the browser | no server cost | needs a script, against the CSP | no script on pages |
+| A scanner inside the site (the code holds only the ID) | scans many pieces in a row without leaving the page | needs a script and the camera, against the CSP; useless without the site open | decided on 2026-12-20: the phone's own camera opening the link is enough; reconsider for check-out and return (V1.5) |
 
 ## Consequences
 
