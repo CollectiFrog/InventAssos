@@ -123,10 +123,8 @@ export function Layout(handle: Handle<LayoutProps>) {
         </head>
         {bare ? (
           <body class="bare">
-            <main id="contenu">
-              {children}
-              <SiteFooter />
-            </main>
+            <main id="contenu">{children}</main>
+            <SiteFooter />
           </body>
         ) : (
           <body class={navigates ? 'has-nav' : undefined}>
@@ -189,8 +187,8 @@ export function Layout(handle: Handle<LayoutProps>) {
                     </div>
                   ) : null}
                   {children}
-                  <SiteFooter />
                 </main>
+                <SiteFooter />
               </div>
             </div>
           </body>

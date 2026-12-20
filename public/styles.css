@@ -135,10 +135,26 @@ main > p,
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-5);
-  margin-top: var(--space-12);
-  padding-top: var(--space-4);
+  /* Under main, same width and side padding. */
+  width: 100%;
+  max-width: 1760px;
+  /* Pushed to the bottom of the window by the column below; centred like main. */
+  margin: auto auto 0;
+  padding: var(--space-4) var(--space-4) var(--space-6);
   border-top: 1px solid var(--border-subtle);
   font-size: var(--text-sm);
+}
+/* The footer sits at the bottom of the window when the page is shorter than it (V1.0 feedback). */
+.shell-body,
+body.bare {
+  display: flex;
+  flex-direction: column;
+  /* The visible height on phones, whose address bar comes and goes. */
+  min-height: 100dvh;
+}
+.shell-body > main,
+body.bare > main {
+  width: 100%;
 }
 .site-foot a {
   color: var(--text-tertiary);
@@ -261,13 +277,17 @@ main > p,
   width: var(--icon-md);
   height: var(--icon-md);
 }
-body.has-nav main {
+/* Phones: the bottom tab bar covers the end of the page; the footer, last, keeps clear of it. */
+body.has-nav .site-foot {
   padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 720px) {
   main {
     padding: var(--space-6) var(--space-8) var(--space-16);
+  }
+  .site-foot {
+    padding: var(--space-4) var(--space-8) var(--space-6);
   }
   .has-nav .shell {
     display: grid;
@@ -362,8 +382,8 @@ body.has-nav main {
     font-size: 0.5625rem;
     font-weight: var(--weight-semibold);
   }
-  body.has-nav main {
-    padding-bottom: var(--space-16);
+  body.has-nav .site-foot {
+    padding-bottom: var(--space-6);
   }
 }
 

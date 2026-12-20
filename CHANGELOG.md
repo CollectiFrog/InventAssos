@@ -10,6 +10,10 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 - **QR codes per piece**: every piece has its own code and QR code. **Étiquettes QR**, on an item's pieces page or on a place's page, prints an A4 sheet of 21 labels; scanning one shows that piece: its item, place, condition and kit. A piece whose label was printed is retired rather than deleted when a quantity goes down, so its QR code always answers.
 
+### Fixed
+
+- The links at the foot of the page stay at the bottom of the window on short pages, instead of right under the content.
+
 ## [1.0.0] - 2026-12-20
 
 ### Added
