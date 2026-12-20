@@ -6,7 +6,7 @@ import { createRequire } from 'node:module'
 import type { AxeResults } from 'axe-core'
 import type { Page } from 'playwright'
 import * as assert from 'remix/assert'
-import type { Database } from 'remix/data-table'
+import { type Database, sql } from 'remix/data-table'
 import { after, before, beforeEach, describe, it } from 'remix/test'
 
 import { signInWithBrowser, startBrowserApp } from '../test/browser.ts'
@@ -87,6 +87,7 @@ async function audit(page: Page, paths: string[]): Promise<void> {
 describe('accessibility of the key pages (US-0.7.9)', () => {
   let db: Database
   let itemPath = ''
+  let piecePath = ''
   let importPath = ''
 
   before(async () => {
@@ -106,6 +107,8 @@ describe('accessibility of the key pages (US-0.7.9)', () => {
         name,
       })
       itemPath = `/materiel/${item.id}`
+      const codes = await db.exec(sql`select code from item_units where item_id = ${item.id}`)
+      piecePath = `/q/${String(codes.rows?.[0]?.code)}`
       // A report waits in Administration › Signalements (US-1.0.8).
       await createReport(db, {
         itemId: item.id,
@@ -155,6 +158,8 @@ describe('accessibility of the key pages (US-0.7.9)', () => {
         '/materiel/nouveau',
         itemPath,
         `${itemPath}/signaler`,
+        `${itemPath}/etiquettes`,
+        piecePath,
         '/collectifs',
         '/collectifs/collecti-frog',
         '/collectifs/collecti-frog/lieux',

@@ -612,6 +612,37 @@ US-1.0.11 are outside the code. The GDPR expert agent reviews the texts before r
   written agreement with the volunteer host and a copy of the mail host's terms, so that the
   [GDPR checklist](../gdpr-checklist/) is ticked. (G11, outside the code)
 
+## V1.1 — QR codes
+
+Decided on 2026-12-20: one QR code **per piece**, so that each physical piece is identified, not
+only its item. A visitor who scans signs in first; a public page waits for sharing (V1.3).
+
+- **US-1.1.1 A code per piece.** As a collectif, I want each piece to have its own short code, so
+  that a label names that piece and no other.
+    - Eight characters of Crockford's base 32 (no I, L, O, U), printed in two groups « 7K2M 9QXC »;
+      given when the piece is created, never changed; existing pieces get one.
+    - Typed by hand, lower case, spaces, dashes, O for 0 and I or L for 1 are read correctly.
+- **US-1.1.2 Print the labels.** As whoever may change an item, or manages a place, I want a sheet
+  of labels to print, so that I can stick a QR code on every piece.
+    - « Étiquettes QR » on an item's pieces page (its pieces) and on a place's page (the pieces
+      stored there): A4, 3 × 7 labels of 63.5 × 38.1 mm (Avery L7160 and equivalents), each with
+      the QR code, the item's name, the piece's label or the item's reference, and the code.
+    - « Seulement les exemplaires jamais imprimés » prints the new pieces only; at most 420 labels
+      at a time.
+    - Printed by the browser, no script; the QR codes stay black on white in the dark theme.
+- **US-1.1.3 Scan a piece.** As a member, I want scanning a label to show that piece, so that I know
+  which one I hold, where it belongs and in what state.
+    - `/q/<code>`: the item, the piece's label, code, serial number, place (name and city, never the
+      address), condition, kit, and whether it was retired; links to the item and, for its
+      managers, to its pieces.
+    - Same rule as the item page: whoever sees the item; 404 otherwise, so a code tells nothing; a
+      visitor signs in and comes back to the piece.
+- **US-1.1.4 A labelled piece is never lost.** As a collectif, I want a piece whose label I printed
+  to keep its identity, so that a sticker never points to nothing or to another piece.
+    - Lowering a quantity, removing pieces entered by mistake or spreading pieces by import pick the
+      never-printed pieces first; a printed piece that must go is retired, not deleted, and its
+      code still answers, saying when it left.
+
 ## Open points
 
 | Story     | Question                                         | Proposal                                                                     |

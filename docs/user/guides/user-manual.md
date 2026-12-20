@@ -291,6 +291,23 @@ aussi de quoi :
 
 Les exemplaires sans étiquette sont comptés « en vrac ».
 
+## Les QR codes des exemplaires
+
+Chaque exemplaire a son propre code, par exemple « 7K2M 9QXC », et son QR code. Collez-le sur le
+matériel : en le scannant avec l'appareil photo d'un téléphone, on arrive sur la fiche de
+l'exemplaire, avec l'objet, son étiquette, son lieu, son état et son lot. Il faut être connecté et
+voir l'objet ; sinon la page demande de se connecter, puis y revient.
+
+Pour imprimer les étiquettes : **Étiquettes QR** sur la page **Exemplaires** d'un objet (ses
+exemplaires), ou sur la page d'un lieu (tous les exemplaires qui y sont rangés). La page montre une
+planche : imprimez-la (Ctrl + P, ou Partager › Imprimer sur un téléphone) sur une planche A4 de 21
+étiquettes de 63,5 × 38,1 mm (Avery L7160 ou équivalent), à 100 %, sans marges ajoutées.
+**Seulement les exemplaires jamais imprimés** sert après avoir ajouté du matériel.
+
+Un exemplaire dont l'étiquette a été imprimée garde son identité : quand vous baissez une
+quantité, ce sont d'abord les autres qui partent, et s'il doit partir il est **retiré**, pas
+effacé. Son QR code affiche alors la date à laquelle il a été retiré.
+
 ## Les lots
 
 Un **lot** regroupe des exemplaires rangés et déplacés ensemble : la valise rouge avec 8 strips et
