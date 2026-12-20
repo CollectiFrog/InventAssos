@@ -37,7 +37,7 @@ describe('ask to become responsible (US-0.3.3)', () => {
     const page = await client.get(routes.collectifs.show.href({ slug: collectif.slug }))
     assert.equal(page.status, 200)
     assert.match(page.text, /Demander à devenir responsable/)
-    // People of a collectif stay among themselves until V1.1 (ADR 0021).
+    // People of a collectif stay among themselves until V1.3 (ADR 0021).
     assert.doesNotMatch(page.text, /Rita/)
 
     const rita = app.client()

@@ -619,10 +619,10 @@ US-1.0.11 are outside the code. The GDPR expert agent reviews the texts before r
 | US-1.0.5  | What happens to a leaving person's items?        | decided: given to a collectif only by an explicit choice; the others deleted (2026-12-16) |
 | US-0.11.7 | Export format once items have pieces?            | decided: one line per item, place and condition; labels in a column (2026-12-15) |
 | US-0.11.5 | Who manages a collectif's kits?                  | as for its items: its members and responsibles                               |
-| V1.4      | Who books kits for a collectif?                  | decided: any member of the collectif (2026-12-13)                            |
-| V1.1      | Can a share let another collectif edit an item?  | decided: no; shares grant seeing or borrowing (2026-12-14)                   |
+| V1.5      | Who books kits for a collectif?                  | decided: any member of the collectif (2026-12-13)                            |
+| V1.3      | Can a share let another collectif edit an item?  | decided: no; shares grant seeing or borrowing (2026-12-14)                   |
 | —         | How is the models catalogue fed and kept clean?  | open: anyone proposes, the add form finds existing models first; who merges? |
-| V1.3      | How early must a kit be requested?               | decided: a notice period per owner (collectif or person), not per kit        |
+| V1.4      | How early must a kit be requested?               | decided: a notice period per owner (collectif or person), not per kit        |
 | US-0.6.3  | Contact when there is no phone?                  | a form that e-mails the owner without revealing their address                |
 | US-0.2.4  | Can a rejected account apply again?              | yes                                                                          |
 | US-0.2.2  | Link and session duration?                       | link 15 min, single use; session 30 days                                     |

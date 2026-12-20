@@ -153,7 +153,7 @@ R3.9, R4.17, R4.18 added; R5.4, R6.8, R9.3 updated). Done in the code:
   3. a named person who reads the contact address and answers within a month;
   4. checks: the mail provider and its subprocessors stay in the EU and keep no copy of contact
      messages; the web server keeps no access log with IP addresses (or the policy names it);
-  5. the association's phone in the legal notice (LCEN, lawyer).
+  5. ~~the association's phone in the legal notice~~: done, a member's mobile (2026-12-20).
 - **Open, lawyer**: whether the DSA applies to a free service with no advertising (point of contact,
   report form fields, acknowledgement of receipt); the volunteer host's personal details in the
   legal notice (R9.4).

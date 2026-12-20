@@ -18,6 +18,7 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 ### Changed
 
+- The legal notice gives the association's phone number.
 - The privacy policy, the terms and the e-mails were reviewed against the GDPR before V1.0: what is kept and for how long is complete and exact, the right to object and directives after death are stated, and backups are announced as planned, not as running.
 - A moderator who keeps a reported content gives a reason; whoever reported gets it by e-mail, with how to contest. Moderation e-mails say how to contest a decision.
 - Administration › Comptes lists the inactive accounts whose deletion something blocks, to contact the person.

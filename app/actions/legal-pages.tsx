@@ -26,6 +26,8 @@ export function LegalPage(handle: Handle<{ viewer: Viewer }>) {
           <br />
           E-mail : {publisher.email}
           <br />
+          Téléphone : {publisher.phone}
+          <br />
           Site : <a href={publisher.website}>{publisher.website.replace('https://', '')}</a>
         </p>
         <p>

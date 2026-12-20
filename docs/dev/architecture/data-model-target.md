@@ -58,8 +58,8 @@ creates 200 rows.
 - **Visibility.** `visible_items(user)` is the SQL scope of `canSeeItem`, one indexed branch per
   rule (its cost follows what the reader may see, not the inventory's size): staff; mine or my
   collectifs'; a co-member's own item in `collectifs` visibility (the default); one of its pieces in
-  a location I keep; `public` (any active account, V1.1); a share to me or my collectifs, not
-  expired (V1.1). Inactive accounts see nothing.
+  a location I keep; `public` (any active account, V1.3); a share to me or my collectifs, not
+  expired (V1.3). Inactive accounts see nothing.
 - **Stock.** A piece always has a location; a piece in a kit sits where the kit sits, and
   `move_kit` moves the whole content. Anonymous pieces are handled by number (`move_units`,
   `report_units`, `remove_units`), labelled ones one by one (`report_unit`, plain updates). A sold,
@@ -126,8 +126,8 @@ to this model, and the app moves with it, without dual writing.
 |---------|--------|
 | V0.11   | the migration below; tables for photos, sharing and booking created empty |
 | V0.12   | photos (ADR 0041): no migration |
-| V1.1    | sharing: no migration |
-| V1.3–V1.4 | availability and booking of kits: no migration |
+| V1.3    | sharing: no migration |
+| V1.4–V1.5 | availability and booking of kits: no migration |
 
 Before deploying V0.11: count duplicate location names per owner (`inv_fold(trim(name))`, the new
 unique index would refuse them), take a backup, rehearse the migration on a copy of production.
@@ -640,7 +640,7 @@ create trigger item_photos_garbage after update of storage_key or delete on item
   for each row execute function item_photos_garbage();
 
 -- ---------------------------------------------------------------------
--- 5. Sharing (v2: partage), V1.1
+-- 5. Sharing (v2: partage), V1.3
 -- ---------------------------------------------------------------------
 create table shares (
   id          uuid primary key default gen_random_uuid(),
@@ -661,7 +661,7 @@ create index shares_grantee_idx on shares (grantee_id);
 create index shares_owner_idx on shares (owner_id) where owner_id is not null;
 
 -- ---------------------------------------------------------------------
--- 6. Bookings (v2: reservation, reservation_ligne), V1.3 to V1.4
+-- 6. Bookings (v2: reservation, reservation_ligne), V1.4 to V1.5
 --    What is lent is a kit. Lending one piece = a kit of one.
 -- ---------------------------------------------------------------------
 -- One booking = one owner: each owner decides for their own equipment.
@@ -1065,16 +1065,16 @@ begin
     select u.item_id from item_units u join locations lo on lo.id = u.location_id     -- I keep a piece
     where u.retired_at is null and lo.owner_id in (select id from my_actors)
     union
-    select i.id from items i where i.visibility = 'public'                            -- V1.1
+    select i.id from items i where i.visibility = 'public'                            -- V1.3
     union
     select i.id from items i join actors a on a.id = i.owner_id
     where i.visibility is null and a.default_visibility = 'public'
     union
-    select s.item_id from shares s                                                    -- V1.1: one item
+    select s.item_id from shares s                                                    -- V1.3: one item
     where s.item_id is not null and s.grantee_id in (select id from my_actors)
       and (s.expires_at is null or s.expires_at > now())
     union
-    select i.id from shares s join items i on i.owner_id = s.owner_id                 -- V1.1: an inventory
+    select i.id from shares s join items i on i.owner_id = s.owner_id                 -- V1.3: an inventory
     where s.grantee_id in (select id from my_actors)
       and (s.expires_at is null or s.expires_at > now())
   )
