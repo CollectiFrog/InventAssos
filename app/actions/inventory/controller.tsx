@@ -9,7 +9,9 @@ import {
   listInventory,
   listInventoryCities,
 } from '../../data/items.ts'
+import { photoKeysOf } from '../../data/photos.ts'
 import { isActiveStaff, isValidatedUser, itemScopeOf } from '../../permissions.ts'
+import { signedThumbnails } from '../../photos/store.ts'
 import { routes } from '../../routes.ts'
 import { type ActiveFilter, parseItemSort, parseItemView, sortParam } from '../../ui/item-table.tsx'
 import { forbidden, requireUser } from '../guards.tsx'
@@ -47,6 +49,17 @@ export default createController(routes.inventory, {
       const { items, total } = await listInventory(db, { scope, page, pageSize, filters, sort })
       const pageCount = Math.max(1, Math.ceil(total / pageSize))
       const counts = await countVisibleItems(db, scope)
+      // The listing already kept only items the actor may see; their photos come with them.
+      const thumbnails =
+        view === 'grille' && context.photos
+          ? signedThumbnails(
+              context.photos.urlSecret,
+              await photoKeysOf(
+                db,
+                items.map((item) => item.id),
+              ),
+            )
+          : undefined
 
       // Same URL with some parameters changed; any change but the page goes back to page 1.
       const hrefWith = (changes: Record<string, string>) => {
@@ -98,6 +111,7 @@ export default createController(routes.inventory, {
           sort={sort}
           sortValue={sortParam(sort)}
           view={view}
+          thumbnails={thumbnails}
           activeFilters={activeFilters}
           hrefWith={hrefWith}
           categories={categories}

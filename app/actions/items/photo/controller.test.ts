@@ -11,7 +11,7 @@ import { createTestItem } from '../../../../test/items.ts'
 import { createTestLocation } from '../../../../test/locations.ts'
 import { phonePhoto } from '../../../../test/photos.ts'
 import { createActiveUser } from '../../../../test/users.ts'
-import { findItemPhoto } from '../../../data/photos.ts'
+import { findItemPhoto, setPhotoHidden } from '../../../data/photos.ts'
 import type { Item } from '../../../data/tables.ts'
 import { routes } from '../../../routes.ts'
 
@@ -20,6 +20,7 @@ describe('item photo (US-0.12.1)', () => {
   let app: TestApp
   let rita: TestClient
   let item: Item
+  let frogSlug: string
 
   before(async () => {
     db = await openTestDatabase()
@@ -29,12 +30,19 @@ describe('item photo (US-0.12.1)', () => {
     const ritaUser = await createActiveUser(db, 'Rita', 'rita@example.org')
     await createActiveUser(db, 'Zoé', 'zoe@example.org')
     const frog = await createActiveCollectif(db, 'Frog', ritaUser.id)
+    frogSlug = frog.slug
     const local = await createTestLocation(db, { collectifId: frog.id }, 'Local')
     item = await createTestItem(db, {
       locationId: local.id,
       owner: { collectifId: frog.id },
       createdBy: ritaUser.id,
       name: 'Console',
+    })
+    await createTestItem(db, {
+      locationId: local.id,
+      owner: { collectifId: frog.id },
+      createdBy: ritaUser.id,
+      name: 'Barnum',
     })
     app = createTestApp(db)
     rita = app.client()
@@ -175,5 +183,41 @@ describe('item photo (US-0.12.1)', () => {
       /photo/i,
     )
     assert.match((await client.get(page())).text, /Les photos ne sont pas encore activées/)
+  })
+
+  it('shows the small photo on grid cards, a placeholder without one, and none in the list', async () => {
+    await upload(rita, await phonePhoto())
+    const collectifPage = routes.collectifs.show.href({ slug: frogSlug })
+
+    const grid = (await rita.get(`${collectifPage}?vue=grille`)).text
+    assert.equal(grid.match(/<li class="card item-card">/g)?.length, 2)
+    const thumbnails = [...grid.matchAll(/<img src="([^"]+)" alt=""/g)].map((m) => m[1])
+    assert.equal(thumbnails.length, 1)
+    assert.match(thumbnails[0] ?? '', /\/small\?exp=/)
+    assert.equal(grid.match(/item-thumb item-thumb-empty/g)?.length, 1)
+    const served = await app.client().get((thumbnails[0] ?? '').replaceAll('&amp;', '&'))
+    assert.equal(served.status, 200)
+
+    const inventory = (await rita.get(`${routes.inventory.index.href()}?vue=grille`)).text
+    assert.match(inventory, /<img src="[^"]+\/small\?exp=/)
+
+    const list = (await rita.get(collectifPage)).text
+    assert.doesNotMatch(list, /item-thumb/)
+  })
+
+  it('leaves a hidden photo out of the grid, and the placeholders out when photos are off', async () => {
+    await upload(rita, await phonePhoto())
+    await setPhotoHidden(db, item.id, true)
+    const gridUrl = `${routes.collectifs.show.href({ slug: frogSlug })}?vue=grille`
+    const grid = (await rita.get(gridUrl)).text
+    assert.doesNotMatch(grid, /<img src="[^"]+\/small/)
+    assert.equal(grid.match(/item-thumb-empty/g)?.length, 2)
+
+    const off = createTestApp(db, { photos: null })
+    const client = off.client()
+    await signIn(off, client, 'rita@example.org')
+    const plain = (await client.get(gridUrl)).text
+    assert.equal(plain.match(/<li class="card">/g)?.length, 2)
+    assert.doesNotMatch(plain, /item-thumb/)
   })
 })
