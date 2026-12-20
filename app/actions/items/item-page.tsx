@@ -31,6 +31,13 @@ export interface ItemPageProps {
   photo?: { url: string; width: number; height: number; hidden?: boolean } | null
   /** Its photo is hidden while moderators look at a report, and the viewer may change it. */
   photoUnderReview?: boolean
+  /** Who sees it, for whoever may choose (US-1.3.3). */
+  visibilityForm?: {
+    csrfToken: string
+    current: 'private' | 'collectifs' | 'public' | null
+    ownerDefault: 'private' | 'collectifs' | 'public'
+    personal: boolean
+  }
   /** Its catalogue model, whose sheet completes the page (US-1.2.2). */
   model?: CatalogueModel | null
   /** The report form, for whoever sees the item without managing it (US-1.0.8). */
@@ -40,6 +47,57 @@ export interface ItemPageProps {
   /** « Retour » on phones (`backHref`). */
   back?: string
   notice?: string
+}
+
+/** Labels of an item's own visibility (US-1.3.3), by whose item it is. */
+function visibilityLabel(level: 'private' | 'collectifs' | 'public', personal: boolean): string {
+  if (level === 'public') return 'tous les membres de la plateforme, sans le lieu'
+  if (level === 'private') return 'moi seulement'
+  return personal ? 'les membres de mes collectifs' : 'les membres du collectif seulement'
+}
+
+/** « Visible de » for whoever chooses: the owner's default, or this item's own (US-1.3.3). */
+function VisibilityForm(
+  handle: Handle<{
+    itemId: string
+    csrfToken: string
+    current: 'private' | 'collectifs' | 'public' | null
+    ownerDefault: 'private' | 'collectifs' | 'public'
+    personal: boolean
+  }>,
+) {
+  return () => {
+    const { itemId, csrfToken, current, ownerDefault, personal } = handle.props
+    const levels = personal
+      ? (['private', 'collectifs', 'public'] as const)
+      : (['collectifs', 'public'] as const)
+    const defaultLabel = personal
+      ? `Comme mon réglage (${visibilityLabel(ownerDefault, true)})`
+      : `Comme le collectif (${ownerDefault === 'public' ? 'toute la plateforme' : 'ses membres et partenaires'})`
+    return (
+      <form
+        method="post"
+        action={routes.items.visibility.href({ itemId })}
+        class="inline-form visibility-form"
+      >
+        <CsrfField token={csrfToken} />
+        <label for="field-visibilite">Visible de</label>
+        <select id="field-visibilite" name="visibilite">
+          <option value="" selected={current === null}>
+            {defaultLabel}
+          </option>
+          {levels.map((level) => (
+            <option value={level} selected={current === level}>
+              {visibilityLabel(level, personal).replace(/^./, (c) => c.toUpperCase())}
+            </option>
+          ))}
+        </select>
+        <button type="submit" class="secondary small">
+          Enregistrer
+        </button>
+      </form>
+    )
+  }
 }
 
 /** Digits and "+" only, for tel: and sms: links. */
@@ -114,6 +172,7 @@ export function ItemPage(handle: Handle<ItemPageProps>) {
       photoUnderReview,
       reportHref,
       model,
+      visibilityForm,
     } = handle.props
     // An item has no section of its own: the trail follows its owning collectif, else Rechercher.
     const trail = item.ownerSlug
@@ -347,6 +406,7 @@ export function ItemPage(handle: Handle<ItemPageProps>) {
                 <Linkified text={item.description} />
               </p>
             ) : null}
+            {visibilityForm ? <VisibilityForm itemId={item.id} {...visibilityForm} /> : null}
             {reportHref ? (
               <p class="status">
                 Un problème avec cet objet ? <a href={reportHref}>Signaler</a>

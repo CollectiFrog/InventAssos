@@ -26,7 +26,7 @@ export const host = {
 export const privacyContact = publisher.email
 
 /** Date the privacy policy and the terms were last changed, shown on both pages. */
-export const legalUpdatedOn = '19 décembre 2026'
+export const legalUpdatedOn = '21 décembre 2026'
 
 /** Youngest age allowed to sign up (US-1.0.2, decided on 2026-12-16). */
 export const minimumAge = 15

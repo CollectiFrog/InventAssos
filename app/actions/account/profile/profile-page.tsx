@@ -3,6 +3,7 @@ import { appName, appVersion } from '../../../brand.ts'
 import { privacyContact } from '../../../legal.ts'
 import { routes } from '../../../routes.ts'
 import { CsrfField, ErrorSummary, type FieldErrors } from '../../../ui/form.tsx'
+import { personalVisibilityLabels } from '../../../ui/labels.ts'
 import { Layout, SignOutButton, ThemeSwitch, type Viewer } from '../../../ui/layout.tsx'
 import { EditableSettingRow, SettingRow } from '../../../ui/settings.tsx'
 
@@ -36,6 +37,8 @@ export interface ProfilePageProps {
   values: { name: string; phone: string }
   /** When the person chose to show their phone (US-1.0.3); null: not shown. */
   phoneSharedAt: Date | null
+  /** Who sees the person's own equipment by default (US-1.3.3). */
+  itemVisibility?: 'private' | 'collectifs' | 'public'
   /** The person's latest sign-ins (US-1.0.7). */
   signIns: readonly { at: Date; method: 'link' | 'password' }[]
   /** The person's collectifs, linked from their row. */
@@ -57,6 +60,7 @@ export function ProfilePage(handle: Handle<ProfilePageProps>) {
       email,
       values,
       phoneSharedAt,
+      itemVisibility = 'collectifs',
       signIns,
       collectifs,
       hasPassword,
@@ -131,6 +135,29 @@ export function ProfilePage(handle: Handle<ProfilePageProps>) {
                 </button>
               </form>
             )}
+          </SettingRow>
+          <SettingRow
+            id="visibilite"
+            label="Mon matériel perso"
+            value={personalVisibilityLabels[itemVisibility]}
+          >
+            <form method="post" action={routes.account.profile.action.href()} class="inline-form">
+              <CsrfField token={csrfToken} />
+              <input type="hidden" name="intent" value="visibilite" />
+              <label for="field-visibilite" class="visually-hidden">
+                Qui voit mon matériel perso
+              </label>
+              <select id="field-visibilite" name="visibilite">
+                {(['private', 'collectifs', 'public'] as const).map((level) => (
+                  <option value={level} selected={level === itemVisibility}>
+                    {personalVisibilityLabels[level]}
+                  </option>
+                ))}
+              </select>
+              <button type="submit" class="secondary small">
+                Enregistrer
+              </button>
+            </form>
           </SettingRow>
         </div>
         <div class="setting-rows">

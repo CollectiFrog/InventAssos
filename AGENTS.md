@@ -102,8 +102,9 @@ Project-specific rules go below this line, kept short.
 - **Audit log stores IDs only**: never a name, e-mail or phone (`docs/adr/0010-personal-data-retention.md`).
 - **Exact addresses never leave the owner.** Other users, exports and APIs get the city only:
   pass every location through `redactLocation(location, canSeeFullAddress(actor, location))`.
-- **Inventory stays within collectifs** until V1.3: every page and listing filters items with
-  `canSeeItem`'s rule; a non-member gets 404 (`docs/adr/0021-inventory-within-collectifs.md`).
+- **Inventory stays within collectifs unless its owner shares it** (`docs/adr/0043-sharing-beyond-collectifs.md`):
+  every full page and listing filters items with `canSeeItem`'s rule; a shared item is only a card
+  (`canSeeSharedItem`: no place, pieces or history); anyone else gets 404.
 - **Ownership ≠ storage.** An item has one owner (collectif xor person); each of its pieces
   (`item_units`) has one location; never merge the two (`docs/adr/0009-ownership-and-locations.md`,
   ADR 0040).

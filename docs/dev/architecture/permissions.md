@@ -33,8 +33,10 @@ Import and export of a collectif are for its responsibles for now; members may c
 only, and only while they may still import into its location; anyone else gets the same 404 as
 for an expired or unknown import.
 
-Visibility ([ADR 0021](../../adr/0021-inventory-within-collectifs/)), from V0.7: an item is seen
-only by the people who keep it, until sharing arrives in V1.3. "A person of C" is a responsible of
+Visibility ([ADR 0021](../../adr/0021-inventory-within-collectifs/), superseded by
+[ADR 0043](../../adr/0043-sharing-beyond-collectifs/)), from V0.7: an item is seen only by the
+people who keep it; from V1.3 its owner may also show it to partner collectifs or the whole
+platform, as a card (see below). "A person of C" is a responsible of
 C, and from V0.8 a member too; a user who belongs to several collectifs gets the union of their
 rows. Every listing (dashboard, search, collectif page, person page, history, export) filters with
 the same rule as `canSeeItem`, in SQL; a page for an item or a person one may not see answers 404,
@@ -78,6 +80,9 @@ and sign out; pending and rejected ones may also sign in again and choose a pass
 | Create, fill, move, rename or dissolve own kit            | yes                              | yes                                 | yes                                                   | yes                                                   | yes                          |
 | See C's kit                                               | yes                              | yes                                 | yes                                                   | yes                                                   | no                           |
 | Give or change an item's reference                        | yes                              | if owner                            | if owned by C, or owner                               | if owned by C, or owner                               | if owner                     |
+| Choose who sees C's equipment (US-1.3.1, US-1.3.2)        | yes                              | no                                  | yes                                                   | no                                                    | no                           |
+| Choose who sees one item (US-1.3.3)                       | yes                              | if owner                            | if owned by C, or owner                               | if owner                                              | if owner                     |
+| See a shared item's card (US-1.3.4)                       | full page instead                | full page instead                   | if shared with C or public                            | if shared with C or public                            | if public, or shared with their collectif |
 | See a model of the shared catalogue (US-1.2.2)            | yes                              | yes                                 | yes                                                   | yes                                                   | yes                          |
 | Validate, correct or merge a catalogue model              | yes                              | yes                                 | no                                                    | no                                                    | no                           |
 | See a piece from its QR code (US-1.1.3)                   | yes                              | yes                                 | if they see the item                                  | if they see the item                                  | if they see the item         |
@@ -143,6 +148,15 @@ An item's photo (US-0.12.1, ADR 0041) follows the item: whoever may change the i
 or removes it; whoever may see the item sees it. The page that shows the item signs the photo's
 URL for one to two hours, so the photo route itself checks the signature only, with no session and
 no query; a URL copied elsewhere works until it expires.
+
+Sharing (US-1.3, [ADR 0043](../../adr/0043-sharing-beyond-collectifs/)): an item's effective
+visibility is its own `visibility`, else its owner's `default_visibility` (`collectifs` by default:
+nothing is shared until chosen). A person's `private` items leave their co-members' sight (only the
+places that keep them still show them). `public`, or a whole inventory shared with a collectif
+(`shares`), opens a **card** to the others: `canSeeSharedItem`, never `canSeeItem`, so the place,
+its notes, the pieces, the QR code, the kits and the history stay closed. An item set to
+`collectifs` stays with its owner's people whatever the owner shares. A collectif's sharing is
+chosen by its responsibles or an admin, never a moderator; a person's items by the person.
 
 The shared catalogue (US-1.2): typing a brand and a model on an item links it to a model, created
 « proposed » when new; the catalogue holds no personal data, so every validated user reads a

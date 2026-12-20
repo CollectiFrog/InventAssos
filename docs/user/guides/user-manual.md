@@ -74,9 +74,27 @@ Chaque collectif garde son inventaire pour lui. Vous voyez un objet quand :
 - il vous appartient, ou appartient à une personne de l'un de vos collectifs ;
 - il est rangé dans l'un de vos lieux, ou dans un lieu de l'un de vos collectifs.
 
-Les autres collectifs n'apparaissent que par leur nom et leur présentation : ni leur matériel, ni
-leurs lieux, ni leurs membres. La page d'une personne, et son téléphone, ne s'affichent qu'aux
-personnes qui partagent un collectif avec elle. Le partage avec d'autres collectifs viendra plus tard.
+Les autres collectifs n'apparaissent que par leur nom et leur présentation : ni leurs lieux, ni
+leurs membres, ni leur matériel, sauf ce qu'ils ont choisi de partager. La page d'une personne, et
+son téléphone, ne s'affichent qu'aux personnes qui partagent un collectif avec elle.
+
+## Partager son matériel
+
+Par défaut, rien n'est partagé. Pour ouvrir le matériel d'un collectif, un responsable choisit
+**Partage** (l'icône des personnes) sur la page du collectif :
+
+- **Les membres du collectif seulement** : comme avant ;
+- **Les membres et les collectifs partenaires choisis** : cochez les collectifs avec qui vous
+  travaillez ; leurs membres voient votre matériel (vous ne voyez pas le leur pour autant) ;
+- **Tous les membres de la plateforme**.
+
+Hors du collectif, on ne voit qu'une **fiche** de chaque objet : nom, photo, catégorie, état,
+quantité, ville et propriétaire, avec **Écrire** pour vous contacter. Jamais le lieu exact, ses
+notes, les exemplaires, les QR codes ni l'historique. La recherche montre ces fiches avec la ville.
+
+Un objet peut garder son propre réglage : **Visible de**, sur sa page, pour ceux qui choisissent
+le partage. Votre matériel perso suit **Mon compte › Mon matériel perso** : moi seulement, les
+membres de mes collectifs (par défaut), ou toute la plateforme.
 
 ## Parcourir l'inventaire
 

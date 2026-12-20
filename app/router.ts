@@ -15,6 +15,7 @@ import deletionRequestsController from './actions/collectifs/deletions/controlle
 import editCollectifController from './actions/collectifs/edit/controller.tsx'
 import collectifMembersController from './actions/collectifs/members/controller.tsx'
 import requestCollectifController from './actions/collectifs/request/controller.tsx'
+import collectifSharingController from './actions/collectifs/sharing/controller.tsx'
 import controller from './actions/controller.tsx'
 import exportsController from './actions/exports/controller.ts'
 import healthController from './actions/health/controller.ts'
@@ -73,6 +74,7 @@ export function createAppRouter(deps: AppDependencies) {
   router.map(routes.collectifs.deletions, deletionRequestsController)
   router.map(routes.collectifs.request, requestCollectifController)
   router.map(routes.collectifs.edit, editCollectifController)
+  router.map(routes.collectifs.sharing, collectifSharingController)
   router.map(routes.health, healthController)
   router.map(routes.inventory, inventoryController)
   router.map(routes.exports, exportsController)

@@ -318,13 +318,15 @@ export interface ItemSummary {
 }
 
 function toSummary(row: Record<string, unknown>): ItemSummary {
+  // A shared item's place stays with its owner's people (US-1.3.4): the city only.
+  const placeShown = row.full_access !== false
   return {
     id: String(row.id),
     name: String(row.name),
     quantity: Number(row.quantity),
     categoryName: String(row.category_name),
-    locationId: String(row.location_id),
-    locationName: String(row.location_name),
+    locationId: placeShown ? String(row.location_id) : '',
+    locationName: placeShown ? String(row.location_name) : '',
     city: String(row.city),
     ownerName: String(row.owner_name ?? ''),
     ownerUserId: row.owner_user_id == null ? null : String(row.owner_user_id),
@@ -386,16 +388,40 @@ function visibleIn(scope: ItemScope) {
   return sql`(
     i.owner_id = ${scope.userId}
     or i.owner_id = any(${ids}::uuid[])
-    or exists (
+    or (exists (
       select 1 from collectif_members vr
       where vr.user_id = i.owner_id and vr.status = 'active'
         and vr.collectif_id = any(${ids}::uuid[])
-    )
+    ) and ${effectiveVisibility} <> 'private')
     or exists (
       select 1 from item_units vu join locations vl on vl.id = vu.location_id
       where vu.item_id = i.id and (vu.retired_at is null or i.archived_at is not null)
         and (vl.owner_id = ${scope.userId} or vl.owner_id = any(${ids}::uuid[]))
     )
+  )`
+}
+
+/** An item's visibility: its own, or else its owner's default (US-1.3.1, US-1.3.3). */
+const effectiveVisibility = sql`coalesce(i.visibility, (
+  select va.default_visibility from actors va where va.id = i.owner_id
+))`
+
+/**
+ * Items shared with the scope beyond `visibleIn` (US-1.3, ADR 0043): open to the whole platform,
+ * or an inventory shared with the person or one of their collectifs, unless the item itself is
+ * kept to its owner's people. Only the search lists these, as a card without its place.
+ */
+function sharedIn(scope: ItemScope) {
+  if (scope.everything) return sql`false`
+  const actors = [scope.userId, ...scope.collectifIds]
+  return sql`(
+    ${effectiveVisibility} = 'public'
+    or (i.visibility is null and exists (
+      select 1 from shares vs
+      where vs.owner_id = i.owner_id and vs.item_id is null
+        and vs.grantee_id = any(${actors}::uuid[])
+        and (vs.expires_at is null or vs.expires_at > now())
+    ))
   )`
 }
 
@@ -435,6 +461,10 @@ export interface ItemDetails extends Item {
   contactPhone: string | null
   /** Collectifs the owning person belongs to, for `canSeeItem` and `canSeePerson`. */
   ownerCollectifIds: string[]
+  /** Who sees it: its own visibility, or its owner's default (US-1.3). */
+  effectiveVisibility: 'private' | 'collectifs' | 'public'
+  /** Collectifs and people its owner's inventory is shared with, unless the item opts out. */
+  sharedWith: string[]
 }
 
 /** Loads an item with its category, location and owner names. */
@@ -452,7 +482,12 @@ export async function findItemDetails(db: Database, id: string): Promise<ItemDet
            (select string_agg(r.collectif_id::text, ',') from collectif_members r
             join collectifs rc on rc.id = r.collectif_id
             where r.user_id = i.owner_id and r.status = 'active' and rc.status = 'active'
-           ) as owner_collectif_ids
+           ) as owner_collectif_ids,
+           ${effectiveVisibility} as effective_visibility,
+           (select string_agg(vs.grantee_id::text, ',') from shares vs
+            where i.visibility is null and vs.owner_id = i.owner_id and vs.item_id is null
+              and (vs.expires_at is null or vs.expires_at > now())
+           ) as shared_with
     from items i ${summaryJoins} ${locationOwnerJoins}
     where i.id = ${id}
   `)
@@ -470,6 +505,9 @@ export async function findItemDetails(db: Database, id: string): Promise<ItemDet
     contactPhone: row.contact_phone == null ? null : String(row.contact_phone),
     ownerUserId: item.owner_user_id,
     ownerCollectifIds: idList(row.owner_collectif_ids),
+    effectiveVisibility: (row.effective_visibility ??
+      'collectifs') as ItemDetails['effectiveVisibility'],
+    sharedWith: idList(row.shared_with),
   }
 }
 
@@ -584,7 +622,11 @@ export async function listInventory(
   },
 ): Promise<InventoryPage> {
   const f = options.filters ?? {}
-  const conditions = [sql`i.archived_at is null`, visibleIn(options.scope)]
+  // Shared items too (US-1.3.4): a card each, without the place.
+  const conditions = [
+    sql`i.archived_at is null`,
+    sql`(${visibleIn(options.scope)} or ${sharedIn(options.scope)})`,
+  ]
   if (f.query) {
     conditions.push(sql`inv_fold(concat_ws(' ', i.name, i.ref, i.brand, i.model, i.description))
       like '%' || inv_fold(${likeLiteral(f.query)}) || '%'`)
@@ -598,7 +640,8 @@ export async function listInventory(
   const offset = (Math.max(1, options.page) - 1) * options.pageSize
   const count = await db.exec(sql`select count(*)::int as n from items i ${summaryJoins} ${where}`)
   const result = await db.exec(sql`
-    select ${summaryColumns} from items i ${summaryJoins} ${where}
+    select ${summaryColumns}, ${visibleIn(options.scope)} as full_access
+    from items i ${summaryJoins} ${where}
     ${orderBy(options.sort)}
     limit ${options.pageSize} offset ${offset}
   `)
@@ -609,7 +652,7 @@ export async function listInventory(
 export async function listInventoryCities(db: Database, scope: ItemScope): Promise<string[]> {
   const result = await db.exec(sql`
     select distinct l.city from items i ${stockJoin} join locations l on l.id = st.location_id
-    where i.archived_at is null and ${visibleIn(scope)} order by l.city
+    where i.archived_at is null and (${visibleIn(scope)} or ${sharedIn(scope)}) order by l.city
   `)
   return (result.rows ?? []).map((row) => String(row.city))
 }
