@@ -21,7 +21,7 @@ Pages and copy are in French; this page uses their French names.
    created from the add form.
 5. **Owner and location always visible** on an item: ownership ≠ storage
    ([ADR 0009](../../adr/0009-ownership-and-locations/)), and only the city is shown to others.
-6. **My collectifs only**: until V1.1 every list shows only what the user may see — their
+6. **My collectifs only**: until V1.3 every list shows only what the user may see — their
    collectifs' equipment and what they hold ([ADR 0021](../../adr/0021-inventory-within-collectifs/));
    other collectifs appear only in the directory, without their equipment.
 7. **Plain French**, the words of the field ("Mon matériel", "Rangé à", "Appartient à").

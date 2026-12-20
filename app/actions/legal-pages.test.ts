@@ -28,6 +28,7 @@ describe('legal pages and information at sign-up (US-1.0.1, US-1.0.2)', () => {
     assert.equal(legal.status, 200)
     assert.match(legal.text, new RegExp(`RNA : ${publisher.rna}`))
     assert.match(legal.text, /Directeur de la publication/)
+    assert.match(legal.text, new RegExp(`Téléphone : ${publisher.phone}`))
     assert.match(legal.text, /Hébergement/)
 
     const privacy = await client.get(routes.privacy.href())

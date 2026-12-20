@@ -1,5 +1,5 @@
 // The tables migration 0023 creates empty for later versions (ADR 0040, US-0.11.1): the rules they
-// hold in SQL are tested now, so that V0.12 (photos), V1.1 (sharing) and V1.4 (booking) start from
+// hold in SQL are tested now, so that V0.12 (photos), V1.3 (sharing) and V1.5 (booking) start from
 // a schema that is known to work.
 import * as assert from 'remix/assert'
 import { type Database, sql } from 'remix/data-table'

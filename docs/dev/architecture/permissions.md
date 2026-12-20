@@ -34,7 +34,7 @@ only, and only while they may still import into its location; anyone else gets t
 for an expired or unknown import.
 
 Visibility ([ADR 0021](../../adr/0021-inventory-within-collectifs/)), from V0.7: an item is seen
-only by the people who keep it, until sharing arrives in V1.1. "A person of C" is a responsible of
+only by the people who keep it, until sharing arrives in V1.3. "A person of C" is a responsible of
 C, and from V0.8 a member too; a user who belongs to several collectifs gets the union of their
 rows. Every listing (dashboard, search, collectif page, person page, history, export) filters with
 the same rule as `canSeeItem`, in SQL; a page for an item or a person one may not see answers 404,

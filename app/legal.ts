@@ -9,6 +9,8 @@ export const publisher = {
   rna: 'W353025361',
   journalOfficiel: 'Publication au Journal officiel : 12 août 2025, annonce n° 768',
   email: 'contact@collecti-frog.fr',
+  // The association has no line of its own: a member's mobile, given for this (2026-12-20).
+  phone: '06 62 59 32 04',
   director: 'Romain Henry (président)',
   website: 'https://collecti-frog.fr',
 } as const
