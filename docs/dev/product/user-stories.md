@@ -615,7 +615,9 @@ US-1.0.11 are outside the code. The GDPR expert agent reviews the texts before r
 ## V1.1 — QR codes
 
 Decided on 2026-12-20: one QR code **per piece**, so that each physical piece is identified, not
-only its item. A visitor who scans signs in first; a public page waits for sharing (V1.3).
+only its item. A visitor who scans signs in first; a public page waits for sharing (V1.3). The QR
+code holds the link, read by the phone's own camera; no scanner inside the site (validated the same
+day).
 
 - **US-1.1.1 A code per piece.** As a collectif, I want each piece to have its own short code, so
   that a label names that piece and no other.
