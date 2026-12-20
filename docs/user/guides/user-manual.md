@@ -260,6 +260,18 @@ sera rangé et à qui il appartient : vérifiez ces deux choix avant d'enregistr
 
 Un lieu qui contient encore du matériel ne peut pas être supprimé : déplacez d'abord le matériel.
 
+## Le catalogue des modèles
+
+Quand vous tapez une **Marque** et un **Modèle**, le formulaire propose ceux que la plateforme
+connaît déjà (le catalogue partagé, commun à tous les collectifs). Prenez-en un si c'est le bon : le
+même matériel porte alors le même nom partout. Un modèle nouveau entre au catalogue en même temps
+que votre objet ; les modérateurs le vérifient ensuite.
+
+Sur la page d'un objet, le nom du modèle mène à sa **fiche** : marque, gamme, catégorie, valeur à
+neuf, puissance, poids, dimensions. Ces données s'affichent aussi sur l'objet ; sa propre valeur à
+neuf, si vous l'avez saisie, passe avant celle de la fiche. Une erreur dans une fiche ? Signalez-la
+à un modérateur.
+
 ## Modifier du matériel
 
 Sur la page d'un objet, **Modifier** est proposé à son propriétaire (vous, ou les responsables du

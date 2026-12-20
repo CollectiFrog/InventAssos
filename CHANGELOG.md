@@ -6,6 +6,10 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 ## [Unreleased]
 
+### Added
+
+- **Shared catalogue of models**: the item form suggests the brands and models already known; a new one joins the catalogue. Each model has a sheet (range, value, power, weight, dimensions) shown on its items' pages. Moderators validate, correct and merge duplicates in Administration › **Catalogue**. The items already in the inventory join the catalogue at once.
+
 ## [1.1.0] - 2026-12-20
 
 ### Added

@@ -11,6 +11,7 @@ import {
   listItemsStoredAtHomeOf,
   listOwnerContactEmails,
 } from '../../data/items.ts'
+import { findModel } from '../../data/models.ts'
 import { findItemPhoto } from '../../data/photos.ts'
 import { sendSafely } from '../../mail/mailer.ts'
 import { itemContactMail } from '../../mail/messages.ts'
@@ -129,6 +130,7 @@ export default createController(routes.items, {
               : routes.inventory.index.href(),
           )}
           canEdit={editable}
+          model={item.model_id ? await findModel(context.db, item.model_id) : null}
           photo={photo}
           photoUnderReview={stored?.hidden === true && !seesPhoto && canChangeItem(actor, item)}
           reportHref={

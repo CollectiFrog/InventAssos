@@ -98,6 +98,10 @@ export const routes = route({
     /** Report the item or its photo to the moderators (US-1.0.8). */
     report: form('/materiel/:itemId/signaler'),
   },
+  /** A model of the shared catalogue (US-1.2.2): its data sheet. */
+  models: {
+    show: get('/modeles/:modelId'),
+  },
   /** A piece's QR code (US-1.1.3): the short address its label points to. */
   pieces: {
     show: get('/q/:code'),
@@ -146,6 +150,13 @@ export const routes = route({
       index: get('/admin/equipe'),
       name: post('/admin/equipe'),
       remove: post('/admin/equipe/:userId/retirer'),
+    },
+    /** The shared catalogue (US-1.2.3, US-1.2.4): validate, correct and merge models. */
+    catalogue: {
+      index: get('/admin/catalogue'),
+      show: get('/admin/catalogue/:modelId'),
+      save: post('/admin/catalogue/:modelId'),
+      merge: post('/admin/catalogue/:modelId/fusionner'),
     },
     /** Reports waiting for a decision, and the decision on one (US-1.0.8). */
     reports: {

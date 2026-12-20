@@ -56,6 +56,8 @@ export interface TextFieldProps {
   placeholder?: string
   /** A link at the end of the label's line, outside the label (« Mot de passe oublié ? »). */
   aside?: RemixNode
+  /** The ID of a `<datalist>` whose values the browser suggests (no script). */
+  list?: string
 }
 
 /** A labelled input with its hint and error message, linked for screen readers. */
@@ -95,6 +97,7 @@ export function TextField(handle: Handle<TextFieldProps>) {
           autoComplete={p.autoComplete}
           maxLength={p.maxLength}
           placeholder={p.placeholder}
+          list={p.list}
           title={hoverText(p.hint)}
           aria-invalid={p.error ? 'true' : undefined}
           aria-describedby={describedBy || undefined}

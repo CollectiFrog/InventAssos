@@ -1,6 +1,7 @@
 import type { Handle, RemixNode } from 'remix/component'
 
 import type { ItemDetails } from '../../data/items.ts'
+import type { CatalogueModel } from '../../data/models.ts'
 import { routes } from '../../routes.ts'
 import { CsrfField } from '../../ui/form.tsx'
 import { Icon, IconButton, IconLink } from '../../ui/icons.tsx'
@@ -30,6 +31,8 @@ export interface ItemPageProps {
   photo?: { url: string; width: number; height: number; hidden?: boolean } | null
   /** Its photo is hidden while moderators look at a report, and the viewer may change it. */
   photoUnderReview?: boolean
+  /** Its catalogue model, whose sheet completes the page (US-1.2.2). */
+  model?: CatalogueModel | null
   /** The report form, for whoever sees the item without managing it (US-1.0.8). */
   reportHref?: string
   /** The photo page, for those who may change the item while photos are on. */
@@ -110,6 +113,7 @@ export function ItemPage(handle: Handle<ItemPageProps>) {
       photoHref,
       photoUnderReview,
       reportHref,
+      model,
     } = handle.props
     // An item has no section of its own: the trail follows its owning collectif, else Rechercher.
     const trail = item.ownerSlug
@@ -284,7 +288,13 @@ export function ItemPage(handle: Handle<ItemPageProps>) {
               {item.model ? (
                 <>
                   <dt>Modèle</dt>
-                  <dd>{item.model}</dd>
+                  <dd>
+                    {model ? (
+                      <a href={routes.models.show.href({ modelId: model.id })}>{item.model}</a>
+                    ) : (
+                      item.model
+                    )}
+                  </dd>
                 </>
               ) : null}
               {item.serial_number ? (
@@ -303,6 +313,32 @@ export function ItemPage(handle: Handle<ItemPageProps>) {
                 <>
                   <dt>Valeur à neuf</dt>
                   <dd>{formatEuros(item.replacement_value)}</dd>
+                </>
+              ) : model?.replacementValue != null ? (
+                <>
+                  <dt>Valeur à neuf</dt>
+                  <dd>
+                    {formatEuros(model.replacementValue)}{' '}
+                    <span class="status">(fiche du modèle)</span>
+                  </dd>
+                </>
+              ) : null}
+              {model?.specs.powerW != null ? (
+                <>
+                  <dt>Puissance</dt>
+                  <dd>{model.specs.powerW} W</dd>
+                </>
+              ) : null}
+              {model?.specs.weightKg != null ? (
+                <>
+                  <dt>Poids</dt>
+                  <dd>{String(model.specs.weightKg).replace('.', ',')} kg</dd>
+                </>
+              ) : null}
+              {model?.specs.dimensions ? (
+                <>
+                  <dt>Dimensions</dt>
+                  <dd>{model.specs.dimensions}</dd>
                 </>
               ) : null}
             </dl>
