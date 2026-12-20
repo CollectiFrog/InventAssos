@@ -6,10 +6,12 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-20
+
 ### Added
 
 - **Signaler**: report an item or its photo from its page, or any content through the public form « Signaler un contenu » at the foot of every page, no account needed. Moderators answer within a month in Administration › **Signalements**: they can hide a photo while they look, remove it (the owner gets the reason) or keep it; whoever reported is told the decision.
-- **Mes données**: download everything the platform keeps about you, as a file.
+- **Mes données**: download a copy of your data (account, collectifs, places, items, sign-ins, reports), as a file.
 - **Supprimer mon compte** works: you choose which of your items stored at a collectif you give it, the rest is removed, your access ends and your data is erased at once (backups within 30 days).
 - Legal notice, privacy policy and terms of use, linked at the foot of every page: who runs AssoMatos, what it does with your data, who sees it, how long it is kept, and your rights.
 - Signing up asks to confirm being 15 or older, and says who processes your data and why.
@@ -229,7 +231,8 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 [X.Y.Z]: https://github.com/CollectiFrog/InventAssos/compare/vX.Y.(Z-1)...vX.Y.Z
 -->
 
-[Unreleased]: https://github.com/CollectiFrog/InventAssos/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/CollectiFrog/InventAssos/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/CollectiFrog/InventAssos/compare/v0.13.0...v1.0.0
 [0.13.0]: https://github.com/CollectiFrog/InventAssos/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/CollectiFrog/InventAssos/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/CollectiFrog/InventAssos/compare/v0.10.3...v0.11.0
