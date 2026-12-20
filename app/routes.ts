@@ -98,6 +98,15 @@ export const routes = route({
     /** Report the item or its photo to the moderators (US-1.0.8). */
     report: form('/materiel/:itemId/signaler'),
   },
+  /** A piece's QR code (US-1.1.3): the short address its label points to. */
+  pieces: {
+    show: get('/q/:code'),
+  },
+  /** QR label sheets to print (US-1.1.2): an item's pieces, or those stored at a place. */
+  labels: {
+    item: get('/materiel/:itemId/etiquettes'),
+    location: get('/lieux/:locationId/etiquettes'),
+  },
   /** A photo variant, signed for about an hour by the page that shows it (ADR 0041). */
   photos: {
     show: get('/photos/items/:itemId/:photoId/:size'),

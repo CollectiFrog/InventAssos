@@ -34,6 +34,7 @@ import deleteItemController from './actions/items/remove/controller.tsx'
 import reportItemController from './actions/items/report/controller.tsx'
 import kitsController from './actions/kits/controller.tsx'
 import createKitController from './actions/kits/create/controller.tsx'
+import labelsController from './actions/labels/controller.tsx'
 import locationsController from './actions/locations/controller.tsx'
 import createLocationController from './actions/locations/create/controller.tsx'
 import editLocationController from './actions/locations/edit/controller.tsx'
@@ -42,6 +43,7 @@ import passwordController from './actions/password/controller.tsx'
 import passwordRequestController from './actions/password/request/controller.tsx'
 import peopleController from './actions/people/controller.tsx'
 import photosController from './actions/photos/controller.ts'
+import piecesController from './actions/pieces/controller.tsx'
 import reportController from './actions/reports/controller.tsx'
 import signInController from './actions/sign-in/controller.tsx'
 import signInFormController from './actions/sign-in/form/controller.tsx'
@@ -87,12 +89,14 @@ export function createAppRouter(deps: AppDependencies) {
   router.map(routes.items.report, reportItemController)
   router.map(routes.kits, kitsController)
   router.map(routes.kits.create, createKitController)
+  router.map(routes.labels, labelsController)
   router.map(routes.locations, locationsController)
   router.map(routes.password, passwordController)
   router.map(routes.password.request, passwordRequestController)
   router.map(routes.password.choose, passwordChooseController)
   router.map(routes.people, peopleController)
   router.map(routes.photos, photosController)
+  router.map(routes.pieces, piecesController)
   router.map(routes.report, reportController)
   router.map(routes.locations.create, createLocationController)
   router.map(routes.locations.edit, editLocationController)
