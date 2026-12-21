@@ -8,8 +8,8 @@ sidebar:
 Study requested on 2026-12-20 after the maintainer added a photo to an item: on a computer, "the
 photo is far too big, and the information blocks are badly laid out"; on the pieces page, "four
 sections to move, record a condition, label or remove pieces is hard to understand; the table at
-the top is good". Status: **option 1 chosen on 2026-12-21, with changes** (see "Chosen
-version"); the other duplicates and three questions are open. The visual version, with screenshots of
+the top is good". Status: **option 1 chosen on 2026-12-21, with changes, and the five duplicates below removed**
+(see "Chosen version"); two questions are open. The visual version, with screenshots of
 today and mock-ups of each option, is the claude.ai page
 <https://claude.ai/artifact/QwWtJ5SRCGzdnfoGY4rXCb>.
 
@@ -132,24 +132,30 @@ Option 1, changed by the maintainer's review on 2026-12-21:
 - On a phone: one column; the photo 4:3, then facts, owner, and each piece row as a short card
   (place, then « condition · kit · count », the « … » menu on the right).
 
-## Other duplicates found
+## Duplicates removed
 
-Read in `app/actions/items/item-page.tsx`; not applied to the mock-ups.
+Found in `app/actions/items/item-page.tsx`, all five accepted on 2026-12-21:
 
-1. « Appartient à » repeats the breadcrumb when a collectif owns the item. Put it first in the
-   facts and drop the side panel for those who manage the item; keep the panel for others, with
-   the contact.
-2. For someone who doesn't manage the item, the contact shows twice: Appeler · SMS · Écrire under
-   the title, then the phone and the « Écrire à … » form in the panel. Keep the panel only.
-3. The place repeats on every row of the pieces list: group the list by place.
-4. The Lot column is nearly always « — »: show the kit as a tag in the row, drop the column.
-5. The photo page (`/materiel/:itemId/photo`) duplicates the edit form once the photo moves there:
-   remove it; « Signaler la photo » stays under the photo for those who don't manage the item.
+1. « Appartient à » repeated the breadcrumb when a collectif owns the item: it becomes the first
+   fact, and those who manage the item get no side panel; the sheet takes the full width.
+2. The contact showed twice for someone who doesn't manage the item (Appeler · SMS · Écrire under
+   the title, then the phone and the « Écrire à … » form in the panel): only the panel stays.
+3. The place repeated on every row: the pieces list is grouped by place (place and count as a
+   `rowgroup` heading, then bulk, labelled pieces and kit pieces).
+4. The Lot column was nearly always « — »: the kit is a tag in the row, linking to the kit.
+5. The photo page (`/materiel/:itemId/photo`) duplicated the edit form: it goes; « Signaler la
+   photo » stays under the photo for those who don't manage the item.
+
+### Seen by someone who doesn't manage the item
+
+No icon actions, row menus or QR labels. The side panel is for contact only: « Appartient à », the
+phone with SMS, then « Écrire à … ». « Signaler la photo » under the photo, « Signaler » under the
+description. On a phone the contact comes before the pieces list: without the buttons under the
+title, it is the shortest way to reach the owner.
 
 ## Open questions
 
-1. Which of the five duplicates go? Recommendation: all five, 1 and 3 first.
-2. Does « Déplacer » (move all pieces outside kits) stay in the page head, or become « Tout
+1. Does « Déplacer » (move all pieces outside kits) stay in the page head, or become « Tout
    déplacer » at the head of the pieces list? Recommendation: the pieces list.
-3. `/materiel/:itemId/exemplaires` is linked from a piece's QR page and may be bookmarked.
+2. `/materiel/:itemId/exemplaires` is linked from a piece's QR page and may be bookmarked.
    Recommendation: redirect it to the item page's pieces list.
