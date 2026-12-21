@@ -1,0 +1,125 @@
+---
+title: Item page and pieces page (study)
+description: "Why the item page and its pieces page feel badly laid out on a computer, what tools do, and two options for each."
+sidebar:
+  order: 3
+---
+
+Study requested on 2026-12-20 after the maintainer added a photo to an item: on a computer, "the
+photo is far too big, and the information blocks are badly laid out"; on the pieces page, "four
+sections to move, record a condition, label or remove pieces is hard to understand; the table at
+the top is good". Status: **proposal, nothing decided**. The visual version, with screenshots of
+today and mock-ups of each option, is the claude.ai page
+<https://claude.ai/artifact/QwWtJ5SRCGzdnfoGY4rXCb>.
+
+## What the pages do today
+
+Checked in `app/actions/items/item-page.tsx`, `app/actions/items/pieces/controller.tsx`,
+`app/data/units.ts` and `public/styles.css` (`.item-photo`, `.detail`, `.facts`), and on screenshots
+of an item with 12 pieces: 6 in a Rennes location (2 of them labelled), 4 in a Chartres location,
+2 in a kit, 1 of those to repair.
+
+### Item page (`/materiel/:itemId`)
+
+- The photo is the 1600 px variant in a `figure` up to 40rem wide, at its own ratio: a phone photo
+  (portrait) is about 850 px high on a 1440 × 900 screen. The facts start under the fold.
+- The side panel holds three lines (owner, location, pieces) and is about 230 px high; the space
+  between the photo and the panel stays empty.
+- The facts are one long two-column list (reference, category, brand, model, condition, value,
+  then the model's specs).
+- The pieces are behind a link in the side panel, « Exemplaires : 12 · où ils sont ».
+
+### Pieces page (`/materiel/:itemId/exemplaires`)
+
+- A table of groups (place, condition, kit, bulk count, labels), then **four full forms one under
+  the other**, each about 360 px high: move, record a condition, label, remove. The page is about
+  1,800 px high on a computer, 2,500 px on a phone.
+- Each form starts with the same « which group » select, labelled three different ways (Depuis,
+  Exemplaires, Exemplaire pris dans). The table already shows the groups, but you can't select one
+  there.
+- The forms only offer bulk pieces outside kits. A labelled piece (PAR-01) cannot be moved,
+  reported or removed from this page or from its QR page (`app/actions/pieces/piece-page.tsx` has
+  no form). Kit pieces move with their kit (US-0.11.3), but the page doesn't say so.
+- On a phone the table does not collapse into cards, unlike the item lists (`.item-table`): each
+  place name wraps over four or five lines.
+
+### Code and specs disagree
+
+1. **US-0.11.2** says "the item page shows each group (place, condition, kit) and the labelled
+   pieces". The item page shows only a total and a link; the groups are on the pieces page.
+2. **The item page states one location and one condition for all the pieces.** `stockJoin`
+   (`app/data/units.ts`) takes the **most frequent** location and condition of the pieces
+   (`mode()`). With 8 pieces in Rennes and 4 in Chartres the page says « rangé à Rennes »; with one
+   piece to repair it says « État : Bon état ». Both are true of most pieces, but the page doesn't
+   say "most".
+3. **US-0.11.3** says moving pieces "replaces 'move an item'". The item page still has
+   « Déplacer » (`moveItem`), which moves every piece outside kits. It is a useful "move everything"
+   shortcut, but there are now two ways to move pieces, on two pages.
+
+Lines 1 and 2 are confirmed on the screenshots; line 3 is read from the code (`moveItem` calls
+`movePieces`).
+
+## References
+
+- **Bulk actions on a table.** Select rows, then act, with a contextual bar that lists only the
+  actions valid for the selection; destructive actions alone in red
+  ([NN/g](https://www.nngroup.com/videos/bulk-actions-design-guidelines/),
+  [Elastic EUI](https://eui.elastic.co/docs/patterns/tables/table-selection/),
+  [eBay Playbook](https://playbook.ebay.com/design-system/patterns/bulk-editing)). Showing the bar
+  only once something is selected needs JavaScript; this app has none (ADR 0015).
+- **Row actions.** Frequent actions as row buttons, the rest in a « … » menu
+  ([UX World](https://medium.com/uxdworld/best-practices-for-providing-actions-in-data-tables-d629c6e73ab8)).
+- **One thing per page / per row.** GOV.UK-style summary lists give each row its own « Modifier »
+  and « Retirer » link, which opens a small page about that row only, and ask to confirm a removal
+  ([GOV.UK summary list](https://design-system.service.gov.uk/components/summary-list/),
+  [DWP add another thing](https://design-system.dwp.gov.uk/patterns/add-another-thing/how-it-works),
+  [MOJ add to a list](https://design-patterns.service.justice.gov.uk/patterns/add-to-a-list)). It
+  works without JavaScript, which fits ADR 0015.
+- **Detail pages with a picture** (asset managers, shops): the picture is a thumbnail of fixed
+  size next to the key facts, and opens large on demand; the side column holds "who and where".
+
+## Options
+
+### Item page
+
+- **1. Photo beside the facts (recommended).** The photo in a square frame of 15rem (240 px), the
+  whole photo visible (`object-fit: contain`), « Agrandir » opens the large variant; the facts two
+  pairs per line beside it, then the description. Under them, the **pieces table** (place, condition,
+  kit, number, labels) with « Gérer les exemplaires » and the QR labels. The side panel says who
+  owns it, **every place with its count**, and the conditions (« 11 en bon état · 1 à réparer »).
+  The page head drops « Déplacer » (it moves to the pieces page) and gives the summary
+  « 12 exemplaires · 1 à réparer · à Collecti'Frog ».
+- **2. Photo in the side panel.** Same content, but the photo heads the side panel at its width
+  (~21rem) and the main column is text only. Calmer for items without a photo; the photo is a little
+  larger, and further from the name.
+
+Both fix the three problems (photo size, empty side panel, pieces hidden) and spec lines 1 and 2.
+On a phone both become one column: photo (4:3), facts, pieces, then who and where.
+
+### Pieces page
+
+- **A. One action per row (recommended).** The table stays on top and becomes the way in. Labelled
+  pieces get their own row, under their group. Each row ends with a « … » menu that lists only what
+  applies: a bulk group offers Déplacer, Changer l'état, Étiqueter un exemplaire, then Retirer (in
+  red); a labelled piece, the same without Étiqueter; a kit row links to its kit. Choosing an action
+  reloads the page with the form **opened under that row** (`?groupe=…&action=deplacer`), with no
+  group select left: « Combien (sur 4) », « Vers », « Déplacer 2 exemplaires », « Annuler ». No
+  JavaScript: the menu is a `<details>`, like the filters. On a phone the table becomes cards
+  (as `.item-table`).
+- **B. One task at a time.** The table stays as it is; under it, « Que voulez-vous faire ? » is a
+  segmented control (Déplacer · Changer l'état · Étiqueter · Retirer, as links `?action=`) and only
+  that task's form shows, laid out on one line. Smallest change: it removes three of the four forms,
+  but you still pick the group in a select.
+
+A makes labelled pieces manageable, which needs new data functions in `app/data/units.ts` (move,
+report and retire one piece by ID) and their permission tests. B is a template change only.
+
+## Open questions
+
+1. Item page: option 1 (photo beside the facts) or 2 (photo in the side panel)?
+2. Pieces page: A (one action per row) or B (one task at a time)? A takes about twice the work and
+   adds the actions on labelled pieces.
+3. Does the item page keep « Déplacer » (move all), or does it move to the pieces page as
+   « Tout déplacer »? Recommendation: move it, so all moves live in one place.
+4. Should « Rangé à » and « État » keep naming the most frequent place and condition when the
+   pieces differ? Recommendation: no, list them (option 1 or 2 does).
