@@ -8,7 +8,8 @@ sidebar:
 Study requested on 2026-12-20 after the maintainer added a photo to an item: on a computer, "the
 photo is far too big, and the information blocks are badly laid out"; on the pieces page, "four
 sections to move, record a condition, label or remove pieces is hard to understand; the table at
-the top is good". Status: **proposal, nothing decided**. The visual version, with screenshots of
+the top is good". Status: **option 1 chosen on 2026-12-21, with changes** (see "Chosen
+version"); the other duplicates and three questions are open. The visual version, with screenshots of
 today and mock-ups of each option, is the claude.ai page
 <https://claude.ai/artifact/QwWtJ5SRCGzdnfoGY4rXCb>.
 
@@ -114,12 +115,39 @@ On a phone both become one column: photo (4:3), facts, pieces, then who and wher
 A makes labelled pieces manageable, which needs new data functions in `app/data/units.ts` (move,
 report and retire one piece by ID) and their permission tests. B is a template change only.
 
+## Chosen version
+
+Option 1, changed by the maintainer's review on 2026-12-21:
+
+- **The photo is the link** to the large variant: no « Agrandir » link. Adding or changing the
+  photo moves into the edit form (« Modifier »), which becomes the one place to change the item.
+- **No summary line under the title** (« 12 exemplaires · 1 à réparer · à Collecti'Frog ») and no
+  « × 12 » in it: the pieces list and the panel already say it.
+- **The side panel keeps « Appartient à » only**: places and conditions are in the pieces list.
+- **Pieces are managed on the item page**, in a full-width list with option A's row menus (the
+  form opens under its row, `?groupe=…&action=…`). The pieces page (`/materiel/:itemId/exemplaires`)
+  and « Gérer les exemplaires » go; « Étiquettes QR » heads the list.
+- On a phone: one column; the photo 4:3, then facts, owner, and each piece row as a short card
+  (place, then « condition · kit · count », the « … » menu on the right).
+
+## Other duplicates found
+
+Read in `app/actions/items/item-page.tsx`; not applied to the mock-ups.
+
+1. « Appartient à » repeats the breadcrumb when a collectif owns the item. Put it first in the
+   facts and drop the side panel for those who manage the item; keep the panel for others, with
+   the contact.
+2. For someone who doesn't manage the item, the contact shows twice: Appeler · SMS · Écrire under
+   the title, then the phone and the « Écrire à … » form in the panel. Keep the panel only.
+3. The place repeats on every row of the pieces list: group the list by place.
+4. The Lot column is nearly always « — »: show the kit as a tag in the row, drop the column.
+5. The photo page (`/materiel/:itemId/photo`) duplicates the edit form once the photo moves there:
+   remove it; « Signaler la photo » stays under the photo for those who don't manage the item.
+
 ## Open questions
 
-1. Item page: option 1 (photo beside the facts) or 2 (photo in the side panel)?
-2. Pieces page: A (one action per row) or B (one task at a time)? A takes about twice the work and
-   adds the actions on labelled pieces.
-3. Does the item page keep « Déplacer » (move all), or does it move to the pieces page as
-   « Tout déplacer »? Recommendation: move it, so all moves live in one place.
-4. Should « Rangé à » and « État » keep naming the most frequent place and condition when the
-   pieces differ? Recommendation: no, list them (option 1 or 2 does).
+1. Which of the five duplicates go? Recommendation: all five, 1 and 3 first.
+2. Does « Déplacer » (move all pieces outside kits) stay in the page head, or become « Tout
+   déplacer » at the head of the pieces list? Recommendation: the pieces list.
+3. `/materiel/:itemId/exemplaires` is linked from a piece's QR page and may be bookmarked.
+   Recommendation: redirect it to the item page's pieces list.
