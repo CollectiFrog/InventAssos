@@ -43,7 +43,8 @@ from V0.8, responsibles approve their collectif's members ([ADR 0020](../../adr/
 Photos moved from V0.9 to V0.11 (decided on 2026-11-13): they wait for the re-architecture of
 storage and backups, so V0.9 is skipped and V0.10 ships first.
 The order after V1.0 was decided on 2026-12-20: QR codes (V1.1), the shared catalogue (V1.2),
-sharing between collectifs (V1.3), availability (V1.4), booking (V1.5).
+sharing between collectifs (V1.3), availability (V1.4), booking (V1.5). V1.2 has no release of its
+own: it ships in v1.3.0.
 The beta test on real inventories comes after V1.0, once the GDPR work is done (decided on
 2026-12-15): import, export, pieces and kits were built without one, so they will be adjusted to
 what collectifs report.
