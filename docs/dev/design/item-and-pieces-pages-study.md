@@ -8,8 +8,9 @@ sidebar:
 Study requested on 2026-12-20 after the maintainer added a photo to an item: on a computer, "the
 photo is far too big, and the information blocks are badly laid out"; on the pieces page, "four
 sections to move, record a condition, label or remove pieces is hard to understand; the table at
-the top is good". Status: **option 1 chosen on 2026-12-21, with changes, and the five duplicates below removed**
-(see "Chosen version"); two questions are open. The visual version, with screenshots of
+the top is good". Status: **chosen on 2026-12-21: option 1 for the item page, with changes, and a menu per row (A) to
+manage pieces** (see "Chosen version"); not built yet. The look will be adjusted to the shared
+Collecti'FROG UX the maintainer is preparing. The visual version, with screenshots of
 today and mock-ups of each option, is the claude.ai page
 <https://claude.ai/artifact/QwWtJ5SRCGzdnfoGY4rXCb>.
 
@@ -125,12 +126,13 @@ Option 1, changed by the maintainer's review on 2026-12-21:
   breadcrumb row on a computer; on a phone it saves a line above the photo.
 - **No summary line under the title** (« 12 exemplaires · 1 à réparer · à Collecti'Frog ») and no
   « × 12 » in it: the pieces list and the panel already say it.
-- **The side panel keeps « Appartient à » only**: places and conditions are in the pieces list.
+- **No side panel for those who manage the item**: « Appartient à » is the first fact; places and
+  conditions are in the pieces list.
 - **Pieces are managed on the item page**, in a full-width list with option A's row menus (the
   form opens under its row, `?groupe=…&action=…`). The pieces page (`/materiel/:itemId/exemplaires`)
-  and « Gérer les exemplaires » go; « Étiquettes QR » heads the list.
+  and « Gérer les exemplaires » go; « Étiquettes QR » heads the list (icon only on a phone).
 - On a phone: one column; the photo 4:3, then facts, owner, and each piece row as a short card
-  (place, then « condition · kit · count », the « … » menu on the right).
+  under its place (what it is, then « condition · × count », the « … » menu on the right).
 
 ## Duplicates removed
 
@@ -171,19 +173,20 @@ Use cases (US-0.11.2 to US-0.11.6, and what the pieces, kit and QR pages do toda
 Today a labelled piece or a kit piece cannot be moved or removed alone from the pieces page, and the
 kit page stacks five forms (add, take out, move, rename, dissolve) like the pieces page did.
 
-- **A. A « … » menu per row**, labelled and kit pieces included (« Déplacer tout le lot »,
+- **A. A « … » menu per row (chosen)**, labelled and kit pieces included (« Déplacer tout le lot »,
   « Sortir du lot et déplacer »); the form opens under the row. Fastest for one row; a mix takes
   one action per row, and QR labels for some pieces are not possible.
-- **B. Tick, then act (recommended)**: a checkbox per row, « combien, sur 4 » on bulk rows, and a
+- **B. Tick, then act (rejected)**: a checkbox per row, « combien, sur 4 » on bulk rows, and a
   bar (Déplacer, Changer l'état, Mettre dans un lot, Étiquettes QR, Retirer) that opens a short step
   page recapping the selection and warning when a piece leaves its kit. Covers every case with the
   same buttons; one more step for a single action. CSS `:has(:checked)` shows the quantity and the
   bar without JavaScript; a live count would need some.
-- **C. Task first**: a mode switch (Voir, Déplacer, État, Lots, Étiqueter, Retirer) changes the bar
+- **C. Task first (rejected)**: a mode switch (Voir, Déplacer, État, Lots, Étiqueter, Retirer) changes the bar
   and the row inputs; no step page, but users must switch mode first, and it is the heaviest to
   build.
-- **Whatever the approach**: the QR page of a piece gets « Il est ici : déplacer », « Noter un
-  état » and « Mettre dans un lot » for those who manage the item.
+
+B was recommended for moving a mix in one go (C does too), but their large buttons take too much room
+on a phone. Accepted limits of A: a mix moves in several goes, and QR labels are all or none.
 
 ## Open questions
 
@@ -191,5 +194,8 @@ kit page stacks five forms (add, take out, move, rename, dissolve) like the piec
    déplacer » at the head of the pieces list? Recommendation: the pieces list.
 2. `/materiel/:itemId/exemplaires` is linked from a piece's QR page and may be bookmarked.
    Recommendation: redirect it to the item page's pieces list.
-3. Piece management: A, B or C? Recommendation: B, with actions on the QR page; add A's row menu
-   later only if B's step feels slow. The kit page then follows the same approach.
+3. Build now, or wait for the shared UX? Recommendation: now; moving any piece needs data functions
+   and permission tests that don't depend on the look.
+4. Does a piece's QR page get « Déplacer » and « Noter un état » for those who manage the item?
+   Recommendation: yes.
+5. The kit page stacks five forms. Recommendation: rework it with the shared UX.
