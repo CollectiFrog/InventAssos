@@ -6,6 +6,26 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-21
+
+Includes the catalogue of models planned for V1.2, which has no release of its own.
+
+### Changed
+
+- **Item page**: the photo is a small frame you click to enlarge, beside the item's facts, and the pieces are listed on the page, by place. The contact panel (phone, SMS, message) only shows when the item is neither yours nor one of your collectifs'.
+- **Exemplaires**: each row has a « … » menu (move, change state, label, put in a kit, remove) and the form opens under it. Labelled pieces and pieces in a kit can now be moved, corrected or removed one by one. The separate pieces page is gone; its address leads to the list.
+- The photo of an item is added, replaced or removed in **Modifier**; its separate page is gone.
+- An item's history also shows its pieces moved, labelled, removed or changing state.
+- The privacy policy and the terms describe sharing and the catalogue of models after a GDPR review: who sees what, that a phone never appears on a shared card, and, when you open your own equipment to the platform, that your name goes with it. The home page announces the change. Deleting your account removes your link to the models you added; « Mes données » includes your sharing choice and those models.
+- The server stops faster: a connection that never sent a request no longer holds it, and what is still open after 20 seconds is cut, before the 30 seconds Kubernetes allows.
+
+### Added
+
+- **Scanning a QR code** lets those who manage the item say where the piece is now, or in which state.
+- **Sharing**: a collectif's responsibles choose who sees its equipment: its members only (the default), chosen partner collectifs too, or everyone on the platform. An item can keep its own setting, and **Mon compte › Mon matériel perso** sets it for your own equipment. Outsiders see a card (name, photo, condition, city, owner, « Écrire »), never the place, the pieces or the history; the search lists what is shared with you.
+- **Shared catalogue of models**: the item form suggests the brands and models already known; a new one joins the catalogue. Each model has a sheet (range, value, power, weight, dimensions) shown on its items' pages. Moderators validate, correct and merge duplicates in Administration › **Catalogue**. The items already in the inventory join the catalogue at once.
+- **Photos in the grid**: in **Grille** view (Rechercher, a collectif's equipment), each card shows the item's photo, or a neutral placeholder when it has none; on a phone, a small square beside the name. The **Liste** view is unchanged.
+
 ## [1.1.0] - 2026-12-20
 
 ### Added
@@ -241,7 +261,8 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 [X.Y.Z]: https://github.com/CollectiFrog/InventAssos/compare/vX.Y.(Z-1)...vX.Y.Z
 -->
 
-[Unreleased]: https://github.com/CollectiFrog/InventAssos/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/CollectiFrog/InventAssos/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/CollectiFrog/InventAssos/compare/v1.1.0...v1.3.0
 [1.1.0]: https://github.com/CollectiFrog/InventAssos/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/CollectiFrog/InventAssos/compare/v0.13.0...v1.0.0
 [0.13.0]: https://github.com/CollectiFrog/InventAssos/compare/v0.12.0...v0.13.0

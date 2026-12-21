@@ -2,6 +2,7 @@
 import { type Database, sql } from 'remix/data-table'
 
 import { isUuid } from './ids.ts'
+import { sqlArray } from './sql-array.ts'
 import { type Location, locations } from './tables.ts'
 
 /** Who owns a location: a collectif or a person, never both (ADR 0009). */
@@ -128,11 +129,11 @@ export async function listLocationsOwnedBy(
   collectifIds: readonly string[],
 ): Promise<LocationWithOwner[]> {
   const owners = [userId, ...collectifIds]
-  const rows = await selectLocations(db, sql`l.owner_id = any(${owners}::uuid[])`)
+  const rows = await selectLocations(db, sql`l.owner_id = any(${sqlArray(owners)}::uuid[])`)
   if (rows.length === 0) return []
 
   const names = await db.exec(sql`
-    select id::text, name from collectifs where id = any(${[...collectifIds]}::uuid[])
+    select id::text, name from collectifs where id = any(${sqlArray(collectifIds)}::uuid[])
   `)
   const collectifNames = new Map((names.rows ?? []).map((r) => [String(r.id), String(r.name)]))
   return rows.map((row) => ({

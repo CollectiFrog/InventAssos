@@ -15,8 +15,8 @@ administrateurs et modérateurs ; l'accueil affiche les demandes en attente avec
 
 ## La file d'attente
 
-**Administration** a six onglets : **Demandes**, **Signalements**, **Comptes**, **Collectifs**,
-**Équipe** (administrateurs seulement) et **Catégories**.
+**Administration** a sept onglets : **Demandes**, **Signalements**, **Comptes**, **Collectifs**,
+**Équipe** (administrateurs seulement), **Catégories** et **Catalogue**.
 **Demandes** (`/admin`) rassemble toutes les demandes en attente : comptes, collectifs et
 responsables, avec leur nombre en haut de la page. Chaque nouvelle demande vous est aussi signalée
 par e-mail, avec un lien vers cette page, aux administrateurs comme aux modérateurs ; l'accueil en
@@ -103,6 +103,21 @@ côte à côte. L'affichage choisi reste après chaque changement.
   historique indique le changement.
 
 Chaque changement est inscrit au journal, sans le nom de la catégorie.
+
+## Tenir le catalogue des modèles
+
+L'onglet **Catalogue** liste les modèles du catalogue partagé : d'abord ceux à valider
+(« Proposé »), puis les validés, avec le nombre d'objets de chacun. Chaque marque et modèle saisis
+sur un objet y entrent tout seuls.
+
+- **Corriger et valider** : ouvrez le modèle, complétez la fiche (gamme, catégorie, valeur à neuf,
+  puissance, poids, dimensions, note) et **Enregistrer et valider**. Si vous changez la marque ou le
+  nom, les objets liés prennent le nouveau nom.
+- **Fusionner un doublon** : « Alto TS-212 » et « Alto TS212 » sont le même modèle ? Ouvrez le
+  doublon, choisissez le bon dans **Fusionner dans** (les noms les plus proches d'abord) et
+  **Fusionner**. Ses objets passent au bon modèle ; l'ancien nom reste reconnu, il y mène.
+
+Un nom déjà porté par un autre modèle est refusé : fusionnez plutôt les deux.
 
 ## L'équipe
 

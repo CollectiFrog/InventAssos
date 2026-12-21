@@ -187,7 +187,26 @@ async function seed(db: Database) {
   // US-1.1: the code of the projector's only piece, as its QR label carries it.
   const itemCodes = await db.exec(sql`select code from item_units where item_id = ${item.id}`)
   const itemCode = String(itemCodes.rows?.[0]?.code)
+  // US-1.2: a proposed model of the shared catalogue.
+  const models = await db.exec(sql`
+    insert into models (category_id, brand, model) values ('sound', 'Alto', 'TS212') returning id
+  `)
+  const catalogueModel = String(models.rows?.[0]?.id)
+  // US-1.3: D opens one item to the whole platform.
+  const dId = String(
+    (await db.exec(sql`select id from collectifs where name = 'Collectif D'`)).rows?.[0]?.id,
+  )
+  const depot = await createTestLocation(db, { collectifId: dId }, 'Dépôt D')
+  const sharedItem = await createTestItem(db, {
+    locationId: depot.id,
+    owner: { collectifId: dId },
+    createdBy: otto.id,
+    name: 'Projecteur D',
+  })
+  await db.exec(sql`update items set visibility = 'public' where id = ${sharedItem.id}`)
   return {
+    sharedItem,
+    catalogueModel,
     itemCode,
     reported,
     report,
@@ -642,11 +661,19 @@ const rules: Rule[] = [
     allowed: ['admin', 'responsibleOfC', 'memberOfC'],
     act: (c, w) =>
       c.post(routes.items.pieces.action.href({ itemId: w.item.id }), {
-        intent: 'condition',
-        conditionGroup: `${w.local.id}|`,
-        conditionCount: '1',
-        conditionValue: 'repair',
+        intent: 'etat',
+        exemplaire: `${w.local.id}..`,
+        count: '1',
+        condition: 'repair',
       }),
+    happened: async (db, w) => (await findItemById(db, w.item.id))?.condition === 'repair',
+  },
+  {
+    // The same rule from the piece's QR page.
+    row: "Move, re-state, label or remove some of an item's pieces (scanned)",
+    allowed: ['admin', 'responsibleOfC', 'memberOfC'],
+    act: async (c, w) =>
+      c.post(routes.pieces.act.href({ code: w.itemCode }), { intent: 'etat', condition: 'repair' }),
     happened: async (db, w) => (await findItemById(db, w.item.id))?.condition === 'repair',
   },
   {
@@ -655,9 +682,9 @@ const rules: Rule[] = [
     allowed: ['admin', 'responsibleOfC', 'memberOfC'],
     act: async (c, w) => {
       const body = new FormData()
-      body.set('intent', 'upload')
+      for (const [name, value] of Object.entries(itemFormFields())) body.set(name, value)
       body.set('photo', await phonePhoto({ width: 40, height: 30 }))
-      return c.postForm(routes.items.photo.action.href({ itemId: w.item.id }), body)
+      return c.postForm(routes.items.edit.action.href({ itemId: w.item.id }), body)
     },
     happened: async (db, w) => (await findItemPhoto(db, w.item.id)) !== null,
   },
@@ -667,6 +694,58 @@ const rules: Rule[] = [
     act: (c, w) =>
       c.post(routes.items.archive.action.href({ itemId: w.item.id }), { reason: 'sold' }),
     happened: async (db, w) => (await findItemById(db, w.item.id))?.archived_at != null,
+  },
+  {
+    // US-1.3.1: C's responsibles, or an admin; never a moderator.
+    row: "Choose who sees C's equipment",
+    allowed: ['admin', 'responsibleOfC'],
+    act: (c, w) =>
+      c.post(routes.collectifs.sharing.action.href({ slug: w.c.slug }), { niveau: 'public' }),
+    happened: async (db, w) => {
+      const rows = await db.exec(sql`select default_visibility from actors where id = ${w.c.id}`)
+      return rows.rows?.[0]?.default_visibility === 'public'
+    },
+  },
+  {
+    row: 'Choose who sees one item',
+    allowed: ['admin', 'responsibleOfC'],
+    act: (c, w) =>
+      c.post(routes.items.visibility.href({ itemId: w.item.id }), { visibilite: 'public' }),
+    happened: async (db, w) => {
+      const rows = await db.exec(sql`select visibility from items where id = ${w.item.id}`)
+      return rows.rows?.[0]?.visibility === 'public'
+    },
+  },
+  {
+    // US-1.3.4: the card is for those who do not see the item through its collectifs.
+    row: "See a shared item's card",
+    allowed: ['responsibleOfC', 'validated', 'memberOfC'],
+    denial: 'hidden',
+    act: (c, w) => c.get(routes.items.show.href({ itemId: w.sharedItem.id })),
+    happened: async (_db, _w, response) =>
+      response.status === 200 && /Partagé par/.test(response.text),
+  },
+  {
+    // US-1.2.2: the catalogue names no one; every validated user reads it.
+    row: 'See a model of the shared catalogue',
+    allowed: ['admin', 'moderator', 'responsibleOfC', 'responsibleOfD', 'validated', 'memberOfC'],
+    act: (c, w) => c.get(routes.models.show.href({ modelId: w.catalogueModel })),
+    happened: async (_db, _w, response) =>
+      response.status === 200 && /Alto TS212/.test(response.text),
+  },
+  {
+    row: 'Validate, correct or merge a catalogue model',
+    allowed: ['admin', 'moderator'],
+    act: (c, w) =>
+      c.post(routes.admin.catalogue.save.href({ modelId: w.catalogueModel }), {
+        brand: 'Alto',
+        model: 'TS212',
+        categoryId: 'sound',
+      }),
+    happened: async (db, w) => {
+      const rows = await db.exec(sql`select status from models where id = ${w.catalogueModel}`)
+      return rows.rows?.[0]?.status === 'validated'
+    },
   },
   {
     // US-1.1.3: a scanned label leads to the piece for whoever sees its item.

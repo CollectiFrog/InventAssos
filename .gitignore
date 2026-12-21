@@ -11,7 +11,7 @@ Thumbs.db
 !.env.example
 
 # Dependencies and builds (add the project's own below)
-node_modules/
+node_modules
 dist/
 build/
 coverage/

@@ -19,6 +19,11 @@ export const itemHistoryActions = [
   'item.updated',
   'item.moved',
   'item.archived',
+  'item.pieces_moved',
+  'item.piece_labelled',
+  'item.piece_unlabelled',
+  'item.pieces_removed',
+  'condition.reported',
   'photo.added',
   'photo.replaced',
   'photo.removed',
@@ -40,7 +45,7 @@ export async function logAction(db: Database, entry: AuditEntry): Promise<void> 
     action: entry.action,
     entity: entry.entity,
     entity_id: entry.entityId,
-    payload: JSON.stringify(entry.payload ?? {}),
+    payload: entry.payload ?? {},
   })
 }
 
@@ -54,7 +59,7 @@ export async function logActions(db: Database, entries: readonly AuditEntry[]): 
         action: entry.action,
         entity: entry.entity,
         entity_id: entry.entityId,
-        payload: JSON.stringify(entry.payload ?? {}),
+        payload: entry.payload ?? {},
       })),
     )
   }
@@ -98,9 +103,7 @@ export async function readHistory(
   actions?: readonly string[],
 ): Promise<HistoryEntry[]> {
   const entries = await listEntityHistory(db, entity, entityId, actions)
-  const payloads = entries.map((entry) =>
-    typeof entry.payload === 'string' ? JSON.parse(entry.payload) : (entry.payload ?? {}),
-  ) as Record<string, unknown>[]
+  const payloads = entries.map((entry) => (entry.payload ?? {}) as Record<string, unknown>)
   const actorIds = [...new Set(entries.map((e) => e.actor_id).filter((id) => id !== null))]
   const locationIds = [
     ...new Set(

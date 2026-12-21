@@ -125,13 +125,10 @@ function ValuesPage(handle: Handle<ValuesPageProps>) {
                               name={name}
                               aria-invalid={error ? 'true' : undefined}
                               aria-describedby={error ? `${id}-error` : undefined}
+                              defaultValue={value.choice}
                             >
                               {options[kind].map((option) => (
-                                <option
-                                  key={option.value}
-                                  value={option.value}
-                                  selected={option.value === value.choice}
-                                >
+                                <option key={option.value} value={option.value}>
                                   {option.label}
                                 </option>
                               ))}

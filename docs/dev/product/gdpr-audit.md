@@ -158,6 +158,22 @@ R3.9, R4.17, R4.18 added; R5.4, R6.8, R9.3 updated). Done in the code:
   report form fields, acknowledgement of receipt); the volunteer host's personal details in the
   legal notice (R9.4).
 
+## Review of sharing and the catalogue (2026-12-21)
+
+The expert reviewed the V1.2 and V1.3 texts (base: R1.13, R1.14, R2.15, R5.15, R7.6 added). Fixed:
+the person is told, when choosing « Tous les membres », that their name, photos and city go with
+each item, in search too (blocking); the policy names the new recipients and the catalogue, and
+says a phone never appears on a card (a collectif's phone was shared for a narrower audience);
+the place's name stays inside, only the city goes out; the contact form says the sender's name and
+e-mail reach the owner or each responsible; the terms describe sharing and warn about photos; the
+home page announces the change until 2027-02-28, as the policy promises; account deletion unlinks
+the models the person added; « Mes données » adds the sharing choice and the models added; the
+record of processing gets a catalogue row and the sharing recipients. Checked in the code: no
+phone on a card or a page linked from it, no free text copied into seeded models, no count of
+owners on a model's sheet, no search by a person's name. Open, lawyer: whether a responsible who
+sets a collectif's audience becomes a joint controller (CJUE C-210/16; low stake, Collecti'FROG
+stays sole controller for now).
+
 ## Lawyer
 
 From the rules base: status of collectifs (R1.11) and of the volunteer host (R11.6), exact LCEN

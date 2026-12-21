@@ -12,9 +12,9 @@ import { hitReport } from '../../../rate-limits.ts'
 import { routes } from '../../../routes.ts'
 import { formValue, parseForm } from '../../../validation.ts'
 import { forbidden, notFound, requireUser, tooManyRequests } from '../../guards.tsx'
-import { notifyStaffOfReport } from '../../reports/notify.ts'
-import { ItemReportPage } from '../../reports/report-pages.tsx'
-import { memberReportSchema } from '../../reports/schema.ts'
+import { notifyStaffOfReport } from '../../report/notify.ts'
+import { ItemReportPage } from '../../report/report-pages.tsx'
+import { memberReportSchema } from '../../report/schema.ts'
 import { viewerOf } from '../../viewer.ts'
 
 /** The item the actor may report, with what they may report on it, or the answer to send instead. */

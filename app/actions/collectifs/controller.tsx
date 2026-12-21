@@ -18,6 +18,7 @@ import {
   requestMembership,
   setResponsible,
 } from '../../data/members.ts'
+import { photoKeysOf } from '../../data/photos.ts'
 import { sendSafely } from '../../mail/mailer.ts'
 import { membershipRequestMail, newResponsibleRequestMail } from '../../mail/messages.ts'
 import type { AppContext } from '../../middleware/index.ts'
@@ -34,9 +35,11 @@ import {
   canRequestResponsibility,
   canSeeCollectifInventory,
   canSeeFullAddress,
+  canShareCollectifInventory,
   isValidatedUser,
   itemScopeOf,
 } from '../../permissions.ts'
+import { signedThumbnails } from '../../photos/store.ts'
 import { hitUserRequest, notifyAdmins } from '../../rate-limits.ts'
 import { routes } from '../../routes.ts'
 import { parseItemSort, parseItemView } from '../../ui/item-table.tsx'
@@ -80,6 +83,18 @@ async function renderCollectif(context: AppContext, slug: string, tab: Collectif
   const sort = parseItemSort(params.get('tri'))
   const owner = { collectifId: collectif.id }
   const items = inside ? await listItemsOwnedBy(db, owner, scope, sort) : []
+  const view = parseItemView(params.get('vue'))
+  // Only insiders get items, so only they get photos (ADR 0021).
+  const thumbnails =
+    view === 'grille' && context.photos
+      ? signedThumbnails(
+          context.photos.urlSecret,
+          await photoKeysOf(
+            db,
+            items.map((item) => item.id),
+          ),
+        )
+      : undefined
   // Same tab URL with some parameters changed (sort, view).
   const hrefWith = (changes: Record<string, string>) => {
     const query = new URLSearchParams(params)
@@ -100,6 +115,7 @@ async function renderCollectif(context: AppContext, slug: string, tab: Collectif
       inside={inside}
       membership={membership}
       canEdit={canEditCollectif(actor, collectif.id)}
+      canShare={canShareCollectifInventory(actor, collectif.id)}
       canAddItems={canAssignItemOwner(actor, { collectifId: collectif.id })}
       canManageLocations={canManageCollectifLocations(actor, collectif.id)}
       canManageResponsibles={canManageResponsibles(actor)}
@@ -109,7 +125,8 @@ async function renderCollectif(context: AppContext, slug: string, tab: Collectif
       viewerId={actor.id}
       items={items}
       sort={sort}
-      view={parseItemView(params.get('vue'))}
+      view={view}
+      thumbnails={thumbnails}
       hrefWith={hrefWith}
       deposits={
         inside && tab === 'items' ? await listItemsDepositedAt(db, collectif.id, scope) : []

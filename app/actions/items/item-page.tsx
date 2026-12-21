@@ -1,12 +1,15 @@
 import type { Handle, RemixNode } from 'remix/component'
 
 import type { ItemDetails } from '../../data/items.ts'
+import type { CatalogueModel } from '../../data/models.ts'
 import { routes } from '../../routes.ts'
 import { CsrfField } from '../../ui/form.tsx'
 import { Icon, IconButton, IconLink } from '../../ui/icons.tsx'
-import { archiveReasonLabels, conditionLabels, formatEuros } from '../../ui/labels.ts'
+import { archiveReasonLabels, formatEuros } from '../../ui/labels.ts'
 import { Layout, type Viewer } from '../../ui/layout.tsx'
-import { itemStatusOf, StatusBadge } from '../../ui/status-badge.tsx'
+import { StatusBadge } from '../../ui/status-badge.tsx'
+import { PhotoFrame, type ShownPhoto } from './photo-frame.tsx'
+import { PiecesList, type PiecesListProps } from './pieces/pieces-list.tsx'
 
 const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'Europe/Paris' })
 
@@ -22,21 +25,81 @@ export interface ItemPageProps {
   canDelete?: boolean
   /** A member's request to delete it (US-0.8.10): the form, or that it is already asked. */
   deletion?: { csrfToken: string; requested: boolean }
-  /** Contact section (US-0.6.3); absent on the viewer's own items. */
+  /** Contact panel (US-0.6.3); absent on the viewer's own items and their collectifs'. */
   contact?: { csrfToken: string; sent?: boolean; error?: string }
   /** History section (US-0.5.6). */
   history?: RemixNode
   /** Its photo, at a signed URL (US-0.12.1); null when it has none or it is hidden from the viewer. */
-  photo?: { url: string; width: number; height: number; hidden?: boolean } | null
+  photo?: (ShownPhoto & { hidden?: boolean }) | null
+  /** Its pieces (US-0.11.2); absent once archived. */
+  pieces?: Omit<PiecesListProps, 'itemId' | 'itemName' | 'quantity'>
   /** Its photo is hidden while moderators look at a report, and the viewer may change it. */
   photoUnderReview?: boolean
+  /** Who sees it, for whoever may choose (US-1.3.3). */
+  visibilityForm?: {
+    csrfToken: string
+    current: 'private' | 'collectifs' | 'public' | null
+    ownerDefault: 'private' | 'collectifs' | 'public'
+    personal: boolean
+  }
+  /** Its catalogue model, whose sheet completes the page (US-1.2.2). */
+  model?: CatalogueModel | null
   /** The report form, for whoever sees the item without managing it (US-1.0.8). */
   reportHref?: string
-  /** The photo page, for those who may change the item while photos are on. */
+  /** Where to add or change the photo, for those who may while photos are on. */
   photoHref?: string
   /** « Retour » on phones (`backHref`). */
   back?: string
   notice?: string
+}
+
+/** Labels of an item's own visibility (US-1.3.3), by whose item it is. */
+function visibilityLabel(level: 'private' | 'collectifs' | 'public', personal: boolean): string {
+  if (level === 'public') return 'tous les membres de la plateforme, sans le lieu'
+  if (level === 'private') return 'moi seulement'
+  return personal ? 'les membres de mes collectifs' : 'les membres du collectif seulement'
+}
+
+/** « Visible de » for whoever chooses: the owner's default, or this item's own (US-1.3.3). */
+function VisibilityForm(
+  handle: Handle<{
+    itemId: string
+    csrfToken: string
+    current: 'private' | 'collectifs' | 'public' | null
+    ownerDefault: 'private' | 'collectifs' | 'public'
+    personal: boolean
+  }>,
+) {
+  return () => {
+    const { itemId, csrfToken, current, ownerDefault, personal } = handle.props
+    const levels = personal
+      ? (['private', 'collectifs', 'public'] as const)
+      : (['collectifs', 'public'] as const)
+    const defaultLabel = personal
+      ? `Comme mon réglage (${visibilityLabel(ownerDefault, true)})`
+      : `Comme le collectif (${ownerDefault === 'public' ? 'toute la plateforme' : 'ses membres et partenaires'})`
+    return (
+      <form
+        method="post"
+        action={routes.items.visibility.href({ itemId })}
+        class="inline-form visibility-form"
+      >
+        <CsrfField token={csrfToken} />
+        <label for="field-visibilite">Visible de</label>
+        <select id="field-visibilite" name="visibilite" defaultValue={current ?? ''}>
+          <option value="">{defaultLabel}</option>
+          {levels.map((level) => (
+            <option value={level}>
+              {visibilityLabel(level, personal).replace(/^./, (c) => c.toUpperCase())}
+            </option>
+          ))}
+        </select>
+        <button type="submit" class="secondary small">
+          Enregistrer
+        </button>
+      </form>
+    )
+  }
 }
 
 /** Digits and "+" only, for tel: and sms: links. */
@@ -89,27 +152,188 @@ function OwnerLink(handle: Handle<{ item: ItemDetails }>) {
   }
 }
 
+/** The descriptive facts; the pieces list says where the pieces are and in which state. */
+function Facts(
+  handle: Handle<{ item: ItemDetails; model?: CatalogueModel | null; showsOwner: boolean }>,
+) {
+  return () => {
+    const { item, model, showsOwner } = handle.props
+    const value =
+      item.replacement_value !== null ? (
+        formatEuros(item.replacement_value)
+      ) : model?.replacementValue != null ? (
+        <>
+          {formatEuros(model.replacementValue)} <span class="status">(fiche du modèle)</span>
+        </>
+      ) : null
+    const modelName =
+      item.model && model ? (
+        <a href={routes.models.show.href({ modelId: model.id })}>{item.model}</a>
+      ) : (
+        item.model
+      )
+    const weight = model?.specs.weightKg
+    const facts: [string, RemixNode][] = [
+      ['Appartient à', showsOwner ? <OwnerLink item={item} /> : null],
+      ['Catégorie', item.categoryName],
+      ['Référence', item.ref],
+      ['Marque', item.brand],
+      ['Modèle', modelName],
+      ['Numéro de série', item.serial_number],
+      ['Valeur à neuf', value],
+      ['Puissance', model?.specs.powerW != null ? `${model.specs.powerW} W` : null],
+      ['Poids', weight != null ? `${String(weight).replace('.', ',')} kg` : null],
+      ['Dimensions', model?.specs.dimensions],
+      ['Quantité', item.archived_at ? String(item.quantity) : null],
+    ]
+    return (
+      <dl class="facts facts-columns">
+        {facts
+          .filter(([, fact]) => fact != null && fact !== '')
+          .map(([term, fact]) => (
+            <div>
+              <dt>{term}</dt>
+              <dd>{fact}</dd>
+            </div>
+          ))}
+      </dl>
+    )
+  }
+}
+
+/** How to reach the owner, for someone outside its people: phone, then the form (US-0.6.3). */
+function ContactPanel(
+  handle: Handle<{ item: ItemDetails; contact: NonNullable<ItemPageProps['contact']> }>,
+) {
+  return () => {
+    const { item, contact } = handle.props
+    const phone = item.contactPhone
+    return (
+      <aside class="detail-side contact-panel" aria-label="Contacter le propriétaire">
+        <dl class="facts">
+          <dt>Appartient à</dt>
+          <dd>
+            <OwnerLink item={item} />
+          </dd>
+          {phone ? (
+            <>
+              <dt>Téléphone</dt>
+              <dd>
+                <a href={`tel:${dialable(phone)}`}>{phone}</a> ·{' '}
+                <a href={`sms:${dialable(phone)}`}>SMS</a>
+              </dd>
+            </>
+          ) : null}
+        </dl>
+        <section id="ecrire" class="contact" aria-labelledby="ecrire-titre">
+          <h2 id="ecrire-titre">Écrire à {item.ownerName}</h2>
+          {contact.sent ? (
+            <p class="notice notice-success" role="status">
+              Message envoyé. La réponse arrivera dans votre boîte e-mail.
+            </p>
+          ) : null}
+          <form method="post" action={routes.items.contact.href({ itemId: item.id })} class="stack">
+            <CsrfField token={contact.csrfToken} />
+            <div class={contact.error ? 'field field-invalid' : 'field'}>
+              <label for="field-message">Votre message</label>
+              <textarea
+                id="field-message"
+                name="message"
+                rows={4}
+                maxLength={2000}
+                required
+                aria-invalid={contact.error ? 'true' : undefined}
+                aria-describedby={contact.error ? 'field-message-error' : undefined}
+              />
+              {contact.error ? (
+                <p class="error" id="field-message-error">
+                  {contact.error}
+                </p>
+              ) : null}
+            </div>
+            <p class="hint">
+              Votre nom et votre e-mail sont transmis au propriétaire (pour un collectif, à chacun
+              de ses responsables) pour qu’il vous réponde. Son e-mail reste caché.
+            </p>
+            <button type="submit">Envoyer</button>
+          </form>
+        </section>
+      </aside>
+    )
+  }
+}
+
+/** The icon actions on the item, beside « Retour »; null when the viewer has none. */
+function itemTools(props: ItemPageProps): RemixNode {
+  const { item, canEdit, canModerate, canDelete, deletion } = props
+  const active = !item.archived_at
+  const asks = deletion !== undefined && !deletion.requested && !canDelete
+  if (!(active && (canEdit || canModerate)) && !canDelete && !asks) return null
+  return (
+    <div class="icon-toolbar">
+      {canEdit && active ? (
+        <>
+          <IconLink
+            icon="edit"
+            label="Modifier"
+            href={routes.items.edit.index.href({ itemId: item.id })}
+          />
+          <IconLink
+            icon="archive"
+            label="Archiver"
+            href={routes.items.archive.index.href({ itemId: item.id })}
+          />
+        </>
+      ) : null}
+      {canModerate && !canEdit && active ? (
+        <IconLink
+          icon="moderate"
+          label="Retirer (modération)"
+          href={routes.items.archive.index.href({ itemId: item.id })}
+        />
+      ) : null}
+      {canDelete ? (
+        <IconLink
+          icon="remove"
+          label="Supprimer…"
+          danger
+          href={routes.items.remove.index.href({ itemId: item.id })}
+        />
+      ) : asks ? (
+        <form method="post" action={routes.items.requestDeletion.href({ itemId: item.id })}>
+          <CsrfField token={deletion.csrfToken} />
+          <IconButton
+            icon="askRemoval"
+            label="Demander la suppression aux responsables du collectif"
+            danger
+          />
+        </form>
+      ) : null}
+    </div>
+  )
+}
+
 /**
- * An item (US-0.7.6, detail template): owner and city at the top with Appeler / SMS / Écrire,
- * then its description beside a side panel (where it is, writing to its owner, managing it).
+ * An item (US-0.7.6): its photo beside its facts, how to reach its owner for someone outside its
+ * people, then its pieces, managed in place.
  */
 export function ItemPage(handle: Handle<ItemPageProps>) {
   return () => {
     const {
       viewer,
       item,
-      canEdit,
-      canModerate,
-      canDelete,
       deletion,
       contact,
       history,
       notice,
       back,
       photo,
+      pieces,
       photoHref,
       photoUnderReview,
       reportHref,
+      model,
+      visibilityForm,
     } = handle.props
     // An item has no section of its own: the trail follows its owning collectif, else Rechercher.
     const trail = item.ownerSlug
@@ -119,109 +343,20 @@ export function ItemPage(handle: Handle<ItemPageProps>) {
           { label: item.name },
         ]
       : [{ label: 'Rechercher', href: routes.inventory.index.href() }, { label: item.name }]
-    const reachable = contact !== undefined && !item.archived_at
-    const tools =
-      (canEdit && !item.archived_at) ||
-      (canModerate && !item.archived_at) ||
-      canDelete ||
-      (deletion !== undefined && !deletion.requested)
-    const phone = reachable ? item.contactPhone : null
-    const status = itemStatusOf({
-      archivedAt: item.archived_at ? new Date(String(item.archived_at)) : null,
-      condition: item.condition,
-    })
+    const panel = contact !== undefined && !item.archived_at ? contact : null
+    const framed = photo || photoUnderReview || (photoHref && !item.archived_at)
     return (
-      <Layout title={item.name} viewer={viewer} trail={trail} back={back ?? trail.at(-2)?.href}>
-        <div class="page-head item-head">
-          <div>
-            <h1>
-              {item.name}
-              {item.quantity > 1 ? ` × ${item.quantity}` : null}
-            </h1>
-            <p class="status">
-              {status ? (
-                <>
-                  <StatusBadge
-                    status={status}
-                    label={
-                      status === 'broken' && item.condition
-                        ? conditionLabels[item.condition]
-                        : undefined
-                    }
-                  />{' '}
-                </>
-              ) : null}
-              {/* Computers show it in the side panel beside; phones only far below (US-0.10.22). */}
-              <span class="item-where">
-                À <OwnerLink item={item} /> · rangé à {item.city}
-              </span>
-            </p>
-          </div>
-          {tools ? (
-            <div class="icon-toolbar">
-              {canEdit && !item.archived_at ? (
-                <>
-                  <IconLink
-                    icon="edit"
-                    label="Modifier"
-                    href={routes.items.edit.index.href({ itemId: item.id })}
-                  />
-                  <IconLink
-                    icon="move"
-                    label="Déplacer"
-                    href={routes.items.move.index.href({ itemId: item.id })}
-                  />
-                  <IconLink
-                    icon="archive"
-                    label="Archiver"
-                    href={routes.items.archive.index.href({ itemId: item.id })}
-                  />
-                </>
-              ) : null}
-              {canModerate && !canEdit && !item.archived_at ? (
-                <IconLink
-                  icon="moderate"
-                  label="Retirer (modération)"
-                  href={routes.items.archive.index.href({ itemId: item.id })}
-                />
-              ) : null}
-              {canDelete ? (
-                <IconLink
-                  icon="remove"
-                  label="Supprimer…"
-                  danger
-                  href={routes.items.remove.index.href({ itemId: item.id })}
-                />
-              ) : deletion && !deletion.requested ? (
-                <form method="post" action={routes.items.requestDeletion.href({ itemId: item.id })}>
-                  <CsrfField token={deletion.csrfToken} />
-                  <IconButton
-                    icon="askRemoval"
-                    label="Demander la suppression aux responsables du collectif"
-                    danger
-                  />
-                </form>
-              ) : null}
-            </div>
-          ) : null}
-          {reachable ? (
-            <p class="actions contact-buttons">
-              {phone ? (
-                <>
-                  <a class="button" href={`tel:${dialable(phone)}`}>
-                    Appeler
-                  </a>
-                  <a class="button secondary" href={`sms:${dialable(phone)}`}>
-                    SMS
-                  </a>
-                </>
-              ) : null}
-              <a class={phone ? 'button secondary' : 'button'} href="#ecrire">
-                Écrire
-              </a>
-            </p>
-          ) : null}
-        </div>
+      <Layout
+        title={item.name}
+        viewer={viewer}
+        trail={trail}
+        back={back ?? trail.at(-2)?.href}
+        actions={itemTools(handle.props)}
+      >
+        <h1 class="item-title">
+          {item.name}
+          {item.archived_at ? <StatusBadge status="archived" /> : null}
+        </h1>
         {item.archived_at && item.archive_reason ? (
           <p class="notice">
             Archivé le {dateFormat.format(new Date(String(item.archived_at)))} :{' '}
@@ -237,167 +372,53 @@ export function ItemPage(handle: Handle<ItemPageProps>) {
             {notice}
           </p>
         ) : null}
-        <div class="detail">
-          <div class="detail-main">
-            {photo ? (
-              <figure class="item-photo">
-                <img src={photo.url} width={photo.width} height={photo.height} alt={item.name} />
-                {photoHref || reportHref || photo.hidden ? (
-                  <figcaption>
-                    {photo.hidden ? (
-                      <span class="status">Masquée pendant l’examen d’un signalement. </span>
-                    ) : null}
+        <div class={panel ? 'detail' : undefined}>
+          <div class={framed ? 'item-sheet with-photo' : 'item-sheet'}>
+            {framed ? (
+              <PhotoFrame photo={photo ?? null} name={item.name}>
+                {photo?.hidden ? (
+                  <span class="status">Masquée pendant l’examen d’un signalement.</span>
+                ) : photo && reportHref ? (
+                  <a href={`${reportHref}?cible=photo`}>Signaler la photo</a>
+                ) : photoUnderReview ? (
+                  <span class="status">
+                    Votre photo est masquée le temps que les modérateurs examinent un signalement.{' '}
                     {photoHref ? <a href={photoHref}>Changer la photo</a> : null}
-                    {reportHref && !photo.hidden ? (
-                      <a href={`${reportHref}?cible=photo`}>Signaler la photo</a>
-                    ) : null}
-                  </figcaption>
+                  </span>
+                ) : !photo && photoHref ? (
+                  <a href={photoHref}>Ajouter une photo</a>
                 ) : null}
-              </figure>
-            ) : photoUnderReview ? (
-              <p class="notice">
-                Votre photo est masquée le temps que les modérateurs examinent un signalement.{' '}
-                {photoHref ? <a href={photoHref}>Changer la photo</a> : null}
-              </p>
-            ) : photoHref && !item.archived_at ? (
-              <p>
-                <a class="button secondary" href={photoHref}>
-                  Ajouter une photo
-                </a>
-              </p>
+              </PhotoFrame>
             ) : null}
-            <dl class="facts">
-              {item.ref ? (
-                <>
-                  <dt>Référence</dt>
-                  <dd>{item.ref}</dd>
-                </>
+            <div class="item-sheet-text">
+              <Facts item={item} model={model} showsOwner={panel === null} />
+              {item.description ? (
+                <p class="prose">
+                  <Linkified text={item.description} />
+                </p>
               ) : null}
-              <dt>Catégorie</dt>
-              <dd>{item.categoryName}</dd>
-              {item.brand ? (
-                <>
-                  <dt>Marque</dt>
-                  <dd>{item.brand}</dd>
-                </>
+              {visibilityForm ? <VisibilityForm itemId={item.id} {...visibilityForm} /> : null}
+              {reportHref ? (
+                <p class="status">
+                  Un problème avec cet objet ? <a href={reportHref}>Signaler</a>
+                </p>
               ) : null}
-              {item.model ? (
-                <>
-                  <dt>Modèle</dt>
-                  <dd>{item.model}</dd>
-                </>
-              ) : null}
-              {item.serial_number ? (
-                <>
-                  <dt>Numéro de série</dt>
-                  <dd>{item.serial_number}</dd>
-                </>
-              ) : null}
-              {item.condition ? (
-                <>
-                  <dt>État</dt>
-                  <dd>{conditionLabels[item.condition]}</dd>
-                </>
-              ) : null}
-              {item.replacement_value !== null ? (
-                <>
-                  <dt>Valeur à neuf</dt>
-                  <dd>{formatEuros(item.replacement_value)}</dd>
-                </>
-              ) : null}
-            </dl>
-            {item.description ? (
-              <p class="prose">
-                <Linkified text={item.description} />
-              </p>
-            ) : null}
-            {reportHref ? (
-              <p class="status">
-                Un problème avec cet objet ? <a href={reportHref}>Signaler</a>
-              </p>
-            ) : null}
-            {history ? (
-              <details class="more">
-                <summary>
-                  Avancé
-                  <Icon name="chevronDown" size={14} />
-                </summary>
-                {history}
-              </details>
-            ) : null}
-          </div>
-          <aside class="detail-side" aria-label="Où le trouver">
-            <div class="panel">
-              <dl class="facts">
-                <dt>Appartient à</dt>
-                <dd>
-                  <OwnerLink item={item} />
-                </dd>
-                <dt>Rangé à</dt>
-                <dd>
-                  <a href={routes.locations.show.href({ locationId: item.location_id })}>
-                    {item.locationName}
-                  </a>{' '}
-                  · {item.city}
-                </dd>
-                <dt>Exemplaires</dt>
-                <dd>
-                  <a href={routes.items.pieces.index.href({ itemId: item.id })}>
-                    {item.quantity} · où ils sont
-                  </a>
-                </dd>
-                {phone ? (
-                  <>
-                    <dt>Téléphone</dt>
-                    <dd>
-                      <a href={`tel:${dialable(phone)}`}>{phone}</a>
-                    </dd>
-                  </>
-                ) : null}
-              </dl>
             </div>
-            {reachable && contact ? (
-              <section id="ecrire" class="panel contact" aria-labelledby="ecrire-titre">
-                <h2 id="ecrire-titre">Écrire à {item.ownerName}</h2>
-                {phone ? null : <p>Pas de téléphone renseigné : écrivez-lui via la plateforme.</p>}
-                {contact.sent ? (
-                  <p class="notice notice-success" role="status">
-                    Message envoyé. La réponse arrivera dans votre boîte e-mail.
-                  </p>
-                ) : null}
-                <form
-                  method="post"
-                  action={routes.items.contact.href({ itemId: item.id })}
-                  class="stack"
-                >
-                  <input type="hidden" name="_csrf" value={contact.csrfToken} />
-                  <div class={contact.error ? 'field field-invalid' : 'field'}>
-                    <label for="field-message">Votre message</label>
-                    <textarea
-                      id="field-message"
-                      name="message"
-                      rows={4}
-                      maxLength={2000}
-                      required
-                      aria-invalid={contact.error ? 'true' : undefined}
-                      aria-describedby={contact.error ? 'field-message-error' : undefined}
-                    />
-                    {contact.error ? (
-                      <p class="error" id="field-message-error">
-                        {contact.error}
-                      </p>
-                    ) : null}
-                  </div>
-                  <p class="hint">
-                    Son adresse reste cachée ; la vôtre lui est transmise pour qu’il puisse vous
-                    répondre.
-                  </p>
-                  <button type="submit">Envoyer</button>
-                </form>
-              </section>
-            ) : null}
-          </aside>
+          </div>
+          {panel ? <ContactPanel item={item} contact={panel} /> : null}
         </div>
+        {pieces ? (
+          <PiecesList itemId={item.id} itemName={item.name} quantity={item.quantity} {...pieces} />
+        ) : null}
+        {history ? (
+          <details class="more">
+            <summary>
+              Avancé
+              <Icon name="chevronDown" size={14} />
+            </summary>
+            {history}
+          </details>
+        ) : null}
       </Layout>
     )
   }

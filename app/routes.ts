@@ -49,6 +49,8 @@ export const routes = route({
     /** The tab's address until V0.7, kept for bookmarks: redirects to `people`. */
     oldPeople: get('/collectifs/:slug/responsables'),
     edit: form('/collectifs/:slug/modifier'),
+    /** Who sees C's equipment beyond its members (US-1.3.1, US-1.3.2). */
+    sharing: form('/collectifs/:slug/partage'),
     requestResponsibility: post('/collectifs/:slug/devenir-responsable'),
     join: post('/collectifs/:slug/rejoindre'),
     members: {
@@ -87,20 +89,25 @@ export const routes = route({
     show: get('/materiel/:itemId'),
     edit: form('/materiel/:itemId/modifier'),
     move: form('/materiel/:itemId/deplacer'),
-    /** Where its pieces are, and what to do with some of them (US-0.11.2 to US-0.11.6). */
+    /** What to do with some of its pieces (US-0.11.2 to US-0.11.6); the item page lists them. */
     pieces: form('/materiel/:itemId/exemplaires'),
-    /** Add, replace or remove its photo (US-0.12.1). */
-    photo: form('/materiel/:itemId/photo'),
     archive: form('/materiel/:itemId/archiver'),
     remove: form('/materiel/:itemId/supprimer'),
     contact: post('/materiel/:itemId/contacter'),
     requestDeletion: post('/materiel/:itemId/demander-suppression'),
+    /** Who sees this item, overriding its owner's default (US-1.3.3). */
+    visibility: post('/materiel/:itemId/visibilite'),
     /** Report the item or its photo to the moderators (US-1.0.8). */
     report: form('/materiel/:itemId/signaler'),
   },
-  /** A piece's QR code (US-1.1.3): the short address its label points to. */
+  /** A model of the shared catalogue (US-1.2.2): its data sheet. */
+  models: {
+    show: get('/modeles/:modelId'),
+  },
+  /** A piece's QR code (US-1.1.3): the short address its label points to, and acting on it. */
   pieces: {
     show: get('/q/:code'),
+    act: post('/q/:code'),
   },
   /** QR label sheets to print (US-1.1.2): an item's pieces, or those stored at a place. */
   labels: {
@@ -146,6 +153,13 @@ export const routes = route({
       index: get('/admin/equipe'),
       name: post('/admin/equipe'),
       remove: post('/admin/equipe/:userId/retirer'),
+    },
+    /** The shared catalogue (US-1.2.3, US-1.2.4): validate, correct and merge models. */
+    catalogue: {
+      index: get('/admin/catalogue'),
+      show: get('/admin/catalogue/:modelId'),
+      save: post('/admin/catalogue/:modelId'),
+      merge: post('/admin/catalogue/:modelId/fusionner'),
     },
     /** Reports waiting for a decision, and the decision on one (US-1.0.8). */
     reports: {

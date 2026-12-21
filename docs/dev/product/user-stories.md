@@ -626,7 +626,7 @@ day).
     - Typed by hand, lower case, spaces, dashes, O for 0 and I or L for 1 are read correctly.
 - **US-1.1.2 Print the labels.** As whoever may change an item, or manages a place, I want a sheet
   of labels to print, so that I can stick a QR code on every piece.
-    - « Étiquettes QR » on an item's pieces page (its pieces) and on a place's page (the pieces
+    - « Étiquettes QR » on an item's page (its pieces) and on a place's page (the pieces
       stored there): A4, 3 × 7 labels of 63.5 × 38.1 mm (Avery L7160 and equivalents), each with
       the QR code, the item's name, the piece's label or the item's reference, and the code.
     - « Seulement les exemplaires jamais imprimés » prints the new pieces only; at most 420 labels
@@ -645,6 +645,82 @@ day).
       never-printed pieces first; a printed piece that must go is retired, not deleted, and its
       code still answers, saying when it left.
 
+## V1.2 — Shared catalogue
+
+Decided on 2026-12-20: anyone feeds the catalogue by typing a brand and a model on an item;
+moderators and admins validate, correct and merge; a model's sheet is simple (no photo).
+
+- **US-1.2.1 A model from a brand and a model.** As a member, I want the item form to suggest the
+  brands and models already known, and a new pair to join the catalogue, so that the same equipment
+  is named the same way in every collectif.
+    - « Marque » and « Modèle » suggest the catalogue as one types (no script); the item keeps its
+      own texts.
+    - Saving links the item to the model with that brand and model, case, accents and spaces
+      ignored; an unknown pair becomes a « proposé » model with the item's category and value. The
+      same goes for imports. Clearing the model unlinks the item.
+    - The items already in the inventory join the catalogue when it opens.
+- **US-1.2.2 A model's sheet.** As a member, I want to see what a model is, so that I know its value
+  and its main data without searching elsewhere.
+    - Brand, range, model, category, replacement value, power (W), weight (kg), dimensions, a note.
+    - `/modeles/<id>` for every validated user: the catalogue names no one. An item's page links its
+      model and shows its data, with the model's value when the item has none.
+- **US-1.2.3 Validate and correct.** As a moderator, I want to check the proposed models, so that
+  the catalogue stays clean.
+    - Administration › Catalogue: proposed models first, a search, how many items use each one.
+    - Saving a model validates it; a new brand or model name is applied to its items; a name
+      another model has is refused, with merging proposed instead.
+- **US-1.2.4 Merge duplicates.** As a moderator, I want to merge « Alto TS-212 » into « Alto TS212 »,
+  so that one model counts all its items.
+    - The duplicate's items move to the model chosen (the closest names first); the duplicate stays
+      as an alias, so a later « TS-212 » joins the right model, and its page leads there.
+    - Each validation and merge is in the log (IDs only).
+
+## V1.3 — Sharing between collectifs
+
+Decided on 2026-12-20: private by default; three levels for a collectif (members, chosen partner
+collectifs, the whole platform) and an override per item; a person decides for their own items;
+outsiders see a card without the place ([ADR 0043](../../adr/0043-sharing-beyond-collectifs/)).
+
+- **US-1.3.1 Open a collectif's equipment.** As a responsible of C, I want to choose who sees C's
+  equipment beyond its members, so that other collectifs can find what we can lend.
+    - « Partage » on C's page: members only (the default), members and chosen partner collectifs,
+      or every member of the platform. Responsibles of C or an admin; never a moderator.
+- **US-1.3.2 Partner collectifs.** As a responsible of C, I want to pick the collectifs we work
+  with, so that only they see our equipment.
+    - A list of the active collectifs to tick; « partners » needs at least one. Partnering is one
+      way: C's partners see C's equipment, not the other way round.
+- **US-1.3.3 Keep one item apart, or a person's items.** As an owner, I want one item to differ
+  from the rest, and my own equipment to follow my choice, so that I share only what I mean to.
+    - On an item's page, for whoever chooses: like its owner, its owner's people only, or every
+      member (a person's item also: only me). In Mon compte, « Mon matériel perso »: only me, my
+      collectifs (the default), or every member.
+- **US-1.3.4 A shared item's card.** As someone outside the owner's collectifs, I want to see what
+  is shared with me and write to its owner, so that we can arrange a loan.
+    - Search lists shared items with their city, never their place. The card shows name, photo,
+      category, brand, model, condition, quantity, city and owner, « Écrire » and « Signaler »; never
+      the place, its notes, the pieces, the QR codes, the kits or the history, which still answer
+      404.
+
+### Item page and pieces
+
+Field feedback of 2026-12-20 and 21, from the
+[study](../../design/item-and-pieces-pages-study/): the photo was too big, the same facts showed
+twice, and managing pieces took four forms on a page apart.
+
+- **US-1.3.5 One page for an item.** As a member, I want an item's photo, facts and pieces on one
+  page, each fact once, so that I find them without scrolling or changing page.
+    - The photo in a small frame, opened large by a click; changed in « Modifier », with the rest.
+    - The pieces by place, with their condition, label and kit; the former pieces page leads there.
+    - A contact panel only for those the item does not belong to (its owner's phone, then a message).
+- **US-1.3.6 Act on any piece.** As whoever may change the item, I want to move, re-state, label,
+  put in a kit or remove any piece, also a labelled one or one in a kit, so that the inventory
+  follows what we do.
+    - A menu per row, with only what applies; the form opens under the row.
+    - A piece leaves its kit to move alone; it may stay where it is. The kit moves as a whole.
+    - Accepted for now: a mix moves in several goes; QR labels print for all the pieces or none.
+- **US-1.3.7 Act on a scanned piece.** As whoever may change the item, I want to say where a piece
+  is, or its condition, right after scanning it, so that I do it in the storage room.
+
 ## Open points
 
 | Story     | Question                                         | Proposal                                                                     |
@@ -654,7 +730,7 @@ day).
 | US-0.11.5 | Who manages a collectif's kits?                  | as for its items: its members and responsibles                               |
 | V1.5      | Who books kits for a collectif?                  | decided: any member of the collectif (2026-12-13)                            |
 | V1.3      | Can a share let another collectif edit an item?  | decided: no; shares grant seeing or borrowing (2026-12-14)                   |
-| —         | How is the models catalogue fed and kept clean?  | open: anyone proposes, the add form finds existing models first; who merges? |
+| V1.2      | How is the models catalogue fed and kept clean?  | decided: anyone proposes by typing; moderators and admins validate and merge (2026-12-20) |
 | V1.4      | How early must a kit be requested?               | decided: a notice period per owner (collectif or person), not per kit        |
 | US-0.6.3  | Contact when there is no phone?                  | a form that e-mails the owner without revealing their address                |
 | US-0.2.4  | Can a rejected account apply again?              | yes                                                                          |

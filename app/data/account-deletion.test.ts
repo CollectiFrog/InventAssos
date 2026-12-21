@@ -35,6 +35,17 @@ describe('account deletion, edge cases (US-1.0.5)', () => {
     return { rita, max, frog, local, garage }
   }
 
+  it('keeps a model the person added in the catalogue, without its link to them', async () => {
+    const { max } = await world()
+    await db.exec(sql`
+      insert into models (category_id, brand, model, created_by) values ('sound', 'Alto', 'TS212', ${max.id})
+    `)
+    await db.transaction((tx) => deleteAccount(tx, max.id, []))
+    const left = await db.exec(sql`select created_by from models where model = 'TS212'`)
+    assert.equal(left.rows?.length, 1)
+    assert.equal(left.rows?.[0]?.created_by, null)
+  })
+
   it('drops a label the collectif already uses when an item is given', async () => {
     const { rita, max, frog, local } = await world()
     const ours = await createTestItem(db, {

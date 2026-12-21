@@ -2,6 +2,7 @@
 // `item_photos` and `storage_garbage`. The files themselves live in the object store; a row knows
 // their key. Replacing or deleting a photo, or its item, queues the old key (a trigger, migration 0023).
 import { type Database, sql } from 'remix/data-table'
+import { sqlArray } from './sql-array.ts'
 
 export interface ItemPhoto {
   id: string
@@ -42,7 +43,7 @@ export async function photoKeysOf(
   if (itemIds.length === 0) return new Map()
   const result = await db.exec(sql`
     select item_id, storage_key from item_photos
-    where item_id = any(${[...itemIds]}::uuid[]) and hidden_at is null
+    where item_id = any(${sqlArray(itemIds)}::uuid[]) and hidden_at is null
   `)
   return new Map((result.rows ?? []).map((row) => [String(row.item_id), String(row.storage_key)]))
 }
@@ -105,14 +106,14 @@ export async function listStorageGarbage(db: Database, limit = 200): Promise<str
 /** Forgets keys whose files are gone. */
 export async function forgetStorageGarbage(db: Database, keys: readonly string[]): Promise<void> {
   if (keys.length === 0) return
-  await db.exec(sql`delete from storage_garbage where storage_key = any(${[...keys]}::text[])`)
+  await db.exec(sql`delete from storage_garbage where storage_key = any(${sqlArray(keys)}::text[])`)
 }
 
 /** The keys among `keys` that a photo still uses. */
 export async function photoKeysInUse(db: Database, keys: readonly string[]): Promise<Set<string>> {
   if (keys.length === 0) return new Set()
   const result = await db.exec(sql`
-    select storage_key from item_photos where storage_key = any(${[...keys]}::text[])
+    select storage_key from item_photos where storage_key = any(${sqlArray(keys)}::text[])
   `)
   return new Set((result.rows ?? []).map((row) => String(row.storage_key)))
 }

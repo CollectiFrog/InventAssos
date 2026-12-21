@@ -5,7 +5,7 @@ description: Each collectif manages its inventory with its members; sharing with
 
 | Status   | Date       | Deciders          |
 |----------|------------|-------------------|
-| Accepted | 2026-11-11 | @tritriper, Aloïs |
+| Superseded by 0043 | 2026-11-11 | @tritriper, Aloïs |
 
 Refines [0020](../0020-platform-and-collectif-roles/) (what a platform member can browse) and the
 "every validated user sees every item" boundary set for V0.6.

@@ -9,6 +9,7 @@ import { canDeleteNow, deleteAccount, findDeletionObstacles } from './account-de
 import { itemHistoryActions, logAction } from './audit-log.ts'
 import { deleteOldReports } from './reports.ts'
 import { deleteOldSignIns } from './sign-ins.ts'
+import { sqlArray } from './sql-array.ts'
 
 /** What one run removed; numbers only. */
 export interface RetentionCounts {
@@ -71,7 +72,7 @@ async function deleteOldAuditEntries(db: Database): Promise<number> {
     delete from audit_log a
     where a.at < now() - interval '12 months'
       and not (
-        a.entity = 'item' and a.action = any(${[...itemHistoryActions]}::text[])
+        a.entity = 'item' and a.action = any(${sqlArray(itemHistoryActions)}::text[])
         and exists (select 1 from items i where i.id::text = a.entity_id)
       )
     returning a.id

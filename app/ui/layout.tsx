@@ -41,6 +41,8 @@ export interface LayoutProps {
   trail?: Crumb[]
   /** Where « Retour » goes on phones: the previous page of this site, else the parent. */
   back?: string
+  /** Icon actions on the page's object, on the right of « Retour » or the breadcrumb. */
+  actions?: RemixNode
   /** Forces a theme over the viewer's choice: the design preview's `?theme=` (ADR 0032). */
   theme?: Theme
   /** Stylesheets of this page only, after the shared ones: the landing page's (ADR 0039). */
@@ -93,6 +95,7 @@ export function Layout(handle: Handle<LayoutProps>) {
       headerLink,
       trail = [],
       back,
+      actions,
       stylesheets = [],
       bare,
       children,
@@ -160,7 +163,7 @@ export function Layout(handle: Handle<LayoutProps>) {
                   </div>
                 </header>
                 <main id="contenu">
-                  {back || trail.length > 0 ? (
+                  {back || actions || trail.length > 0 ? (
                     <div class="page-nav">
                       {back ? (
                         <a class="back-link" href={back}>
@@ -184,6 +187,7 @@ export function Layout(handle: Handle<LayoutProps>) {
                           </ol>
                         </nav>
                       ) : null}
+                      {actions}
                     </div>
                   ) : null}
                   {children}

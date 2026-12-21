@@ -8,6 +8,8 @@ import { ActiveFilters, ViewSwitch } from '../ui/item-table.tsx'
 import { Layout, ThemeSwitch, type Viewer } from '../ui/layout.tsx'
 import { StatusBadge } from '../ui/status-badge.tsx'
 import { Tabs } from '../ui/tabs.tsx'
+import { PiecesList } from './items/pieces/pieces-list.tsx'
+import { piecePlacesOf } from './items/pieces/rows.ts'
 
 /** Colour tokens shown as swatches, by group. */
 const colourGroups: { title: string; tokens: string[] }[] = [
@@ -46,6 +48,30 @@ const typeScale: { token: string; sample: string }[] = [
   { token: 'text-sm', sample: 'Interface par défaut, tableaux, navigation : 13 px.' },
   { token: 'text-xs', sample: 'Méta, badges, en-têtes de colonnes : 12 px.' },
 ]
+
+/** Fictional pieces: bulk, labelled, in a kit, to repair. */
+const samplePlaces = piecePlacesOf('apercu', [
+  {
+    locationId: 'local',
+    locationName: 'Local du Blosne',
+    city: 'Rennes',
+    condition: 'good',
+    kitId: null,
+    kitLabel: null,
+    anonymous: 4,
+    labelled: [{ id: 'par-01', label: 'PAR-01', serialNumber: 'SN-2231' }],
+  },
+  {
+    locationId: 'depot',
+    locationName: 'Dépôt',
+    city: 'Chartres',
+    condition: 'repair',
+    kitId: 'lot-a',
+    kitLabel: 'LOT-A valise rouge',
+    anonymous: 2,
+    labelled: [],
+  },
+])
 
 /** Fictional rows for the table sample. */
 const sampleRows = [
@@ -376,18 +402,17 @@ export function DesignPreviewPage(handle: Handle<{ viewer: Viewer; theme?: Theme
               <dt>Quantité</dt>
               <dd>12</dd>
             </dl>
-            <p class="actions contact-buttons">
-              <a class="button" href={here}>
-                <Icon name="phone" />
-                Appeler
-              </a>
-              <a class="button secondary" href={here}>
-                <Icon name="message" />
-                SMS
-              </a>
-            </p>
           </aside>
         </div>
+
+        <PiecesList
+          itemId="apercu"
+          itemName="Projecteur PAR LED"
+          quantity={7}
+          places={samplePlaces}
+          seesKits={true}
+          choices={{ csrfToken: '', locations: [], kits: [] }}
+        />
       </Layout>
     )
   }

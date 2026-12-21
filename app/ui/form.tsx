@@ -56,6 +56,8 @@ export interface TextFieldProps {
   placeholder?: string
   /** A link at the end of the label's line, outside the label (« Mot de passe oublié ? »). */
   aside?: RemixNode
+  /** The ID of a `<datalist>` whose values the browser suggests (no script). */
+  list?: string
 }
 
 /** A labelled input with its hint and error message, linked for screen readers. */
@@ -95,6 +97,7 @@ export function TextField(handle: Handle<TextFieldProps>) {
           autoComplete={p.autoComplete}
           maxLength={p.maxLength}
           placeholder={p.placeholder}
+          list={p.list}
           title={hoverText(p.hint)}
           aria-invalid={p.error ? 'true' : undefined}
           aria-describedby={describedBy || undefined}
@@ -211,10 +214,11 @@ export function SelectField(handle: Handle<SelectFieldProps>) {
               .filter(Boolean)
               .join(' ') || undefined
           }
+          defaultValue={p.value ?? undefined}
         >
           {p.emptyLabel !== undefined ? <option value="">{p.emptyLabel}</option> : null}
           {p.options.map((option) => (
-            <option key={option.value} value={option.value} selected={option.value === p.value}>
+            <option key={option.value} value={option.value}>
               {option.label}
             </option>
           ))}

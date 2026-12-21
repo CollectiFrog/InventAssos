@@ -443,6 +443,10 @@ function sharesCollectif(actor: CurrentUser, collectifIds: readonly string[]): b
 export interface ItemVisibility extends ItemAccess {
   /** Collectifs the owning person belongs to; empty when a collectif owns the item. */
   ownerCollectifIds: readonly string[]
+  /** Its own visibility, or its owner's default (US-1.3); « collectifs » when not loaded. */
+  effectiveVisibility?: 'private' | 'collectifs' | 'public'
+  /** Actors its owner's inventory is shared with, unless the item opts out (US-1.3.2). */
+  sharedWith?: readonly string[]
 }
 
 /**
@@ -455,10 +459,53 @@ export function canSeeItem(actor: Actor, item: ItemVisibility): boolean {
   if (item.owner_collectif_id !== null && actor.memberCollectifIds.has(item.owner_collectif_id)) {
     return true
   }
-  if (item.owner_user_id !== null && sharesCollectif(actor, item.ownerCollectifIds)) return true
+  // A co-member's own item, unless its owner keeps it to themself (US-1.3.3).
+  if (
+    item.owner_user_id !== null &&
+    item.effectiveVisibility !== 'private' &&
+    sharesCollectif(actor, item.ownerCollectifIds)
+  ) {
+    return true
+  }
   // Stored in a location I keep: my own, or one of a collectif I belong to.
   if (item.locationUserId !== null) return item.locationUserId === actor.id
   return item.locationCollectifId !== null && actor.memberCollectifIds.has(item.locationCollectifId)
+}
+
+/**
+ * "See a shared item's card" (US-1.3.4, ADR 0043): someone who does not see the item through its
+ * collectifs, but to whom its owner opened it: the whole platform, or a partner collectif of theirs.
+ * The card leaves out the place, the pieces and the history; every other page stays `canSeeItem`'s.
+ */
+export function canSeeSharedItem(actor: Actor, item: ItemVisibility): boolean {
+  if (!isValidatedUser(actor) || canSeeItem(actor, item)) return false
+  if (item.effectiveVisibility === 'public') return true
+  return (item.sharedWith ?? []).some(
+    (grantee) => grantee === actor.id || actor.memberCollectifIds.has(grantee),
+  )
+}
+
+/**
+ * "Choose who sees C's equipment" (US-1.3.1, US-1.3.2): C's responsibles, or an admin. A moderator
+ * does not open a collectif's inventory.
+ */
+export function canShareCollectifInventory(actor: Actor, collectifId: string): boolean {
+  if (!isValidatedUser(actor)) return false
+  return actor.managedCollectifIds.has(collectifId) || isActiveAdmin(actor)
+}
+
+/**
+ * "Choose who sees one item" (US-1.3.3): for a collectif's item, whoever chooses for its inventory;
+ * for a person's, that person.
+ */
+export function canSetItemVisibility(
+  actor: Actor,
+  item: { owner_collectif_id: string | null; owner_user_id: string | null; archived_at: unknown },
+): boolean {
+  if (!isValidatedUser(actor) || item.archived_at != null) return false
+  if (item.owner_collectif_id !== null)
+    return canShareCollectifInventory(actor, item.owner_collectif_id)
+  return item.owner_user_id === actor.id
 }
 
 /** The listings' side of `canSeeItem`: every query that lists items filters with this scope. */
@@ -506,7 +553,17 @@ export function canSeeLocation(
  * the public form, which names no item.
  */
 export function canReportItem(actor: Actor, item: ItemVisibility): boolean {
-  return canSeeItem(actor, item)
+  return canSeeItem(actor, item) || canSeeSharedItem(actor, item)
+}
+
+/** "See the shared catalogue of models" (US-1.2.2): every validated user; it names no one. */
+export function canSeeCatalogue(actor: Actor): boolean {
+  return isValidatedUser(actor)
+}
+
+/** "Validate, correct or merge a catalogue model" (US-1.2.3, US-1.2.4): admin or moderator. */
+export function canCurateModels(actor: Actor): boolean {
+  return isActiveStaff(actor)
 }
 
 /** "Review reports": admin or moderator (US-1.0.8). */

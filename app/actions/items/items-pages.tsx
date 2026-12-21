@@ -10,7 +10,7 @@ import {
   type SelectOption,
   TextField,
 } from '../../ui/form.tsx'
-import { IconButton, IconLink } from '../../ui/icons.tsx'
+import { Icon, IconButton, IconLink } from '../../ui/icons.tsx'
 import { Layout, type Viewer } from '../../ui/layout.tsx'
 import { Tabs } from '../../ui/tabs.tsx'
 import { ItemFields } from './item-fields.tsx'
@@ -121,24 +121,62 @@ export function MyItemsPage(handle: Handle<MyItemsPageProps>) {
   }
 }
 
+/** Props of a list of item summaries. */
+export interface ItemListProps {
+  items: ItemSummary[]
+  grid?: boolean
+  /**
+   * Grid only: item ID → signed URL of its small photo. Given, each card shows its photo, or a
+   * placeholder when it has none; absent (photos off on this server), cards stay text only.
+   */
+  thumbnails?: ReadonlyMap<string, string>
+}
+
 /** A list of item summaries; the whole card opens the item, like a collectif's (`card-link`). */
-export function ItemList(handle: Handle<{ items: ItemSummary[]; grid?: boolean }>) {
-  return () => (
-    <ul class={handle.props.grid ? 'cards item-grid' : 'cards'}>
-      {handle.props.items.map((item) => (
-        <li key={item.id} class="card">
-          <a class="card-link" href={routes.items.show.href({ itemId: item.id })}>
-            <strong>{item.name}</strong>
-          </a>
-          {item.quantity > 1 ? ` × ${item.quantity}` : null}
-          <br />
-          <span class="status">
-            {item.categoryName} · {item.city} · {item.ownerName}
-          </span>
-        </li>
-      ))}
-    </ul>
-  )
+export function ItemList(handle: Handle<ItemListProps>) {
+  return () => {
+    const { items, grid, thumbnails } = handle.props
+    const withPhotos = grid === true && thumbnails !== undefined
+    return (
+      <ul class={grid ? 'cards item-grid' : 'cards'}>
+        {items.map((item) => {
+          const thumbnail = thumbnails?.get(item.id)
+          const text = (
+            <>
+              <a class="card-link" href={routes.items.show.href({ itemId: item.id })}>
+                <strong>{item.name}</strong>
+              </a>
+              {item.quantity > 1 ? ` × ${item.quantity}` : null}
+              <br />
+              <span class="status">
+                {item.categoryName} · {item.city} · {item.ownerName}
+              </span>
+            </>
+          )
+          if (!withPhotos) {
+            return (
+              <li key={item.id} class="card">
+                {text}
+              </li>
+            )
+          }
+          // The name is the card's link: the photo adds nothing to read aloud (alt="").
+          return (
+            <li key={item.id} class="card item-card">
+              <div class={thumbnail ? 'item-thumb' : 'item-thumb item-thumb-empty'}>
+                {thumbnail ? (
+                  <img src={thumbnail} alt="" width={320} height={240} loading="lazy" />
+                ) : (
+                  <Icon name="equipment" size={28} />
+                )}
+              </div>
+              <div class="item-card-body">{text}</div>
+            </li>
+          )
+        })}
+      </ul>
+    )
+  }
 }
 
 /** Props of the add-item page. */
@@ -155,6 +193,8 @@ export interface AddItemPageProps {
   }
   errors?: FieldErrors
   categories: SelectOption[]
+  /** Suggestions from the shared catalogue (US-1.2.1). */
+  catalogue?: { brands: string[]; models: string[] }
   /** Existing locations, then « Un nouveau lieu ». */
   locations: SelectOption[]
   /** Who a new location may belong to: me, or a collectif I manage. */
@@ -171,6 +211,7 @@ export function AddItemPage(handle: Handle<AddItemPageProps>) {
       values,
       errors = {},
       categories,
+      catalogue,
       locations,
       locationOwners,
       owners,
@@ -184,7 +225,12 @@ export function AddItemPage(handle: Handle<AddItemPageProps>) {
         <ErrorSummary errors={errors} />
         <form method="post" action={routes.items.create.action.href()} class="stack form-wide">
           <CsrfField token={csrfToken} />
-          <ItemFields values={values} errors={errors} categories={categories} />
+          <ItemFields
+            values={values}
+            errors={errors}
+            categories={categories}
+            catalogue={catalogue}
+          />
           {/* US-0.7.7: where it goes and whose it is, last, right above the button. */}
           <fieldset class="recap">
             <legend>Vérifiez avant d’ajouter</legend>

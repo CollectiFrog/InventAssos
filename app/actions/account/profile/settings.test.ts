@@ -7,7 +7,6 @@ import { signIn } from '../../../../test/auth.ts'
 import { createActiveCollectif } from '../../../../test/collectifs.ts'
 import { openTestDatabase, resetDatabase } from '../../../../test/database.ts'
 import { createActiveUser } from '../../../../test/users.ts'
-import { findUserByEmail } from '../../../data/users.ts'
 import { routes } from '../../../routes.ts'
 
 describe('Mon compte as a settings page (US-0.7.13)', () => {
@@ -40,6 +39,7 @@ describe('Mon compte as a settings page (US-0.7.13)', () => {
         'nom',
         'telephone',
         'partage-telephone',
+        'visibilite',
         'apparence',
         'collectifs',
         'mot-de-passe',

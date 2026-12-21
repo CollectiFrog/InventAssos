@@ -119,9 +119,14 @@ Always **icon + word + colour**, on a 12 % tint (`StatusBadge`, `app/ui/status-b
 - **Lists** (Rechercher, a collectif's equipment): Nom · Catégorie · Propriétaire · Ville · Qté,
   36 px rows, hairline separators, sortable headers; active filters as removable chips; Liste /
   Grille as a segmented control. On a phone, one compact row per item: the name, then « catégorie ·
-  propriétaire · ville · × quantité ».
-- **Item page**: title 24 px, state badge, owner and city; facts as a label/value list; a side panel
-  on `--bg-panel` with where it is and how to reach the owner.
+  propriétaire · ville · × quantité ». Grid cards (`.item-card`) start with the small photo cropped
+  to 4:3 on `--bg-panel`, or the equipment icon in `--text-tertiary` when there is none; below
+  720 px the photo becomes a 64 px square beside the text.
+- **Item page**: icon actions on the « Retour » row, title 24 px; the photo whole in a 240 px square
+  (4:3 on a phone), itself the link to the large one; facts as label/value pairs, several to a line;
+  a side panel on `--bg-panel` to reach the owner, for others only. The pieces list is grouped by
+  place; labels and kits are `.tag`s; on a phone, two lines per row and the list's actions as icons
+  ([study](../item-and-pieces-pages-study/)).
 - **Forms**: one column of 560 px of underlined fields, labels above, errors under them, sticky
   footer with the submit pill and « Annuler ».
 - **Sign-in, sign-up**: a centred card on the canvas; the only place with a (faint) gradient.

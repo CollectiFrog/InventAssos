@@ -21,6 +21,27 @@ export const archiveReasonLabels: Record<ArchiveReason, string> = {
   moderated: 'Retiré par la modération',
 }
 
+/** Who sees a person's own equipment (US-1.3.3), as Mon compte offers it. */
+export const personalVisibilityLabels = {
+  private: 'Moi seulement',
+  collectifs: 'Les membres de mes collectifs',
+  public: 'Tous les membres de la plateforme (sans le lieu)',
+} as const
+
+/** Who sees a collectif's equipment (US-1.3.1, US-1.3.2). */
+export const collectifSharingLabels = {
+  members: 'Les membres du collectif seulement',
+  partners: 'Les membres et les collectifs partenaires choisis',
+  public: 'Tous les membres de la plateforme',
+} as const
+
+/** A catalogue model's state (US-1.2.3). */
+export const modelStatusLabels = {
+  proposed: 'Proposé',
+  validated: 'Validé',
+  merged: 'Fusionné',
+} as const
+
 /** What a report is about (US-1.0.8). */
 export const reportTargetLabels: Record<ReportTarget, string> = {
   item: 'L’objet',

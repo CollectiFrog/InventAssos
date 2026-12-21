@@ -59,6 +59,7 @@ describe('Administration sections at their own URLs (US-0.7.13)', () => {
         'Collectifs /admin/collectifs',
         'Équipe /admin/equipe',
         'Catégories /admin/categories',
+        'Catalogue /admin/catalogue',
       ])
     }
     const accounts = (await boss.get(routes.admin.accounts.href())).text

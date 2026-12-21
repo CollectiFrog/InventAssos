@@ -89,6 +89,17 @@ export function signedPhotoUrl(
   return `${routes.photos.show.href({ itemId, photoId, size })}?exp=${expires}&sig=${sig}`
 }
 
+/** Small-variant URLs for a list (item ID → storage key from `photoKeysOf`): item ID → signed URL. */
+export function signedThumbnails(
+  secret: string,
+  keys: ReadonlyMap<string, string>,
+  now: Date = new Date(),
+): Map<string, string> {
+  return new Map(
+    [...keys].map(([itemId, key]) => [itemId, signedPhotoUrl(secret, key, 'small', now)]),
+  )
+}
+
 /** True when `sig` signs this variant until `exp`, and `exp` has not passed. */
 export function verifyPhotoUrl(
   secret: string,

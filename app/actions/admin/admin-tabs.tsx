@@ -6,12 +6,7 @@ import { Tabs } from '../../ui/tabs.tsx'
 
 /** A section of Administration. */
 export type AdminSection =
-  | 'requests'
-  | 'reports'
-  | 'accounts'
-  | 'collectifs'
-  | 'team'
-  | 'categories'
+  'requests' | 'reports' | 'accounts' | 'collectifs' | 'team' | 'categories' | 'catalogue'
 
 /** Sections of Administration, each at its own URL (ADR 0022); Équipe is for admins only. */
 export function AdminTabs(handle: Handle<{ current: AdminSection; viewer: Viewer }>) {
@@ -26,6 +21,7 @@ export function AdminTabs(handle: Handle<{ current: AdminSection; viewer: Viewer
         ? [{ key: 'team', label: 'Équipe', href: routes.admin.team.index.href() }]
         : []),
       { key: 'categories', label: 'Catégories', href: routes.admin.categories.index.href() },
+      { key: 'catalogue', label: 'Catalogue', href: routes.admin.catalogue.index.href() },
     ]
     return (
       <Tabs

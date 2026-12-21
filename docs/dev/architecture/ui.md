@@ -21,9 +21,9 @@ Pages and copy are in French; this page uses their French names.
    created from the add form.
 5. **Owner and location always visible** on an item: ownership ≠ storage
    ([ADR 0009](../../adr/0009-ownership-and-locations/)), and only the city is shown to others.
-6. **My collectifs only**: until V1.3 every list shows only what the user may see — their
-   collectifs' equipment and what they hold ([ADR 0021](../../adr/0021-inventory-within-collectifs/));
-   other collectifs appear only in the directory, without their equipment.
+6. **My collectifs first**: every list shows only what the user may see — their collectifs'
+   equipment and what they hold — and the search adds what others shared with them, as a card
+   without the place ([ADR 0043](../../adr/0043-sharing-beyond-collectifs/)).
 7. **Plain French**, the words of the field ("Mon matériel", "Rangé à", "Appartient à").
 8. **No client JavaScript, accessible**: plain links and forms (ADR 0015), WCAG AA.
 
@@ -80,7 +80,8 @@ flowchart TB
 - **Administration** is a fifth navigation entry for admins and moderators only, in the sidebar,
   the rail and the phone's tab bar ([ADR 0033](../../adr/0033-administration-in-the-navigation/)).
 - **Actions on an object** are square icon buttons (`IconLink`, `IconButton` in `app/ui/icons.tsx`),
-  one icon per kind of action, grouped in an `icon-toolbar` beside the title; their names stay
+  one icon per kind of action, grouped in an `icon-toolbar` beside the title, or on the « Retour »
+  row (`actions` of `Layout`) for an item; their names stay
   hidden for assistive technology and in `title`. Form submissions, empty-state invitations, contact
   and settings actions stay text buttons, except a field edited in its own settings row: pencil,
   then ✓ and ✕ (ADR 0034). A page adds with a labelled `IconLink` (`text`) where the list is:
@@ -102,9 +103,15 @@ flowchart TB
 - **Rechercher**: the search field first, then one menu per filter (`FilterMenu`, a `<details>`
   of links: one click applies a filter, no script), the active filters as chips, then the results.
   A new search keeps the filters, the view and the sort (US-0.10.21).
-- **Item page**: what the item is, then « Avancé » (`<details class="more">`) folds the fuller
-  sections, the history for now. Web addresses in a description show as « site ↗ » links
+- **Item page**: its photo beside its facts, then its pieces by place, then « Avancé »
+  (`<details class="more">`) folds the history. The side panel is only for people the item does not
+  belong to: its owner, their phone and « Écrire à… » (before the pieces on a phone). Each fact shows
+  once. Web addresses in a description show as « site ↗ » links
   (US-0.10.22).
+- **Actions on a row** (an item's pieces): a « … » menu, a `<details>` of links listing only what
+  applies to the row, the destructive one last and in red. A choice reloads the page with its form
+  open under the row (`?exemplaire=…&action=…`); a refused form comes back open, as typed. No script
+  (ADR 0015). The rules are in `app/actions/items/pieces/rows.ts`, shared with a piece's QR page.
 - Detail pages have one link labelled « Retour » that goes back one page. The server builds it from
   the `Referer` header (sent for same-origin navigation, `Referrer-Policy: same-origin`) when it is
   an internal path, and falls back to the section's list page otherwise; no JavaScript, and it can
@@ -163,7 +170,7 @@ From V0.8, a request to join a collectif is approved by its responsibles, not by
 | Pending      | `/compte/statut`, `/compte/statut/redemander`                                                                                |
 | Accueil      | `/`                                                                                                                          |
 | Rechercher   | `/inventaire`                                                                                                                |
-| Item         | `/materiel/:itemId` and its `/modifier`, `/deplacer`, `/archiver`, `/contacter`                                              |
+| Item         | `/materiel/:itemId` and its `/modifier` (photo included), `/deplacer`, `/archiver`, `/contacter`, POST `/exemplaires` (GET leads to the list) |
 | Mon matériel | `/materiel`, `/materiel/nouveau`, `/lieux`, `/lieux/nouveau`, `/lieux/:locationId` (+ `/modifier`, `/supprimer`)             |
 | Exports     | POST `/materiel/exporter` (one's own), POST `/collectifs/:slug/exporter` (its responsibles): CSV files, never links (US-0.10.4) |
 | Import      | `/import` (file), `/import/:importId/colonnes`, `/valeurs`, `/apercu` (preview, force an archived row, confirm), POST `/abandonner`; wizard steps, one import per person (US-0.10.1) |
@@ -198,12 +205,13 @@ the same DOM order.
 | Template | Used by                                  | Computer layout                                                                        |
 |----------|------------------------------------------|----------------------------------------------------------------------------------------|
 | Index    | Rechercher, Mon matériel, collectif page | filters on the left (sticky, with counts), active filters, sort, list or grid          |
-| Detail   | item page, collectif page, person page   | content on the left, sticky side panel on the right: owner, location, contact, actions |
+| Detail   | item page, collectif page, person page   | content on the left, sticky side panel on the right when there is someone to contact   |
 | Settings | Mon compte                               | one column (~40rem) of rows « label · state \| action » (`app/ui/settings.tsx`), a field edited in its own row (pencil, then ✓ ✕), deletion last (ADR 0034) |
 | Wizard   | import, add and edit forms               | import: steps, wide tables; item form: one 560 px column, sticky save footer (ADR 0032) |
 
 - Lists are **dense tables by default on computers** (`?vue=liste`), cards with `?vue=grille`;
-  photos (V0.11) may change the default later. Below 720 px they are cards.
+  photos may change the default later. Below 720 px they are cards. When photos are on, a grid
+  card shows the item's small photo (signed URL, ADR 0041) or a placeholder; the table shows none.
 - No modal window: a confirmation is a page or a `<details>` in place.
 
 ## Components

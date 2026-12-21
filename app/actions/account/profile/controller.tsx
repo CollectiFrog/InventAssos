@@ -2,7 +2,12 @@ import * as f from 'remix/data-schema/form-data'
 import { getCsrfToken } from 'remix/middleware/csrf'
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
-
+import { logAction } from '../../../data/audit-log.ts'
+import {
+  getDefaultVisibility,
+  setDefaultVisibility,
+  visibilityLevels,
+} from '../../../data/sharing.ts'
 import { listRecentSignIns } from '../../../data/sign-ins.ts'
 import { findUserById, setPhoneSharing, updateProfile } from '../../../data/users.ts'
 import { canEditOwnProfile } from '../../../permissions.ts'
@@ -39,6 +44,7 @@ export default createController(routes.account.profile, {
           email={user.email}
           values={{ name: user.name, phone: user.phone ?? '' }}
           phoneSharedAt={user.phone_shared_at ? new Date(String(user.phone_shared_at)) : null}
+          itemVisibility={await getDefaultVisibility(context.db, actor.id)}
           signIns={await listRecentSignIns(context.db, actor.id)}
           collectifs={actor.collectifs}
           hasPassword={user.password_hash !== null}
@@ -62,6 +68,23 @@ export default createController(routes.account.profile, {
         context.session.flash('profileSaved', true)
         return redirect(`${routes.account.profile.index.href()}#partage-telephone`, 303)
       }
+      // US-1.3.3: who sees the person's own equipment by default.
+      if (formValue(sent, 'intent') === 'visibilite') {
+        const level = visibilityLevels.find((one) => one === formValue(sent, 'visibilite'))
+        if (level === undefined) return forbidden(context)
+        await context.db.transaction(async (tx) => {
+          await setDefaultVisibility(tx, actor.id, level)
+          await logAction(tx, {
+            actorId: actor.id,
+            action: 'user.visibility_changed',
+            entity: 'user',
+            entityId: actor.id,
+            payload: { level },
+          })
+        })
+        context.session.flash('profileSaved', true)
+        return redirect(`${routes.account.profile.index.href()}#visibilite`, 303)
+      }
       // Mon compte edits one field at a time (ADR 0034): a field the form leaves out keeps its value.
       const values = {
         name: sent.has('name') ? formValue(sent, 'name') : user.name,
@@ -79,6 +102,7 @@ export default createController(routes.account.profile, {
             email={user.email}
             values={values}
             phoneSharedAt={user.phone_shared_at ? new Date(String(user.phone_shared_at)) : null}
+            itemVisibility={await getDefaultVisibility(context.db, actor.id)}
             signIns={await listRecentSignIns(context.db, actor.id)}
             collectifs={actor.collectifs}
             hasPassword={user.password_hash !== null}
