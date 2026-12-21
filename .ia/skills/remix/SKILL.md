@@ -28,6 +28,13 @@ Remix 3 is **not** React, Remix v2 or React Router. Never write hooks, loaders, 
 | a request-wide value   | a middleware in `app/middleware/`, added to `appMiddleware()`      |
 | a schema change        | a new `db/migrations/NNNN_slug/up.sql`                             |
 
+## SQL values
+
+- An array in `sql` expands to a list `(a, b)` and an empty one throws. For `any(…::uuid[])` or
+  `unnest(…)`, wrap it: `any(${sqlArray(ids)}::uuid[])` (`app/data/sql-array.ts`).
+- A `c.json()` column takes the value itself (`db.create`, `upsert`): never `JSON.stringify` it, it
+  would be encoded twice. In raw `sql`, do write `${JSON.stringify(value)}::jsonb`.
+
 ## Components
 
 A component is `function Name(handle: Handle<Props>) { return () => <jsx/> }`: setup once, then a

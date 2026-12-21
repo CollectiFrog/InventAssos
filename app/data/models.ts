@@ -3,6 +3,7 @@
 // keep their own texts. Anyone feeds it by typing a pair on an item; moderators validate, correct
 // and merge.
 import { type Database, sql } from 'remix/data-table'
+import { sqlArray } from './sql-array.ts'
 
 export type ModelStatus = 'proposed' | 'validated' | 'merged'
 
@@ -137,21 +138,21 @@ export async function syncItemModels(db: Database, itemIds: readonly string[]): 
     select distinct on (inv_fold(trim(coalesce(i.brand, ''))), inv_fold(trim(i.model)))
            i.category_id, nullif(trim(i.brand), ''), trim(i.model), i.replacement_value, i.created_by
     from items i
-    where i.id = any(${ids}::uuid[]) and i.model is not null and trim(i.model) <> ''
+    where i.id = any(${sqlArray(ids)}::uuid[]) and i.model is not null and trim(i.model) <> ''
     order by inv_fold(trim(coalesce(i.brand, ''))), inv_fold(trim(i.model)), i.created_at
     on conflict do nothing
   `)
   await db.exec(sql`
     update items i set model_id = coalesce(m.merged_into, m.id)
     from models m
-    where i.id = any(${ids}::uuid[]) and i.model is not null and trim(i.model) <> ''
+    where i.id = any(${sqlArray(ids)}::uuid[]) and i.model is not null and trim(i.model) <> ''
       and inv_fold(trim(coalesce(i.brand, ''))) = inv_fold(trim(coalesce(m.brand, '')))
       and inv_fold(trim(i.model)) = inv_fold(trim(m.model))
       and i.model_id is distinct from coalesce(m.merged_into, m.id)
   `)
   await db.exec(sql`
     update items set model_id = null
-    where id = any(${ids}::uuid[]) and model_id is not null and (model is null or trim(model) = '')
+    where id = any(${sqlArray(ids)}::uuid[]) and model_id is not null and (model is null or trim(model) = '')
   `)
 }
 

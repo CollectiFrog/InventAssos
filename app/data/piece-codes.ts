@@ -1,7 +1,7 @@
 // Piece codes and their labels (US-1.1.1 to US-1.1.4, ADR 0042): finds a piece from the code its
 // QR label carries, lists the pieces a label sheet prints, and records that a label was printed.
 import { type Database, sql } from 'remix/data-table'
-
+import { sqlArray } from './sql-array.ts'
 import type { ItemCondition } from './tables.ts'
 
 /** A piece as its scan page shows it: where it is, never an address. */
@@ -100,6 +100,6 @@ export async function markLabelsPrinted(db: Database, ids: readonly string[]): P
   if (ids.length === 0) return
   await db.exec(sql`
     update item_units set labelled_at = now()
-    where id = any(${[...ids]}::uuid[]) and labelled_at is null
+    where id = any(${sqlArray([...ids])}::uuid[]) and labelled_at is null
   `)
 }

@@ -1,7 +1,7 @@
 // Data access for pieces (`item_units`, ADR 0040): the only module that reads or writes them. An
 // item's stock is one row per physical piece; most pieces carry no label (bulk, « vrac »).
 import { type Database, sql } from 'remix/data-table'
-
+import { sqlArray } from './sql-array.ts'
 import type { ArchiveReason, ItemCondition } from './tables.ts'
 
 /**
@@ -45,9 +45,9 @@ export async function addPieces(db: Database, list: readonly NewPieces[]): Promi
       select p.item_id, p.owner_id, p.location_id, p.condition,
              case when p.quantity = 1 then p.serial_number end
       from unnest(
-        ${chunk.map((p) => p.itemId)}::uuid[], ${chunk.map((p) => p.ownerId)}::uuid[],
-        ${chunk.map((p) => p.locationId)}::uuid[], ${chunk.map((p) => p.condition)}::text[],
-        ${chunk.map((p) => p.quantity)}::int[], ${chunk.map((p) => p.serialNumber)}::text[]
+        ${sqlArray(chunk.map((p) => p.itemId))}::uuid[], ${sqlArray(chunk.map((p) => p.ownerId))}::uuid[],
+        ${sqlArray(chunk.map((p) => p.locationId))}::uuid[], ${sqlArray(chunk.map((p) => p.condition))}::text[],
+        ${sqlArray(chunk.map((p) => p.quantity))}::int[], ${sqlArray(chunk.map((p) => p.serialNumber))}::text[]
       ) as p(item_id, owner_id, location_id, condition, quantity, serial_number),
       generate_series(1, p.quantity)
     `)
@@ -138,13 +138,13 @@ async function removePieces(db: Database, itemId: string, count: number): Promis
   const toDelete = rows.filter((row) => row.has_history !== true).map((row) => String(row.id))
   const toRetire = rows.filter((row) => row.has_history === true).map((row) => String(row.id))
   if (toDelete.length > 0) {
-    await db.exec(sql`delete from item_units where id = any(${toDelete}::uuid[])`)
+    await db.exec(sql`delete from item_units where id = any(${sqlArray(toDelete)}::uuid[])`)
   }
   if (toRetire.length > 0) {
     await db.exec(sql`
       update item_units set retired_at = now(), retire_reason = 'other', kit_id = null,
         updated_at = now()
-      where id = any(${toRetire}::uuid[])
+      where id = any(${sqlArray(toRetire)}::uuid[])
     `)
   }
 }
@@ -288,7 +288,7 @@ export async function moveSomePieces(
   if (ids.length === 0) return 0
   await db.exec(sql`
     update item_units set location_id = ${toLocationId}, updated_at = now()
-    where id = any(${ids}::uuid[])
+    where id = any(${sqlArray(ids)}::uuid[])
   `)
   return ids.length
 }
@@ -307,7 +307,7 @@ export async function reportSomePieces(
   if (ids.length === 0) return 0
   await db.exec(sql`
     update item_units set condition = ${report.condition}, updated_at = now()
-    where id = any(${ids}::uuid[])
+    where id = any(${sqlArray(ids)}::uuid[])
   `)
   await db.exec(sql`
     insert into condition_reports (item_id, condition, quantity, note, reported_by)
@@ -373,14 +373,14 @@ export async function removeSomePieces(
   if (ids.length === 0) return 0
   if (reason === 'error') {
     await db.exec(sql`
-      delete from item_units u where u.id = any(${ids}::uuid[]) and u.labelled_at is null
+      delete from item_units u where u.id = any(${sqlArray(ids)}::uuid[]) and u.labelled_at is null
         and not exists (select 1 from condition_reports r where r.unit_id = u.id)
     `)
   }
   await db.exec(sql`
     update item_units
     set retired_at = now(), retire_reason = ${reason === 'error' ? 'other' : reason}, updated_at = now()
-    where id = any(${ids}::uuid[]) and retired_at is null
+    where id = any(${sqlArray(ids)}::uuid[]) and retired_at is null
   `)
   return ids.length
 }
@@ -405,7 +405,7 @@ export async function listStockCells(
     select item_id, location_id, condition, count(*)::int as n,
            count(*) filter (where kit_id is not null)::int as in_kits
     from item_units
-    where item_id = any(${[...itemIds]}::uuid[]) and retired_at is null
+    where item_id = any(${sqlArray([...itemIds])}::uuid[]) and retired_at is null
     group by item_id, location_id, condition
   `)
   for (const row of result.rows ?? []) {
@@ -485,7 +485,7 @@ export async function setDistribution(
       await db.exec(sql`
         update item_units
         set location_id = ${cell.locationId}, condition = ${cell.condition}, updated_at = now()
-        where id = any(${moved}::uuid[])
+        where id = any(${sqlArray(moved)}::uuid[])
       `)
       missing -= moved.length
     }
@@ -510,12 +510,12 @@ async function removeUnits(db: Database, ids: readonly string[]): Promise<void> 
   await db.exec(sql`
     update item_units set retired_at = now(), retire_reason = 'other', kit_id = null,
       updated_at = now()
-    where id = any(${[...ids]}::uuid[])
+    where id = any(${sqlArray([...ids])}::uuid[])
       and (labelled_at is not null
         or exists (select 1 from condition_reports r where r.unit_id = item_units.id))
   `)
   await db.exec(sql`
     delete from item_units
-    where id = any(${[...ids]}::uuid[]) and retired_at is null
+    where id = any(${sqlArray([...ids])}::uuid[]) and retired_at is null
   `)
 }
