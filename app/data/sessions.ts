@@ -39,8 +39,7 @@ export function createPostgresSessionStorage(db: Database): SessionStorage {
 
       const row = {
         user_id: userId,
-        // pg would send a JS array as a Postgres array, not JSON.
-        data: JSON.stringify(session.data),
+        data: session.data,
         expires_at: new Date(Date.now() + sessionMaxAgeSeconds * 1000),
       }
 

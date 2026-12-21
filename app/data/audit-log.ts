@@ -40,7 +40,7 @@ export async function logAction(db: Database, entry: AuditEntry): Promise<void> 
     action: entry.action,
     entity: entry.entity,
     entity_id: entry.entityId,
-    payload: JSON.stringify(entry.payload ?? {}),
+    payload: entry.payload ?? {},
   })
 }
 
@@ -54,7 +54,7 @@ export async function logActions(db: Database, entries: readonly AuditEntry[]): 
         action: entry.action,
         entity: entry.entity,
         entity_id: entry.entityId,
-        payload: JSON.stringify(entry.payload ?? {}),
+        payload: entry.payload ?? {},
       })),
     )
   }

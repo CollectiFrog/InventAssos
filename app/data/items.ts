@@ -5,6 +5,7 @@ import { isUuid } from './ids.ts'
 import { ownerIdOf } from './locations.ts'
 import { syncItemModels } from './models.ts'
 import { likeLiteral } from './search.ts'
+import { sqlArray } from './sql-array.ts'
 import { type Item, type ItemCondition, items } from './tables.ts'
 import {
   addPieces,
@@ -166,7 +167,7 @@ export async function matchRefs(
   if (distinct.length === 0) return matches
   const result = await db.exec(sql`
     select r.ref as file_ref, inv_fold(r.ref) as file_key, ${candidateColumns}
-    from unnest(${distinct}::text[]) as r(ref)
+    from unnest(${sqlArray(distinct)}::text[]) as r(ref)
     left join items i on ${ownerCondition(owner)} and i.ref is not null
       and inv_fold(i.ref) = inv_fold(r.ref)
     ${itemJoins}
@@ -194,7 +195,7 @@ export async function findOwnerItems(
   const result = await db.exec(sql`
     select ${candidateColumns} from items i ${itemJoins}
     join locations l on l.id = st.location_id ${locationOwnerJoins}
-    where ${ownerCondition(owner)} and i.id = any(${valid}::uuid[])
+    where ${ownerCondition(owner)} and i.id = any(${sqlArray(valid)}::uuid[])
   `)
   return (result.rows ?? []).map(toCandidate)
 }
@@ -208,7 +209,7 @@ export async function listActiveItemNames(
   const result = await db.exec(sql`
     select distinct u.location_id, i.name from items i
     join item_units u on u.item_id = i.id and u.retired_at is null
-    where i.archived_at is null and u.location_id = any(${[...locationIds]}::uuid[])
+    where i.archived_at is null and u.location_id = any(${sqlArray([...locationIds])}::uuid[])
   `)
   return (result.rows ?? []).map((row) => ({
     locationId: String(row.location_id),
@@ -387,16 +388,16 @@ function visibleIn(scope: ItemScope) {
   const ids = [...scope.collectifIds]
   return sql`(
     i.owner_id = ${scope.userId}
-    or i.owner_id = any(${ids}::uuid[])
+    or i.owner_id = any(${sqlArray(ids)}::uuid[])
     or (exists (
       select 1 from collectif_members vr
       where vr.user_id = i.owner_id and vr.status = 'active'
-        and vr.collectif_id = any(${ids}::uuid[])
+        and vr.collectif_id = any(${sqlArray(ids)}::uuid[])
     ) and ${effectiveVisibility} <> 'private')
     or exists (
       select 1 from item_units vu join locations vl on vl.id = vu.location_id
       where vu.item_id = i.id and (vu.retired_at is null or i.archived_at is not null)
-        and (vl.owner_id = ${scope.userId} or vl.owner_id = any(${ids}::uuid[]))
+        and (vl.owner_id = ${scope.userId} or vl.owner_id = any(${sqlArray(ids)}::uuid[]))
     )
   )`
 }
@@ -419,7 +420,7 @@ function sharedIn(scope: ItemScope) {
     or (i.visibility is null and exists (
       select 1 from shares vs
       where vs.owner_id = i.owner_id and vs.item_id is null
-        and vs.grantee_id = any(${actors}::uuid[])
+        and vs.grantee_id = any(${sqlArray(actors)}::uuid[])
         and (vs.expires_at is null or vs.expires_at > now())
     ))
   )`
@@ -778,7 +779,7 @@ export async function countItemsOwnedBy(
   const ids = [...collectifIds]
   const result = await db.exec(sql`
     select owner_id, count(*)::int as n from items
-    where archived_at is null and owner_id = any(${ids}::uuid[])
+    where archived_at is null and owner_id = any(${sqlArray(ids)}::uuid[])
     group by owner_id
   `)
   return new Map((result.rows ?? []).map((row) => [String(row.owner_id), Number(row.n)]))

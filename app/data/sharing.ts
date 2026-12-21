@@ -2,6 +2,7 @@
 // the partner collectifs its inventory is shared with, and an item's own visibility. The only module
 // that writes `actors.default_visibility`, `items.visibility` and `shares`.
 import { type Database, sql } from 'remix/data-table'
+import { sqlArray } from './sql-array.ts'
 
 export const visibilityLevels = ['private', 'collectifs', 'public'] as const
 export type Visibility = (typeof visibilityLevels)[number]
@@ -73,13 +74,13 @@ export async function setPartners(
   await db.exec(sql`
     delete from shares
     where owner_id = ${ownerId} and item_id is null and access = 'see'
-      and not (grantee_id = any(${ids}::uuid[]))
+      and not (grantee_id = any(${sqlArray(ids)}::uuid[]))
   `)
   if (ids.length > 0) {
     await db.exec(sql`
       insert into shares (owner_id, grantee_id, access, created_by)
       select ${ownerId}, c.id, 'see', ${by} from collectifs c
-      where c.id = any(${ids}::uuid[]) and c.status = 'active'
+      where c.id = any(${sqlArray(ids)}::uuid[]) and c.status = 'active'
       on conflict do nothing
     `)
   }
