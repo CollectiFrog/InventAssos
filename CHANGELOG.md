@@ -6,6 +6,10 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-21
+
+Includes the catalogue of models planned for V1.2, which has no release of its own.
+
 ### Changed
 
 - **Item page**: the photo is a small frame you click to enlarge, beside the item's facts, and the pieces are listed on the page, by place. The contact panel (phone, SMS, message) only shows when the item is neither yours nor one of your collectifs'.
@@ -257,7 +261,8 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 [X.Y.Z]: https://github.com/CollectiFrog/InventAssos/compare/vX.Y.(Z-1)...vX.Y.Z
 -->
 
-[Unreleased]: https://github.com/CollectiFrog/InventAssos/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/CollectiFrog/InventAssos/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/CollectiFrog/InventAssos/compare/v1.1.0...v1.3.0
 [1.1.0]: https://github.com/CollectiFrog/InventAssos/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/CollectiFrog/InventAssos/compare/v0.13.0...v1.0.0
 [0.13.0]: https://github.com/CollectiFrog/InventAssos/compare/v0.12.0...v0.13.0
