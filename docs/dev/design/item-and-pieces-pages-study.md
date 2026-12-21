@@ -121,6 +121,8 @@ Option 1, changed by the maintainer's review on 2026-12-21:
 
 - **The photo is the link** to the large variant: no « Agrandir » link. Adding or changing the
   photo moves into the edit form (« Modifier »), which becomes the one place to change the item.
+- **The icon actions (edit, archive, delete) share the « Retour » row**, on the right: the
+  breadcrumb row on a computer; on a phone it saves a line above the photo.
 - **No summary line under the title** (« 12 exemplaires · 1 à réparer · à Collecti'Frog ») and no
   « × 12 » in it: the pieces list and the panel already say it.
 - **The side panel keeps « Appartient à » only**: places and conditions are in the pieces list.
