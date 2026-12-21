@@ -25,7 +25,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
-    "@types/node": "24.19.2",
+    "@types/node": "24.19.5",
     "@types/nodemailer": "8.0.2",
     "@types/pg": "8.23.1",
     "axe-core": "4.14.1",
