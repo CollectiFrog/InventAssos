@@ -23,21 +23,16 @@ import type { AppContext } from '../../middleware/index.ts'
 import { canManageKit, canSeeKit, canStoreItemsIn, isValidatedUser } from '../../permissions.ts'
 import { routes } from '../../routes.ts'
 import type { FieldErrors } from '../../ui/form.tsx'
-import { formValue, hasControlCharacter } from '../../validation.ts'
+import { formValue } from '../../validation.ts'
 import { forbidden, notFound, requireUser } from '../guards.tsx'
 import { storableLocations } from '../items/choices.ts'
 import { viewerOf } from '../viewer.ts'
+import { parseKitLabel } from './kit-label.ts'
 import { KitPage, KitsPage } from './kits-pages.tsx'
 
 /** A whole number of pieces, at least 1. */
 function parseCount(value: string): number | null {
   return /^\d{1,4}$/.test(value.trim()) && Number(value) >= 1 ? Number(value) : null
-}
-
-/** A kit's name: 1 to 60 characters, no control character, stored NFC. */
-export function parseKitLabel(value: string): string | null {
-  const label = value.trim().normalize('NFC')
-  return label === '' || label.length > 60 || hasControlCharacter(label) ? null : label
 }
 
 /** The owner of a kit, as the location and item rules take it. */

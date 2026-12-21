@@ -190,6 +190,29 @@ export const icons = {
       <rect width="7" height="7" x="3" y="14" rx="1" />
     </>
   ),
+  /** A menu of further actions. */
+  more: (
+    <>
+      <circle cx="12" cy="12" r="1" />
+      <circle cx="19" cy="12" r="1" />
+      <circle cx="5" cy="12" r="1" />
+    </>
+  ),
+  qr: (
+    <>
+      <rect width="6" height="6" x="3" y="3" rx="1" />
+      <rect width="6" height="6" x="15" y="3" rx="1" />
+      <rect width="6" height="6" x="3" y="15" rx="1" />
+      <path d="M15 15h2v2h-2z" />
+      <path d="M21 15v.01" />
+      <path d="M21 21v-2" />
+      <path d="M15 21h2" />
+      <path d="M12 3v6" />
+      <path d="M12 12v9" />
+      <path d="M3 12h6" />
+      <path d="M15 12h6" />
+    </>
+  ),
   close: (
     <>
       <path d="M18 6 6 18" />

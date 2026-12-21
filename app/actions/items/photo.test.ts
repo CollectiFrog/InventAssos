@@ -3,17 +3,18 @@ import { type Database, sql } from 'remix/data-table'
 import { after, before, beforeEach, describe, it } from 'remix/test'
 import sharp from 'sharp'
 
-import { createTestApp, type TestApp, type TestClient } from '../../../../test/app.ts'
-import { signIn } from '../../../../test/auth.ts'
-import { createActiveCollectif } from '../../../../test/collectifs.ts'
-import { openTestDatabase, resetDatabase } from '../../../../test/database.ts'
-import { createTestItem } from '../../../../test/items.ts'
-import { createTestLocation } from '../../../../test/locations.ts'
-import { phonePhoto } from '../../../../test/photos.ts'
-import { createActiveUser } from '../../../../test/users.ts'
-import { findItemPhoto, setPhotoHidden } from '../../../data/photos.ts'
-import type { Item } from '../../../data/tables.ts'
-import { routes } from '../../../routes.ts'
+import { createTestApp, type TestApp, type TestClient } from '../../../test/app.ts'
+import { signIn } from '../../../test/auth.ts'
+import { createActiveCollectif } from '../../../test/collectifs.ts'
+import { openTestDatabase, resetDatabase } from '../../../test/database.ts'
+import { createTestItem, itemFormFields } from '../../../test/items.ts'
+import { createTestLocation } from '../../../test/locations.ts'
+import { phonePhoto } from '../../../test/photos.ts'
+import { createActiveUser } from '../../../test/users.ts'
+import { findItemById } from '../../data/items.ts'
+import { findItemPhoto, setPhotoHidden } from '../../data/photos.ts'
+import type { Item } from '../../data/tables.ts'
+import { routes } from '../../routes.ts'
 
 describe('item photo (US-0.12.1)', () => {
   let db: Database
@@ -52,14 +53,18 @@ describe('item photo (US-0.12.1)', () => {
     await db.close()
   })
 
-  const page = () => routes.items.photo.index.href({ itemId: item.id })
-  const action = () => routes.items.photo.action.href({ itemId: item.id })
+  // The photo is a field of the edit form.
+  const page = () => routes.items.edit.index.href({ itemId: item.id })
+  const action = () => routes.items.edit.action.href({ itemId: item.id })
 
-  async function upload(client: TestClient, file: File) {
+  function form(extra: Record<string, string | File>): FormData {
     const body = new FormData()
-    body.set('intent', 'upload')
-    body.set('photo', file)
-    return client.postForm(action(), body, { csrfFrom: page() })
+    const fields = itemFormFields({ name: 'Console', quantity: '1' })
+    for (const [name, value] of Object.entries({ ...fields, ...extra })) body.set(name, value)
+    return body
+  }
+  async function upload(client: TestClient, file: File, extra: Record<string, string> = {}) {
+    return client.postForm(action(), form({ ...extra, photo: file }), { csrfFrom: page() })
   }
 
   function imageUrl(html: string): string {
@@ -70,15 +75,18 @@ describe('item photo (US-0.12.1)', () => {
 
   it('adds a photo, shows it on the item page, and serves it without metadata', async () => {
     const itemPage = await rita.get(routes.items.show.href({ itemId: item.id }))
-    assert.match(itemPage.text, /Ajouter une photo/)
+    assert.match(itemPage.text, /<a href="[^"]+\/modifier#photo">Ajouter une photo<\/a>/)
 
-    const response = await upload(rita, await phonePhoto())
+    const response = await upload(rita, await phonePhoto(), { name: 'Console 16 voies' })
     assert.equal(response.status, 303)
     assert.equal(response.location, routes.items.show.href({ itemId: item.id }))
 
     const html = (await rita.get(routes.items.show.href({ itemId: item.id }))).text
-    assert.match(html, /Photo ajoutée\./)
-    assert.match(html, /Changer la photo/)
+    assert.match(html, /Console 16 voies/)
+    assert.match(html, /Photo ajoutée/)
+    // The photo opens its large version; changing it is in « Modifier ».
+    assert.match(html, /<a href="[^"]+\/large\?[^"]+" title="Agrandir la photo"><img/)
+    assert.doesNotMatch(html, /Changer la photo|Ajouter une photo/)
     const served = await rita.get(imageUrl(html))
     assert.equal(served.status, 200)
     assert.equal(served.headers.get('Content-Type'), 'image/webp')
@@ -111,33 +119,41 @@ describe('item photo (US-0.12.1)', () => {
 
   it('removes the photo', async () => {
     await upload(rita, await phonePhoto())
-    const response = await rita.post(action(), { intent: 'remove' }, { csrfFrom: page() })
+    const response = await rita.postForm(action(), form({ photoRemove: '1' }), {
+      csrfFrom: page(),
+    })
     assert.equal(response.status, 303)
     assert.equal(await findItemPhoto(db, item.id), null)
     const html = (await rita.get(routes.items.show.href({ itemId: item.id }))).text
-    assert.match(html, /Photo retirée\./)
+    assert.match(html, /Photo retirée/)
   })
 
   it('refuses a file that is not a photo, and explains why', async () => {
-    const response = await upload(rita, new File(['hello'], 'photo.jpg', { type: 'image/jpeg' }))
+    const file = new File(['hello'], 'photo.jpg', { type: 'image/jpeg' })
+    const response = await upload(rita, file, { name: 'Console 16 voies' })
     assert.equal(response.status, 400)
+    // Nothing is saved, and what was typed is still there.
+    assert.match(response.text, /value="Console 16 voies"/)
+    assert.equal((await findItemById(db, item.id))?.name, 'Console')
     assert.match(response.text, /Ce fichier n’est pas une image lisible\./)
     assert.equal(await findItemPhoto(db, item.id), null)
   })
 
+  it('asks for the photo again when another field is refused', async () => {
+    const response = await upload(rita, await phonePhoto(), { name: '' })
+    assert.equal(response.status, 400)
+    assert.match(response.text, /Choisissez de nouveau la photo\./)
+    assert.equal(await findItemPhoto(db, item.id), null)
+  })
+
   it('sends a photo over 10 MB back to the page with an explanation', async () => {
-    const body = new FormData()
-    body.set('intent', 'upload')
-    body.set(
-      'photo',
-      new File([new Uint8Array(11 * 1024 * 1024)], 'big.jpg', { type: 'image/jpeg' }),
-    )
-    const response = await rita.postForm(action(), body, { csrfFrom: page() })
+    const big = new File([new Uint8Array(11 * 1024 * 1024)], 'big.jpg', { type: 'image/jpeg' })
+    const response = await upload(rita, big)
     assert.equal(response.status, 303)
     assert.equal(response.location, `${action()}?erreur=taille`)
     const explained = await rita.get(response.location ?? '')
-    assert.equal(explained.status, 413)
-    assert.match(explained.text, /La photo dépasse 10 Mo\./)
+    assert.equal(explained.status, 400)
+    assert.match(explained.text, /La photo dépasse 10 Mo : rien n’a été enregistré\./)
   })
 
   it('lets only those who may change the item manage its photo', async () => {
@@ -152,8 +168,9 @@ describe('item photo (US-0.12.1)', () => {
     await db.exec(sql`
       update items set archived_at = now(), archive_reason = 'other' where id = ${item.id}
     `)
-    assert.equal((await rita.get(page())).status, 403)
-    assert.equal((await upload(rita, await phonePhoto())).status, 403)
+    assert.equal((await rita.get(page())).status, 404)
+    assert.equal((await upload(rita, await phonePhoto())).status, 404)
+    assert.equal(await findItemPhoto(db, item.id), null)
   })
 
   it('serves nothing without a valid signature', async () => {
@@ -174,7 +191,7 @@ describe('item photo (US-0.12.1)', () => {
     )
   })
 
-  it('says photos are off when the server has no bucket', async () => {
+  it('offers no photo when the server has no bucket', async () => {
     const off = createTestApp(db, { photos: null })
     const client = off.client()
     await signIn(off, client, 'rita@example.org')
@@ -182,7 +199,9 @@ describe('item photo (US-0.12.1)', () => {
       (await client.get(routes.items.show.href({ itemId: item.id }))).text,
       /photo/i,
     )
-    assert.match((await client.get(page())).text, /Les photos ne sont pas encore activées/)
+    const editPage = (await client.get(page())).text
+    assert.match(editPage, /Modifier « Console »/)
+    assert.doesNotMatch(editPage, /type="file"/)
   })
 
   it('shows the small photo on grid cards, a placeholder without one, and none in the list', async () => {

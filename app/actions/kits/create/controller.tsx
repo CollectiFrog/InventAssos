@@ -14,7 +14,7 @@ import { formValue } from '../../../validation.ts'
 import { forbidden, requireUser } from '../../guards.tsx'
 import { ownerOptions, parseItemOwner, storableLocations } from '../../items/choices.ts'
 import { viewerOf } from '../../viewer.ts'
-import { parseKitLabel } from '../controller.tsx'
+import { parseKitLabel } from '../kit-label.ts'
 import { NewKitPage } from '../kits-pages.tsx'
 
 async function renderForm(

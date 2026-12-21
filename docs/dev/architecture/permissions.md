@@ -144,6 +144,12 @@ location they manage. So a responsible of C may change the condition of a person
 in C's location, or move it to another of C's locations or to their own home; the person stays the
 owner, and still sees and edits the item. Only the owner never changes.
 
+Pieces (US-0.11.3 to US-0.11.6) follow their item, whether in bulk, labelled or in a kit, from the
+item's page or from a piece's QR page (`/q/<code>`, moves and conditions only). Two more checks:
+the destination must be a place the person may store in, and whatever touches a kit (putting a
+piece in, taking it out, moving the kit) is for those who manage its owner's kits. So a responsible
+who may change a person's deposit does not touch that person's kits.
+
 An item's photo (US-0.12.1, ADR 0041) follows the item: whoever may change the item adds, replaces
 or removes it; whoever may see the item sees it. The page that shows the item signs the photo's
 URL for one to two hours, so the photo route itself checks the signature only, with no session and

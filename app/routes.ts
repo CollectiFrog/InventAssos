@@ -89,10 +89,8 @@ export const routes = route({
     show: get('/materiel/:itemId'),
     edit: form('/materiel/:itemId/modifier'),
     move: form('/materiel/:itemId/deplacer'),
-    /** Where its pieces are, and what to do with some of them (US-0.11.2 to US-0.11.6). */
+    /** What to do with some of its pieces (US-0.11.2 to US-0.11.6); the item page lists them. */
     pieces: form('/materiel/:itemId/exemplaires'),
-    /** Add, replace or remove its photo (US-0.12.1). */
-    photo: form('/materiel/:itemId/photo'),
     archive: form('/materiel/:itemId/archiver'),
     remove: form('/materiel/:itemId/supprimer'),
     contact: post('/materiel/:itemId/contacter'),
@@ -106,9 +104,10 @@ export const routes = route({
   models: {
     show: get('/modeles/:modelId'),
   },
-  /** A piece's QR code (US-1.1.3): the short address its label points to. */
+  /** A piece's QR code (US-1.1.3): the short address its label points to, and acting on it. */
   pieces: {
     show: get('/q/:code'),
+    act: post('/q/:code'),
   },
   /** QR label sheets to print (US-1.1.2): an item's pieces, or those stored at a place. */
   labels: {

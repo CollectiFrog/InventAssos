@@ -79,8 +79,11 @@ describe('item form and page after field feedback', () => {
     )
   })
 
-  it('says where it is in the header for phones, hidden beside the side panel', async () => {
-    const page = await addItem({})
-    assert.match(page, /<span class="item-where">À <a href="\/personnes\/[^"]+">Max<\/a> · rangé à/)
+  it('says once whose it is and where its pieces are, with no panel for its owner', async () => {
+    const page = await addItem({ name: 'Console Yamaha' })
+    assert.match(page, /<h1 class="item-title">Console Yamaha<\/h1>/)
+    assert.match(page, /<dt>Appartient à<\/dt><dd><a href="\/personnes\/[^"]+">Max<\/a><\/dd>/)
+    assert.equal(page.match(/>Garage<\/a>/g)?.length, 1)
+    assert.doesNotMatch(page, /Contacter le propriétaire/)
   })
 })

@@ -626,7 +626,7 @@ day).
     - Typed by hand, lower case, spaces, dashes, O for 0 and I or L for 1 are read correctly.
 - **US-1.1.2 Print the labels.** As whoever may change an item, or manages a place, I want a sheet
   of labels to print, so that I can stick a QR code on every piece.
-    - « Étiquettes QR » on an item's pieces page (its pieces) and on a place's page (the pieces
+    - « Étiquettes QR » on an item's page (its pieces) and on a place's page (the pieces
       stored there): A4, 3 × 7 labels of 63.5 × 38.1 mm (Avery L7160 and equivalents), each with
       the QR code, the item's name, the piece's label or the item's reference, and the code.
     - « Seulement les exemplaires jamais imprimés » prints the new pieces only; at most 420 labels
@@ -700,6 +700,26 @@ outsiders see a card without the place ([ADR 0043](../../adr/0043-sharing-beyond
       category, brand, model, condition, quantity, city and owner, « Écrire » and « Signaler »; never
       the place, its notes, the pieces, the QR codes, the kits or the history, which still answer
       404.
+
+### Item page and pieces
+
+Field feedback of 2026-12-20 and 21, from the
+[study](../../design/item-and-pieces-pages-study/): the photo was too big, the same facts showed
+twice, and managing pieces took four forms on a page apart.
+
+- **US-1.3.5 One page for an item.** As a member, I want an item's photo, facts and pieces on one
+  page, each fact once, so that I find them without scrolling or changing page.
+    - The photo in a small frame, opened large by a click; changed in « Modifier », with the rest.
+    - The pieces by place, with their condition, label and kit; the former pieces page leads there.
+    - A contact panel only for those the item does not belong to (its owner's phone, then a message).
+- **US-1.3.6 Act on any piece.** As whoever may change the item, I want to move, re-state, label,
+  put in a kit or remove any piece, also a labelled one or one in a kit, so that the inventory
+  follows what we do.
+    - A menu per row, with only what applies; the form opens under the row.
+    - A piece leaves its kit to move alone; it may stay where it is. The kit moves as a whole.
+    - Accepted for now: a mix moves in several goes; QR labels print for all the pieces or none.
+- **US-1.3.7 Act on a scanned piece.** As whoever may change the item, I want to say where a piece
+  is, or its condition, right after scanning it, so that I do it in the storage room.
 
 ## Open points
 

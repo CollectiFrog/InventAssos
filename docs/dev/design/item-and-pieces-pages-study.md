@@ -9,7 +9,8 @@ Study requested on 2026-12-20 after the maintainer added a photo to an item: on 
 photo is far too big, and the information blocks are badly laid out"; on the pieces page, "four
 sections to move, record a condition, label or remove pieces is hard to understand; the table at
 the top is good". Status: **chosen on 2026-12-21: option 1 for the item page, with changes, and a menu per row (A) to
-manage pieces** (see "Chosen version"); not built yet. The look will be adjusted to the shared
+manage pieces** (see "Chosen version"), built the same day (US-1.3.5 to US-1.3.7). The look will be
+adjusted to the shared
 Collecti'FROG UX the maintainer is preparing. The visual version, with screenshots of
 today and mock-ups of each option, is the claude.ai page
 <https://claude.ai/artifact/QwWtJ5SRCGzdnfoGY4rXCb>.
@@ -188,14 +189,15 @@ kit page stacks five forms (add, take out, move, rename, dissolve) like the piec
 B was recommended for moving a mix in one go (C does too), but their large buttons take too much room
 on a phone. Accepted limits of A: a mix moves in several goes, and QR labels are all or none.
 
-## Open questions
+## Settled while building
 
-1. Does « Déplacer » (move all pieces outside kits) stay in the page head, or become « Tout
-   déplacer » at the head of the pieces list? Recommendation: the pieces list.
-2. `/materiel/:itemId/exemplaires` is linked from a piece's QR page and may be bookmarked.
-   Recommendation: redirect it to the item page's pieces list.
-3. Build now, or wait for the shared UX? Recommendation: now; moving any piece needs data functions
-   and permission tests that don't depend on the look.
-4. Does a piece's QR page get « Déplacer » and « Noter un état » for those who manage the item?
-   Recommendation: yes.
-5. The kit page stacks five forms. Recommendation: rework it with the shared UX.
+- « Déplacer » leaves the page head and becomes « Tout déplacer », above the pieces.
+- `/materiel/:itemId/exemplaires` leads to the item page's pieces list.
+- A piece's QR page offers « Déplacer » (or « Sortir du lot », « Déplacer tout le lot ») and « Changer
+  l'état » to those who manage the item.
+- Someone who manages an item that is not theirs, such as a person's deposit kept at a collectif,
+  keeps the contact panel as well as the actions.
+
+## Open question
+
+The kit page still stacks five forms: to rework with the shared Collecti'FROG UX.

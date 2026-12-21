@@ -5,6 +5,8 @@ import { formatPieceCode } from '../../qr/qr.ts'
 import { routes } from '../../routes.ts'
 import { archiveReasonLabels, conditionLabels } from '../../ui/labels.ts'
 import { Layout, type Viewer } from '../../ui/layout.tsx'
+import { type PieceChoices, PieceForm, type PieceFormState } from '../items/pieces/piece-form.tsx'
+import { actionLabel, type PieceAction, type PieceRow } from '../items/pieces/rows.ts'
 
 const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'Europe/Paris' })
 
@@ -13,14 +15,22 @@ export interface PiecePageProps {
   viewer: Viewer
   piece: ScannedPiece
   item: { id: string; name: string; ref: string | null }
-  /** The pieces page, for those who may change the item. */
-  piecesHref?: string
+  row: PieceRow
+  /** What the viewer may do with it: nothing for those who only see the item. */
+  actions: PieceAction[]
+  /** The form asked for. */
+  open?: PieceFormState & { action: PieceAction; choices: PieceChoices }
+  notice?: string
 }
 
-/** What a QR label leads to (US-1.1.3): which piece this is, where it belongs, its state. */
+/**
+ * What a QR label leads to (US-1.1.3): which piece this is, where it belongs, its state; and, for
+ * those who manage it, saying on the spot where it is now or that it is damaged.
+ */
 export function PiecePage(handle: Handle<PiecePageProps>) {
   return () => {
-    const { viewer, piece, item, piecesHref } = handle.props
+    const { viewer, piece, item, row, actions, open, notice } = handle.props
+    const here = routes.pieces.show.href({ code: piece.code })
     const itemHref = routes.items.show.href({ itemId: item.id })
     const reason = piece.retireReason as keyof typeof archiveReasonLabels | null
     return (
@@ -29,6 +39,11 @@ export function PiecePage(handle: Handle<PiecePageProps>) {
         <h1>
           <a href={itemHref}>{item.name}</a>
         </h1>
+        {notice ? (
+          <p class="notice notice-success" role="status">
+            {notice}
+          </p>
+        ) : null}
         {piece.retiredAt ? (
           <p class="notice">
             Retiré le {dateFormat.format(piece.retiredAt)}
@@ -73,15 +88,27 @@ export function PiecePage(handle: Handle<PiecePageProps>) {
             </>
           ) : null}
         </dl>
-        <p class="actions">
-          <a class="button" href={itemHref}>
-            Voir l’objet
-          </a>
-          {piecesHref ? (
-            <a class="button secondary" href={piecesHref}>
-              Gérer les exemplaires
-            </a>
-          ) : null}
+        {open ? (
+          <PieceForm
+            row={row}
+            action={open.action}
+            choices={open.choices}
+            errors={open.errors}
+            values={open.values}
+            postTo={routes.pieces.act.href({ code: piece.code })}
+            cancelHref={here}
+          />
+        ) : actions.length > 0 ? (
+          <p class="actions">
+            {actions.map((action) => (
+              <a class="button secondary" href={`${here}?action=${action}#exemplaire`}>
+                {actionLabel(action, row)}
+              </a>
+            ))}
+          </p>
+        ) : null}
+        <p>
+          <a href={itemHref}>Voir l’objet</a>
         </p>
       </Layout>
     )

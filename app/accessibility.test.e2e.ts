@@ -16,7 +16,9 @@ import { createTestItem } from '../test/items.ts'
 import { createTestLocation } from '../test/locations.ts'
 import { createActiveUser } from '../test/users.ts'
 import { createImport } from './data/imports.ts'
+import { createKit } from './data/kits.ts'
 import { createReport } from './data/reports.ts'
+import { labelPiece, putPiecesInKit, reportSomePieces } from './data/units.ts'
 
 const widths = [
   { width: 390, height: 844 },
@@ -87,6 +89,8 @@ async function audit(page: Page, paths: string[]): Promise<void> {
 describe('accessibility of the key pages (US-0.7.9)', () => {
   let db: Database
   let itemPath = ''
+  let lyrePath = ''
+  let lyreForm = ''
   let piecePath = ''
   let importPath = ''
 
@@ -118,6 +122,25 @@ describe('accessibility of the key pages (US-0.7.9)', () => {
         reportedBy: rita.id,
       })
     }
+    // One item with a bulk, a labelled piece, a kit and one to repair (US-0.11.2).
+    const lyre = await createTestItem(db, {
+      locationId: local.id,
+      owner: { collectifId: frog.id },
+      createdBy: rita.id,
+      name: 'Lyre asservie',
+      quantity: 6,
+    })
+    const bulk = { itemId: lyre.id, locationId: local.id, condition: null }
+    await labelPiece(db, bulk, 'LYRE-01', 'SN-2231')
+    await reportSomePieces(db, bulk, 1, { condition: 'repair', note: null, reportedBy: rita.id })
+    const kitId = await createKit(db, {
+      owner: { collectifId: frog.id },
+      label: 'LOT-A valise rouge',
+      locationId: local.id,
+    })
+    await putPiecesInKit(db, bulk, 2, kitId)
+    lyrePath = `/materiel/${lyre.id}`
+    lyreForm = `${lyrePath}?exemplaire=${local.id}..${kitId}&action=sortir`
     // An import in progress, with a column left « à vérifier » (US-0.10.1).
     const importId = await createImport(db, {
       createdBy: rita.id,
@@ -157,9 +180,14 @@ describe('accessibility of the key pages (US-0.7.9)', () => {
         '/lieux',
         '/materiel/nouveau',
         itemPath,
+        lyrePath,
+        lyreForm,
+        lyreForm.replace('sortir', 'etat'),
+        `${itemPath}/modifier`,
         `${itemPath}/signaler`,
         `${itemPath}/etiquettes`,
         piecePath,
+        `${piecePath}?action=deplacer`,
         '/collectifs',
         '/collectifs/collecti-frog',
         '/collectifs/collecti-frog/lieux',

@@ -601,10 +601,10 @@ function mergeGroups(
           }
         }
       }
-      // A serial number belongs to one piece; it stays on it, given on the pieces page.
+      // A serial number belongs to one piece; it stays on it, given on the item page.
       if (cell?.serialNumber) {
         row.errors.push(
-          `${fieldLabels.serialNumber} : un objet donné sur plusieurs lignes n’en a pas ; notez-le sur la page Exemplaires.`,
+          `${fieldLabels.serialNumber} : un objet donné sur plusieurs lignes n’en a pas ; notez-le sur sa page, exemplaire par exemplaire.`,
         )
       }
       if (!cell || cell.quantity === null) {

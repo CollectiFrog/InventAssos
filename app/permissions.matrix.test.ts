@@ -661,11 +661,19 @@ const rules: Rule[] = [
     allowed: ['admin', 'responsibleOfC', 'memberOfC'],
     act: (c, w) =>
       c.post(routes.items.pieces.action.href({ itemId: w.item.id }), {
-        intent: 'condition',
-        conditionGroup: `${w.local.id}|`,
-        conditionCount: '1',
-        conditionValue: 'repair',
+        intent: 'etat',
+        exemplaire: `${w.local.id}..`,
+        count: '1',
+        condition: 'repair',
       }),
+    happened: async (db, w) => (await findItemById(db, w.item.id))?.condition === 'repair',
+  },
+  {
+    // The same rule from the piece's QR page.
+    row: "Move, re-state, label or remove some of an item's pieces (scanned)",
+    allowed: ['admin', 'responsibleOfC', 'memberOfC'],
+    act: async (c, w) =>
+      c.post(routes.pieces.act.href({ code: w.itemCode }), { intent: 'etat', condition: 'repair' }),
     happened: async (db, w) => (await findItemById(db, w.item.id))?.condition === 'repair',
   },
   {
@@ -674,9 +682,9 @@ const rules: Rule[] = [
     allowed: ['admin', 'responsibleOfC', 'memberOfC'],
     act: async (c, w) => {
       const body = new FormData()
-      body.set('intent', 'upload')
+      for (const [name, value] of Object.entries(itemFormFields())) body.set(name, value)
       body.set('photo', await phonePhoto({ width: 40, height: 30 }))
-      return c.postForm(routes.items.photo.action.href({ itemId: w.item.id }), body)
+      return c.postForm(routes.items.edit.action.href({ itemId: w.item.id }), body)
     },
     happened: async (db, w) => (await findItemPhoto(db, w.item.id)) !== null,
   },

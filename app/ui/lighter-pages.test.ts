@@ -44,10 +44,13 @@ describe('lighter pages (ADR 0031)', () => {
 
   it('shows an item’s actions as icons that keep their names, in one toolbar', async () => {
     const html = (await rita.get(routes.items.show.href({ itemId: item.id }))).text
-    const toolbar = /<div class="icon-toolbar">(.*?)<\/div>/s.exec(html)?.[1] ?? ''
+    // Beside « Retour », above the title.
+    const toolbar =
+      /<div class="page-nav">.*?<div class="icon-toolbar">(.*?)<\/div><\/div><h1/s.exec(
+        html,
+      )?.[1] ?? ''
     for (const [label, href] of [
       ['Modifier', routes.items.edit.index.href({ itemId: item.id })],
-      ['Déplacer', routes.items.move.index.href({ itemId: item.id })],
       ['Archiver', routes.items.archive.index.href({ itemId: item.id })],
       ['Supprimer…', routes.items.remove.index.href({ itemId: item.id })],
     ]) {

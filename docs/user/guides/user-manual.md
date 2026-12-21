@@ -99,9 +99,10 @@ membres de mes collectifs (par défaut), ou toute la plateforme.
 ## Parcourir l'inventaire
 
 **Rechercher** liste le matériel actif que vous pouvez voir, 24 objets par page : nom, catégorie,
-propriétaire, ville et quantité. Cliquez sur un objet pour voir sa page ; un objet **À réparer**,
-**Hors service** ou **Archivé** y porte une étiquette de couleur à côté de son nom. Les adresses des
-lieux n'apparaissent jamais, seulement la ville.
+propriétaire, ville et quantité. Cliquez sur un objet pour voir sa page : sa photo (cliquez dessus
+pour l'agrandir), ses informations, puis ses exemplaires, lieu par lieu. Un exemplaire **À réparer**
+ou **Hors service** y porte une étiquette de couleur. Les adresses des lieux n'apparaissent jamais,
+seulement la ville.
 
 - **Champ de recherche**, en haut : il porte sur le nom, la marque, le modèle et la description
   (majuscules et accents ne comptent pas). Une nouvelle recherche garde les filtres choisis.
@@ -122,17 +123,17 @@ Le matériel d'un collectif, sur sa page, se trie et s'affiche de la même faço
 
 ## Contacter le propriétaire d'un objet
 
-En haut de la page d'un objet : à qui il appartient, la ville où il est rangé et, juste dessous,
-les boutons **Appeler**, **SMS** et **Écrire**. Le téléphone est celui du collectif, ou celui de la
-personne si elle a choisi de le partager et que vous partagez un collectif avec elle ; sans
-téléphone partagé, seul **Écrire** est proposé.
+Quand l'objet n'est ni à vous ni à l'un de vos collectifs, sa page a un panneau **Appartient à** : à
+côté de l'objet sur un ordinateur, avant la liste des exemplaires sur un téléphone. Il donne le nom
+du propriétaire, son **téléphone** (touchez-le pour appeler, ou **SMS**), puis **Écrire à…**. Le
+téléphone est celui du collectif, ou celui de la personne si elle a choisi de le partager et que
+vous partagez un collectif avec elle.
 
-**Écrire** mène au formulaire à côté de l'objet (en dessous sur un téléphone) : le message part par
-e-mail au propriétaire (pour un collectif, à chacun de ses responsables, dans un e-mail séparé). Son
-adresse e-mail reste cachée, la vôtre lui est transmise pour qu'il puisse vous répondre. Le prêt,
-la location ou l'échange s'organisent ensuite directement entre vous. L'envoi d'un message
-n'apparaît pas dans l'historique de l'objet. Le téléphone d'une personne dont le compte est
-désactivé n'est plus affiché.
+Le message part par e-mail au propriétaire (pour un collectif, à chacun de ses responsables, dans un
+e-mail séparé). Son adresse e-mail reste cachée, la vôtre lui est transmise pour qu'il puisse vous
+répondre. Le prêt, la location ou l'échange s'organisent ensuite directement entre vous. L'envoi
+d'un message n'apparaît pas dans l'historique de l'objet. Le téléphone d'une personne dont le compte
+est désactivé n'est plus affiché.
 
 ## Mon compte
 
@@ -302,36 +303,46 @@ y compris chez eux, ou l'archiver ; vous en restez le propriétaire.
 
 ## Déplacer du matériel
 
-Sur la page d'un objet, **Déplacer** propose les lieux que vous gérez. Il faut pouvoir modifier
-l'objet **et** gérer le lieu de destination : un responsable déplace le matériel entre les lieux de
-son collectif ; une personne peut reprendre chez elle l'objet qu'elle avait déposé au local. Chaque
-déplacement est noté dans l'historique de l'objet.
+Sur la page d'un objet, **Tout déplacer**, au-dessus de la liste des exemplaires, range tous les
+exemplaires au même endroit, sauf ceux d'un lot. Pour en déplacer une partie, ou un seul, utilisez
+le menu **…** de sa ligne (voir ci-dessous). Il faut pouvoir modifier l'objet **et** gérer le lieu
+de destination : un responsable déplace le matériel entre les lieux de son collectif ; une personne
+peut reprendre chez elle l'objet qu'elle avait déposé au local. Chaque déplacement est noté dans
+l'historique de l'objet, sous **Avancé**.
 
 ## Les exemplaires d'un objet
 
 Un objet en plusieurs exemplaires (10 lyres, 200 câbles) n'est pas forcément rangé au même endroit
-ni dans le même état. Sur la page de l'objet, la ligne **Exemplaires** ouvre leur liste : combien
-sont à chaque lieu, dans quel état, dans quel lot. Ceux qui peuvent modifier l'objet y trouvent
-aussi de quoi :
+ni dans le même état. Sa page les liste par lieu : ceux **en vrac** (sans étiquette), puis ceux qui
+ont une étiquette, puis ceux d'un lot, avec leur état et leur nombre.
 
-- **Déplacer des exemplaires** : en prendre quelques-uns d'un lieu pour les ranger ailleurs.
-- **Noter un changement d'état** : « 3 câbles à réparer, gaine coupée ». Le constat est daté et
-  garde son auteur.
+Ceux qui peuvent modifier l'objet ont un menu **…** au bout de chaque ligne. Il ne montre que ce qui
+est possible, et le formulaire s'ouvre sous la ligne :
+
+- **Déplacer** : pour le vrac, dites combien ; un exemplaire étiqueté part seul.
+- **Déplacer tout le lot** ou **Sortir du lot** : un exemplaire dans un lot bouge avec le lot. Pour
+  qu'il parte seul, sortez-le ; vous pouvez le laisser au même endroit.
+- **Changer l'état** : « 3 câbles à réparer, gaine coupée ». Le constat est daté et garde son auteur.
 - **Étiqueter un exemplaire** : lui donner ce qui est écrit dessus (STRIP-07) et son numéro de série,
   pour le suivre à l'unité. Deux exemplaires du même propriétaire ne portent pas la même étiquette.
-- **Retirer des exemplaires** : vendus, perdus, jetés, ou saisis par erreur.
+  **Modifier l'étiquette** la corrige ; vide, l'exemplaire retourne en vrac.
+- **Mettre dans un lot** : un lot existant, où les exemplaires vont, ou un nouveau, créé sur place.
+- **Retirer** : vendus, perdus, jetés, ou saisis par erreur.
 
-Les exemplaires sans étiquette sont comptés « en vrac ».
+Les actions sur les lots sont pour ceux qui gèrent les lots du propriétaire : la personne, ou les
+membres et responsables du collectif.
 
 ## Les QR codes des exemplaires
 
 Chaque exemplaire a son propre code, par exemple « 7K2M 9QXC », et son QR code. Collez-le sur le
 matériel : en le scannant avec l'appareil photo d'un téléphone, on arrive sur la fiche de
 l'exemplaire, avec l'objet, son étiquette, son lieu, son état et son lot. Il faut être connecté et
-voir l'objet ; sinon la page demande de se connecter, puis y revient.
+voir l'objet ; sinon la page demande de se connecter, puis y revient. Ceux qui peuvent modifier
+l'objet y disent sur place où est l'exemplaire (**Déplacer**, ou **Sortir du lot**) et dans quel état
+(**Changer l'état**).
 
-Pour imprimer les étiquettes : **Étiquettes QR** sur la page **Exemplaires** d'un objet (ses
-exemplaires), ou sur la page d'un lieu (tous les exemplaires qui y sont rangés). La page montre une
+Pour imprimer les étiquettes : **Étiquettes QR** au-dessus des exemplaires d'un objet (tous les
+siens), ou sur la page d'un lieu (tous les exemplaires qui y sont rangés). La page montre une
 planche : imprimez-la (Ctrl + P, ou Partager › Imprimer sur un téléphone) sur une planche A4 de 21
 étiquettes de 63,5 × 38,1 mm (Avery L7160 ou équivalent), à 100 %, sans marges ajoutées.
 **Seulement les exemplaires jamais imprimés** sert après avoir ajouté du matériel.
@@ -346,7 +357,8 @@ Un **lot** regroupe des exemplaires rangés et déplacés ensemble : la valise r
 10 câbles. **Mon matériel › Lots** les liste ; **+ Lot** en crée un (son nom, son propriétaire, son
 lieu). Sur la page d'un lot : ajouter des exemplaires (ils rejoignent le lieu du lot), en sortir,
 déplacer le lot avec tout son contenu, le renommer ou le défaire (ses exemplaires restent où ils
-sont). Un exemplaire rangé dans un lot ne se déplace qu'avec lui.
+sont). Un exemplaire rangé dans un lot ne se déplace qu'avec lui, ou en sort. Sur la page d'un objet,
+le menu **…** d'un exemplaire fait aussi entrer dans un lot, en sortir et déplacer le lot.
 
 ## Signaler un contenu
 
@@ -364,10 +376,10 @@ décision.
 
 ## La photo d'un objet
 
-Une photo aide à reconnaître un objet. Sur sa page, **Ajouter une photo** (ou **Changer la photo**
-sous celle qui existe) ouvre la page **Photo** : choisissez une image JPEG, PNG ou WebP de 10 Mo au
+Une photo aide à reconnaître un objet. Elle se choisit dans **Modifier**, en bas du formulaire
+(**Ajouter une photo**, sur la page de l'objet, y mène) : une image JPEG, PNG ou WebP de 10 Mo au
 plus. Depuis un téléphone, vous pouvez la prendre directement. Un objet a une photo à la fois : une
-nouvelle remplace l'ancienne, **Retirer la photo** l'enlève.
+nouvelle remplace l'ancienne, la case **Retirer la photo** l'enlève.
 
 La photo est redimensionnée, et la position GPS que le téléphone y écrit est retirée, comme toutes
 les autres informations du fichier : elle ne révèle pas où le matériel est rangé. Ceux qui voient
@@ -429,7 +441,7 @@ lieu dans tel état. L'import range les exemplaires comme le fichier le dit (il 
 ajoute ou en retire) ; les exemplaires étiquetés bougent en dernier. Ces lignes doivent avoir le
 même nom, la même catégorie, la même marque… et des lieux ou des états différents. La colonne
 **Étiquettes des exemplaires** est lue pour information seulement : une étiquette se donne sur la
-page **Exemplaires**. Un exemplaire rangé dans un lot ne bouge qu'avec son lot : si le fichier en
+page de l'objet. Un exemplaire rangé dans un lot ne bouge qu'avec son lot : si le fichier en
 demande moins à cet endroit, l'import le refuse. Une référence présente deux fois dans le fichier bloque l'import. Si la référence est celle
 d'un objet archivé, la ligne est mise de côté : **L'ajouter comme nouvel objet** la crée quand même,
 sans cette référence.

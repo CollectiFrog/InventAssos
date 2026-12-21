@@ -30,7 +30,6 @@ import itemsController from './actions/items/controller.tsx'
 import createItemController from './actions/items/create/controller.tsx'
 import editItemController from './actions/items/edit/controller.tsx'
 import moveItemController from './actions/items/move/controller.tsx'
-import itemPhotoController from './actions/items/photo/controller.tsx'
 import itemPiecesController from './actions/items/pieces/controller.tsx'
 import deleteItemController from './actions/items/remove/controller.tsx'
 import reportItemController from './actions/items/report/controller.tsx'
@@ -90,7 +89,6 @@ export function createAppRouter(deps: AppDependencies) {
   router.map(routes.items.archive, archiveItemController)
   router.map(routes.items.remove, deleteItemController)
   router.map(routes.items.pieces, itemPiecesController)
-  router.map(routes.items.photo, itemPhotoController)
   router.map(routes.items.report, reportItemController)
   router.map(routes.kits, kitsController)
   router.map(routes.kits.create, createKitController)

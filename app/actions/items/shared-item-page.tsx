@@ -5,12 +5,13 @@ import { routes } from '../../routes.ts'
 import { CsrfField } from '../../ui/form.tsx'
 import { conditionLabels } from '../../ui/labels.ts'
 import { Layout, type Viewer } from '../../ui/layout.tsx'
+import { PhotoFrame, type ShownPhoto } from './photo-frame.tsx'
 
 /** Props of a shared item's card. */
 export interface SharedItemPageProps {
   viewer: Viewer
   item: ItemDetails
-  photo: { url: string; width: number; height: number } | null
+  photo: ShownPhoto | null
   contact: { csrfToken: string; sent?: boolean; error?: string }
   reportHref: string
   notice?: string
@@ -50,48 +51,48 @@ export function SharedItemPage(handle: Handle<SharedItemPageProps>) {
           </p>
         ) : null}
         <div class="detail">
-          <div class="detail-main">
-            {photo ? (
-              <figure class="item-photo">
-                <img src={photo.url} width={photo.width} height={photo.height} alt={item.name} />
-              </figure>
-            ) : null}
-            <dl class="facts">
-              <dt>Catégorie</dt>
-              <dd>{item.categoryName}</dd>
-              {item.brand ? (
-                <>
-                  <dt>Marque</dt>
-                  <dd>{item.brand}</dd>
-                </>
-              ) : null}
-              {item.model ? (
-                <>
-                  <dt>Modèle</dt>
-                  <dd>
-                    {item.model_id ? (
-                      <a href={routes.models.show.href({ modelId: item.model_id })}>{item.model}</a>
-                    ) : (
-                      item.model
-                    )}
-                  </dd>
-                </>
-              ) : null}
-              <dt>Quantité</dt>
-              <dd>{item.quantity}</dd>
-              {item.condition ? (
-                <>
-                  <dt>État</dt>
-                  <dd>{conditionLabels[item.condition]}</dd>
-                </>
-              ) : null}
-              <dt>Ville</dt>
-              <dd>{item.city}</dd>
-            </dl>
-            <p class="status">
-              Partagé hors de ses collectifs : le lieu exact reste connu de ses seuls membres.{' '}
-              <a href={reportHref}>Signaler</a>
-            </p>
+          <div class={photo ? 'item-sheet with-photo' : 'item-sheet'}>
+            {photo ? <PhotoFrame photo={photo} name={item.name} /> : null}
+            <div class="item-sheet-text">
+              <dl class="facts">
+                <dt>Catégorie</dt>
+                <dd>{item.categoryName}</dd>
+                {item.brand ? (
+                  <>
+                    <dt>Marque</dt>
+                    <dd>{item.brand}</dd>
+                  </>
+                ) : null}
+                {item.model ? (
+                  <>
+                    <dt>Modèle</dt>
+                    <dd>
+                      {item.model_id ? (
+                        <a href={routes.models.show.href({ modelId: item.model_id })}>
+                          {item.model}
+                        </a>
+                      ) : (
+                        item.model
+                      )}
+                    </dd>
+                  </>
+                ) : null}
+                <dt>Quantité</dt>
+                <dd>{item.quantity}</dd>
+                {item.condition ? (
+                  <>
+                    <dt>État</dt>
+                    <dd>{conditionLabels[item.condition]}</dd>
+                  </>
+                ) : null}
+                <dt>Ville</dt>
+                <dd>{item.city}</dd>
+              </dl>
+              <p class="status">
+                Partagé hors de ses collectifs : le lieu exact reste connu de ses seuls membres.{' '}
+                <a href={reportHref}>Signaler</a>
+              </p>
+            </div>
           </div>
           <aside class="detail-side" aria-label="Contacter">
             {archived ? null : (

@@ -64,7 +64,7 @@ export default createController(routes.labels, {
         context,
         { itemId: item.id },
         item.name,
-        routes.items.pieces.index.href({ itemId: item.id }),
+        `${routes.items.show.href({ itemId: item.id })}#exemplaires`,
         routes.labels.item.href({ itemId: item.id }),
       )
     },
