@@ -203,7 +203,8 @@ the same DOM order.
 | Wizard   | import, add and edit forms               | import: steps, wide tables; item form: one 560 px column, sticky save footer (ADR 0032) |
 
 - Lists are **dense tables by default on computers** (`?vue=liste`), cards with `?vue=grille`;
-  photos (V0.11) may change the default later. Below 720 px they are cards.
+  photos may change the default later. Below 720 px they are cards. When photos are on, a grid
+  card shows the item's small photo (signed URL, ADR 0041) or a placeholder; the table shows none.
 - No modal window: a confirmation is a page or a `<details>` in place.
 
 ## Components

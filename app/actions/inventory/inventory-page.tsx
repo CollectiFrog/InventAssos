@@ -27,6 +27,8 @@ export interface InventoryPageProps {
   /** `?tri=` of the current sort, kept by a new search; empty for the default. */
   sortValue: string
   view: ItemView
+  /** Grid view: signed small photos by item ID; absent when photos are off. */
+  thumbnails?: ReadonlyMap<string, string>
   activeFilters: ActiveFilter[]
   /** The current URL with some parameters changed (and back to page 1, except for `page`). */
   hrefWith: (changes: Record<string, string>) => string
@@ -136,7 +138,7 @@ export function InventoryPage(handle: Handle<InventoryPageProps>) {
               </div>
             )
           ) : p.view === 'grille' ? (
-            <ItemList items={items} grid />
+            <ItemList items={items} grid thumbnails={p.thumbnails} />
           ) : (
             <ItemTable
               items={items}

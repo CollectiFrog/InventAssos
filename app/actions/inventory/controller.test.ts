@@ -55,10 +55,10 @@ describe('browse the equipment of my collectifs (US-0.6.1, US-0.7.11)', () => {
     const first = await lou.get(routes.inventory.index.href())
     assert.equal(first.status, 200)
     assert.match(first.text, /29 objets/)
-    // A dense table by default (US-0.7.13); cards with ?vue=grille.
+    // A dense table by default (US-0.7.13); cards with ?vue=grille, with room for a photo.
     assert.equal(first.text.match(/<td data-label="Nom"/g)?.length, 24)
     const grid = await lou.get(`${routes.inventory.index.href()}?vue=grille`)
-    assert.equal(grid.text.match(/<li class="card">/g)?.length, 24)
+    assert.equal(grid.text.match(/<li class="card item-card">/g)?.length, 24)
     assert.match(first.text, /Objet 01/)
     assert.match(first.text, /Rennes/)
     assert.doesNotMatch(first.text, /12 rue Secrète/)

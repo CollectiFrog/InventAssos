@@ -119,7 +119,9 @@ Always **icon + word + colour**, on a 12 % tint (`StatusBadge`, `app/ui/status-b
 - **Lists** (Rechercher, a collectif's equipment): Nom · Catégorie · Propriétaire · Ville · Qté,
   36 px rows, hairline separators, sortable headers; active filters as removable chips; Liste /
   Grille as a segmented control. On a phone, one compact row per item: the name, then « catégorie ·
-  propriétaire · ville · × quantité ».
+  propriétaire · ville · × quantité ». Grid cards (`.item-card`) start with the small photo cropped
+  to 4:3 on `--bg-panel`, or the equipment icon in `--text-tertiary` when there is none; below
+  720 px the photo becomes a 64 px square beside the text.
 - **Item page**: title 24 px, state badge, owner and city; facts as a label/value list; a side panel
   on `--bg-panel` with where it is and how to reach the owner.
 - **Forms**: one column of 560 px of underlined fields, labels above, errors under them, sticky

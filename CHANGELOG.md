@@ -15,6 +15,7 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 - **Sharing**: a collectif's responsibles choose who sees its equipment: its members only (the default), chosen partner collectifs too, or everyone on the platform. An item can keep its own setting, and **Mon compte › Mon matériel perso** sets it for your own equipment. Outsiders see a card (name, photo, condition, city, owner, « Écrire »), never the place, the pieces or the history; the search lists what is shared with you.
 
 - **Shared catalogue of models**: the item form suggests the brands and models already known; a new one joins the catalogue. Each model has a sheet (range, value, power, weight, dimensions) shown on its items' pages. Moderators validate, correct and merge duplicates in Administration › **Catalogue**. The items already in the inventory join the catalogue at once.
+- **Photos in the grid**: in **Grille** view (Rechercher, a collectif's equipment), each card shows the item's photo, or a neutral placeholder when it has none; on a phone, a small square beside the name. The **Liste** view is unchanged.
 
 ## [1.1.0] - 2026-12-20
 

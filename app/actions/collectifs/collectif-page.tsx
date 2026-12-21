@@ -52,6 +52,8 @@ export interface CollectifPageProps {
   items: ItemSummary[]
   sort: ItemSort
   view: ItemView
+  /** Grid view: signed small photos by item ID; absent when photos are off. */
+  thumbnails?: ReadonlyMap<string, string>
   /** This tab's URL with some parameters changed. */
   hrefWith: (changes: Record<string, string>) => string
   /** Items stored in its locations that belong to someone else (Matériel tab only). */
@@ -200,8 +202,18 @@ function countOf(count: number, one: string, many: string): string {
 /** Matériel: what the collectif owns, then what others deposited in its locations. */
 function ItemsTab(handle: Handle<CollectifPageProps>) {
   return () => {
-    const { items, deposits, canAddItems, canExport, collectif, csrfToken, sort, view, hrefWith } =
-      handle.props
+    const {
+      items,
+      deposits,
+      canAddItems,
+      canExport,
+      collectif,
+      csrfToken,
+      sort,
+      view,
+      thumbnails,
+      hrefWith,
+    } = handle.props
     return (
       <>
         <section aria-labelledby="materiel-collectif" class="index-results">
@@ -232,7 +244,7 @@ function ItemsTab(handle: Handle<CollectifPageProps>) {
             ) : null}
           </div>
           {items.length > 0 && view === 'grille' ? (
-            <ItemList items={items} grid />
+            <ItemList items={items} grid thumbnails={thumbnails} />
           ) : items.length > 0 ? (
             <ItemTable
               items={items}

@@ -115,6 +115,8 @@ lieux n'apparaissent jamais, seulement la ville.
   par cette colonne, une seconde fois pour inverser l'ordre.
 - **Liste** ou **Grille** choisit entre le tableau et des cartes. Sur un téléphone, la liste montre
   une ligne par objet : son nom, puis catégorie, propriétaire, ville et quantité.
+- En **Grille**, chaque carte montre la photo de l'objet en petit, ou un pictogramme s'il n'en a pas
+  encore. Sur un téléphone, la photo est un petit carré à côté du nom.
 
 Le matériel d'un collectif, sur sa page, se trie et s'affiche de la même façon.
 
