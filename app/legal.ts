@@ -30,3 +30,12 @@ export const legalUpdatedOn = '21 décembre 2026'
 
 /** Youngest age allowed to sign up (US-1.0.2, decided on 2026-12-16). */
 export const minimumAge = 15
+
+/**
+ * An important change of the policy or the terms, announced on the home page after sign-in until
+ * `until` (the policy promises it). Null when there is none.
+ */
+export const legalNews: { text: string; until: string } | null = {
+  text: 'Nouveau : vous pouvez partager votre matériel avec d’autres collectifs ou toute la plateforme. Rien ne change sans votre choix.',
+  until: '2027-02-28',
+}

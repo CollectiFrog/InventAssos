@@ -6,6 +6,10 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 ## [Unreleased]
 
+### Changed
+
+- The privacy policy and the terms describe sharing and the catalogue of models after a GDPR review: who sees what, that a phone never appears on a shared card, and, when you open your own equipment to the platform, that your name goes with it. The home page announces the change. Deleting your account removes your link to the models you added; « Mes données » includes your sharing choice and those models.
+
 ### Added
 
 - **Sharing**: a collectif's responsibles choose who sees its equipment: its members only (the default), chosen partner collectifs too, or everyone on the platform. An item can keep its own setting, and **Mon compte › Mon matériel perso** sets it for your own equipment. Outsiders see a card (name, photo, condition, city, owner, « Écrire »), never the place, the pieces or the history; the search lists what is shared with you.

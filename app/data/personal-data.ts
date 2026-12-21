@@ -20,6 +20,8 @@ export interface PersonalData {
   actions: Row[]
   signIns: Row[]
   reports: Row[]
+  sharing: Row
+  modelsAdded: Row[]
 }
 
 /** Gathers the person's data; photos are listed by item, without links (they expire). */
@@ -126,5 +128,22 @@ export async function collectPersonalData(db: Database, userId: string): Promise
     })),
     signIns: (signIns.rows ?? []).map((row) => ({ method: text(row.method), at: date(row.at) })),
     reports: await listReportsSentBy(db, userId),
+    sharing: {
+      ownItems: String(
+        (await db.exec(sql`select default_visibility from actors where id = ${userId}`)).rows?.[0]
+          ?.default_visibility ?? 'collectifs',
+      ),
+    },
+    modelsAdded: (
+      (
+        await db.exec(sql`
+        select brand, model, created_at from models where created_by = ${userId} order by created_at
+      `)
+      ).rows ?? []
+    ).map((row) => ({
+      brand: text(row.brand),
+      model: text(row.model),
+      addedAt: date(row.created_at),
+    })),
   }
 }

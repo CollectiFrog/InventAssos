@@ -188,6 +188,14 @@ describe('sharing beyond one’s collectifs (US-1.3)', () => {
     const card = await zoec.get(drillPage)
     assert.equal(card.status, 200)
     assert.doesNotMatch(card.text, /Chez Mia/)
-    assert.match((await miac.get(routes.account.profile.index.href())).text, /Mon matériel perso/)
+    const settings = (await miac.get(routes.account.profile.index.href())).text
+    assert.match(settings, /Mon matériel perso/)
+    assert.match(settings, /avec\s+votre nom/)
+    // The home page announces the change while it is new.
+    assert.match((await zoec.get(routes.home.href())).text, /Nouveau : vous pouvez partager/)
+    // Mia's data copy says what she chose.
+    await miac.get(routes.account.profile.index.href())
+    const copy = await miac.post(routes.account.data.href())
+    assert.match(copy.text, /"ownItems":\s*"public"/)
   })
 })

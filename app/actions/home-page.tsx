@@ -1,6 +1,7 @@
 import type { Handle } from 'remix/component'
 import { appName } from '../brand.ts'
 import type { ItemSummary } from '../data/items.ts'
+import { legalNews } from '../legal.ts'
 import { routes } from '../routes.ts'
 import { Layout, type Viewer } from '../ui/layout.tsx'
 import { ItemList } from './items/items-pages.tsx'
@@ -97,6 +98,12 @@ function DashboardView(handle: Handle<{ dashboard: Dashboard }>) {
               </span>
             </span>
           </a>
+        ) : null}
+        {legalNews && new Date() < new Date(legalNews.until) ? (
+          <p class="notice" role="status">
+            {legalNews.text}{' '}
+            <a href={routes.privacy.href()}>Voir la politique de confidentialité</a>.
+          </p>
         ) : null}
         <div class="dashboard">
           <section aria-labelledby="recent-titre">
