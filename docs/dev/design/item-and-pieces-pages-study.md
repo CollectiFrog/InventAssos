@@ -153,9 +153,43 @@ phone with SMS, then « Écrire à … ». « Signaler la photo » under the pho
 description. On a phone the contact comes before the pieces list: without the buttons under the
 title, it is the shortest way to reach the owner.
 
+## Managing pieces: use cases and three approaches
+
+Requested on 2026-12-21: every piece must be movable, bulk, labelled or in a kit. Mock-ups of each
+approach, in the chosen item page: <https://claude.ai/artifact/L5abfj8hxLKPDsDfevpMV4>.
+
+Use cases (US-0.11.2 to US-0.11.6, and what the pieces, kit and QR pages do today):
+
+- **Move**: part of a bulk group; one labelled piece; a whole kit; one piece out of a kit; a mix
+  (2 bulk + PAR-01 + 1 kit piece) to one place after an event; everything.
+- **Condition**: some bulk pieces, or one labelled piece, with a note.
+- **Labels**: label a bulk piece; edit or remove a label; print QR labels for some pieces only.
+- **Kits**: put pieces in a kit, or in a new one; take one out without moving it; open the kit.
+- **Remove**: sold, lost, broken or entered by mistake, bulk or labelled.
+- **On site**: scan a piece's QR code and say where it is now, or that it is damaged.
+
+Today a labelled piece or a kit piece cannot be moved or removed alone from the pieces page, and the
+kit page stacks five forms (add, take out, move, rename, dissolve) like the pieces page did.
+
+- **A. A « … » menu per row**, labelled and kit pieces included (« Déplacer tout le lot »,
+  « Sortir du lot et déplacer »); the form opens under the row. Fastest for one row; a mix takes
+  one action per row, and QR labels for some pieces are not possible.
+- **B. Tick, then act (recommended)**: a checkbox per row, « combien, sur 4 » on bulk rows, and a
+  bar (Déplacer, Changer l'état, Mettre dans un lot, Étiquettes QR, Retirer) that opens a short step
+  page recapping the selection and warning when a piece leaves its kit. Covers every case with the
+  same buttons; one more step for a single action. CSS `:has(:checked)` shows the quantity and the
+  bar without JavaScript; a live count would need some.
+- **C. Task first**: a mode switch (Voir, Déplacer, État, Lots, Étiqueter, Retirer) changes the bar
+  and the row inputs; no step page, but users must switch mode first, and it is the heaviest to
+  build.
+- **Whatever the approach**: the QR page of a piece gets « Il est ici : déplacer », « Noter un
+  état » and « Mettre dans un lot » for those who manage the item.
+
 ## Open questions
 
 1. Does « Déplacer » (move all pieces outside kits) stay in the page head, or become « Tout
    déplacer » at the head of the pieces list? Recommendation: the pieces list.
 2. `/materiel/:itemId/exemplaires` is linked from a piece's QR page and may be bookmarked.
    Recommendation: redirect it to the item page's pieces list.
+3. Piece management: A, B or C? Recommendation: B, with actions on the QR page; add A's row menu
+   later only if B's step feels slow. The kit page then follows the same approach.
