@@ -70,16 +70,7 @@ export const neighbourHouse: Building = {
 
 /** Pictograms drawn on the gear's pins (`#landing-<name>` symbols in the scene). */
 export type Pictogram =
-  | 'speaker'
-  | 'mic'
-  | 'table'
-  | 'spot'
-  | 'reel'
-  | 'tent'
-  | 'garland'
-  | 'drill'
-  | 'mixer'
-  | 'chair'
+  'speaker' | 'mic' | 'table' | 'spot' | 'reel' | 'tent' | 'garland' | 'drill' | 'mixer' | 'chair'
 
 /** One piece of gear: where it is kept, and where it stands at the party if it goes. */
 export interface Gear {

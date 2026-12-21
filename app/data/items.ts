@@ -375,8 +375,7 @@ function orderBy(sort: ItemSort = { column: 'nom', descending: false }) {
 
 /** Whose point of view a listing takes; built by `itemScopeOf` in app/permissions.ts. */
 export type ItemScope =
-  | { everything: true }
-  | { everything: false; userId: string; collectifIds: readonly string[] }
+  { everything: true } | { everything: false; userId: string; collectifIds: readonly string[] }
 
 /**
  * The SQL side of `canSeeItem` (ADR 0021), over `items i`. Keep both in step:

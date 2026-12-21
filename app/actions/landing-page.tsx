@@ -3,7 +3,7 @@ import { appName, sourceCodeUrl } from '../brand.ts'
 import { routes } from '../routes.ts'
 import { Icon } from '../ui/icons.tsx'
 import { LandingScene } from '../ui/landing-scene/scene.tsx'
-import { Layout, type Viewer } from '../ui/layout.tsx'
+import { Layout } from '../ui/layout.tsx'
 
 /** Stylesheets of the landing page: its layout, then the scene's generated timeline (ADR 0039). */
 export const landingStylesheets = ['/landing.css', '/landing-scene.css'] as const
