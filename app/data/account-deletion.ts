@@ -177,6 +177,8 @@ export async function deleteAccount(
   await db.exec(sql`delete from sessions where user_id = ${userId}`)
   await db.exec(sql`delete from sign_in_tokens where user_id = ${userId}`)
   await db.exec(sql`delete from sign_ins where user_id = ${userId}`)
+  // A model stays in the shared catalogue; its link to the account goes (US-1.2, GDPR review).
+  await db.exec(sql`update models set created_by = null where created_by = ${userId}`)
   await db.exec(sql`
     update users
     set name = 'Compte supprimé', email = 'supprime-' || id || '@compte.invalid', phone = null,

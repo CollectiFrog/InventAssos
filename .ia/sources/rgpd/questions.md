@@ -229,19 +229,31 @@ Une réponse qui devient fausse est corrigée sur place, avec la nouvelle date.
 - **Date** : 2026-12-16
 
 ## Q37. Le signalement par des personnes sans compte peut-il passer par le contact données personnelles ?
-- **Réponse** : pour le RGPD, oui (réponse sous un mois, photo masquée pendant l'examen ; un rejet est motivé avec mention de la CNIL et du recours en justice, art. 12.4). Le DSA, lu le 2026-12-19, impose à tout hébergeur, s'il s'applique, un mécanisme électronique ouvert à tous (nom et e-mail permis, non exigés), un accusé de réception, une décision avec voies de recours (art. 16), et un exposé des motifs à l'auteur d'un contenu retiré (art. 17). Son application à un service gratuit sans publicité reste à trancher (« normalement contre rémunération »).
-- **Nature** : texte clair (art. 12, 17, 18 RGPD ; texte du DSA) ; applicabilité du DSA à faire valider par un juriste.
-- **Sources** : https://www.cnil.fr/fr/demander-le-retrait-de-votre-image-en-ligne ; https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:32022R2065 — R4.10, R4.17, R6.7, R6.8.
-- **Date** : 2026-12-19
+- **Réponse** : pour le RGPD, oui (réponse sous un mois, photo masquée pendant l'examen). Le règlement sur les services numériques (art. 16) imposerait à tout hébergeur un mécanisme électronique de notification ouvert à tous, sans exiger l'identité du notifiant, et (art. 17) de motiver un retrait auprès de l'auteur : texte non lu, à faire valider par un juriste.
+- **Nature** : texte clair (art. 12, 17, 18 RGPD) ; volet DSA à faire valider par un juriste.
+- **Sources** : https://www.cnil.fr/fr/demander-le-retrait-de-votre-image-en-ligne — R4.10, R6.7, R6.8.
+- **Date** : 2026-12-16
 
-## Q38. La politique de confidentialité doit-elle parler des directives après le décès ?
-- **Réponse** : oui. En France, la personne est informée de son droit de définir des directives sur le sort de ses données après sa mort (art. 48 et 85 de la loi Informatique et Libertés). Une phrase suffit.
-- **Nature** : texte clair.
-- **Sources** : https://www.cnil.fr/fr/la-loi-informatique-et-libertes (art. 48) ; https://www.cnil.fr/fr/node/84781 — R3.8.
-- **Date** : 2026-12-19
+## Q38. Quelle base légale pour montrer le matériel perso d'une personne, avec son nom, à toute la plateforme quand elle le choisit ?
+- **Réponse** : le contrat est défendable : c'est la personne qui demande ce partage, il fait partie du service (prêt entre collectifs), il est réversible et jamais imposé. Conditions : la nécessité s'évalue pour cet élément du service à part ; les CGU le décrivent ; la personne sait, au moment du choix, que son nom est montré. Le consentement serait aussi valable (la conception remplit déjà ses conditions : choix actif, retrait simple, aucun effet sur l'accès au service) ; dans ce cas, l'information au moment du choix devient une condition de validité. Dans les deux cas, l'art. 25.2 est respecté : rien n'est ouvert à toute la plateforme sans un acte de la personne. Écrire la base retenue au registre.
+- **Nature** : recommandation CNIL (méthode du contrat) + texte clair (art. 25.2) ; choix de base : interprétation.
+- **Sources** : https://www.cnil.fr/fr/les-bases-legales/contrat ; https://www.cnil.fr/fr/reglement-europeen-protection-donnees/chapitre4 (art. 25) — R2.2, R2.12, R2.14, R2.15, R1.13.
+- **Date** : 2026-12-20
 
-## Q39. Relecture des textes avant V1.0 : quels points reviennent ?
-- **Réponse** : (1) n'annoncer que ce qui existe (sauvegardes, procédure de violation) ; (2) art. 48 loi I&L (directives post mortem) ; (3) un signalement rejeté qui porte sur les données du signalant : motifs, CNIL, recours (art. 12.4) ; (4) droit d'opposition présenté à part, en nommant les traitements (art. 21.4) ; (5) intérêt légitime précisé (art. 13.1.d) ; (6) destinataires exacts (modérateurs aussi) ; (7) traitements oubliés : empreinte d'IP ou d'e-mail contre les abus, date de dernière activité, téléphone du collectif, données des signalants sans compte ; (8) comptes inactifs dont la suppression est bloquée : pas de conservation sans limite. Hors textes : écrit avec le bénévole hébergeur, registre des violations, procédure 72 h, personne qui lit le contact, registre des traitements.
-- **Nature** : texte clair pour (2) à (5) ; interprétation pour le reste.
-- **Sources** : chapitre3 du RGPD (CNIL) ; https://www.cnil.fr/fr/la-loi-informatique-et-libertes ; https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:32022R2065 — R3.2, R3.8, R3.9, R4.17, R4.18, R5.4, R6.8.
-- **Date** : 2026-12-19
+## Q39. Faut-il dire à la personne, quand elle choisit « Tous les membres de la plateforme », que son nom sera montré avec chaque objet ?
+- **Réponse** : oui. Le nom part vers de nouveaux destinataires : l'information doit précéder ce changement (art. 12, 13, loyauté art. 5.1.a), et la CNIL recommande de donner l'essentiel au point de collecte, la politique complète en second niveau. Si la base est le consentement, c'est une condition de validité. Dire en une phrase : nom, photos, ville, visibles et trouvables en recherche par tout membre connecté ; jamais le lieu, l'adresse ni le téléphone.
+- **Nature** : texte clair (art. 5, 12, 13) + recommandation CNIL (information par niveaux).
+- **Sources** : https://www.cnil.fr/fr/conformite-rgpd-information-des-personnes-et-transparence ; chapitre3 du RGPD (CNIL) — R3.1, R3.5, R3.6.
+- **Date** : 2026-12-20
+
+## Q40. Le responsable d'un collectif qui ouvre l'inventaire du collectif à d'autres décide-t-il pour les données des membres ? Que faut-il ?
+- **Réponse** : le matériel du collectif n'est pas une donnée des membres ; le nom du collectif n'est pas une donnée personnelle en principe. Restent : photos où une personne serait reconnaissable, ville d'un lieu qui est le domicile d'un membre, téléphone du collectif (souvent un portable personnel), messages reçus par chaque responsable. Il faut : que le réglage ne touche que le matériel du collectif, jamais le matériel perso des membres ; que le téléphone du collectif et les noms des membres (historique, auteurs) n'apparaissent pas sur la fiche ; que l'accord d'une personne photographiée couvre ce partage (CGU) ; que les responsables sachent ce que montre la fiche et que les messages arrivent à chacun d'eux. Statut : un utilisateur qui paramètre l'audience d'un traitement peut être responsable conjoint (arrêt « page fan ») ; Collecti'FROG reste RT unique à titre provisoire, car elle fixe les niveaux et le contenu de la fiche.
+- **Nature** : interprétation ; statut à faire valider par un juriste.
+- **Sources** : https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:62016CJ0210 (points 35, 36, 39, 43) ; https://www.cnil.fr/fr/rgpd-comment-bien-identifier-son-role ; https://www.cnil.fr/fr/les-bases-legales/consentement — R1.11, R1.14, R7.1, R7.6.
+- **Date** : 2026-12-20
+
+## Q41. L'identifiant du compte qui a créé un modèle du catalogue (`created_by`) doit-il être mentionné, et effacé à la suppression du compte ?
+- **Réponse** : oui pour les deux. C'est une donnée personnelle pseudonymisée : finalité (modération) et durée au registre, une ligne dans la politique (finalités, durée). À la purge du compte, le lien est effacé ; seul le journal garde l'identifiant jusqu'à son échéance (12 mois). Si l'amorçage du catalogue a rempli ce champ avec les auteurs des objets existants, c'est un traitement nouveau à mentionner. Bonne pratique : l'inclure dans l'export « Mes données ».
+- **Nature** : texte clair (art. 5.1.e, 13, 30) + interprétation (durée).
+- **Sources** : https://www.cnil.fr/fr/technologies/lanonymisation-de-donnees-personnelles ; https://www.cnil.fr/fr/la-cnil-publie-une-recommandation-relative-aux-mesures-de-journalisation — R5.12, R5.14, R5.15.
+- **Date** : 2026-12-20

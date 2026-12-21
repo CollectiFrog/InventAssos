@@ -126,8 +126,8 @@ export function SharedItemPage(handle: Handle<SharedItemPageProps>) {
                     ) : null}
                   </div>
                   <p class="hint">
-                    Son adresse reste cachée ; la vôtre lui est transmise pour qu’il puisse vous
-                    répondre.
+                    Votre nom et votre e-mail sont transmis au propriétaire (pour un collectif, à
+                    chacun de ses responsables) pour qu’il vous réponde. Son e-mail reste caché.
                   </p>
                   <button type="submit">Envoyer</button>
                 </form>

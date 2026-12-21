@@ -74,7 +74,7 @@ const activities: Activity[] = [
     what: 'Votre compte : nom, e-mail, mot de passe si vous en choisissez un (jamais gardé en clair), rôle, date de création, date de dernière connexion',
     why: 'vous connecter, vous identifier, et supprimer les comptes inactifs',
     basis: 'exécution des conditions d’utilisation',
-    who: 'vous ; les administrateurs et modérateurs ; votre nom est vu par les membres de vos collectifs et par ceux qui voient votre matériel',
+    who: 'vous ; les administrateurs et modérateurs ; votre nom est vu par les membres de vos collectifs, et par tous les membres de la plateforme sur les fiches du matériel perso que vous leur ouvrez',
     howLong:
       'jusqu’à la suppression du compte. Un compte sans connexion depuis 2 ans est supprimé, après un e-mail d’avertissement un mois avant. Si quelque chose empêche la suppression (vous êtes le dernier responsable d’un collectif, ou du matériel d’autres personnes est rangé dans vos lieux), l’équipe vous contacte pour régler ce point, puis supprime le compte',
   },
@@ -90,7 +90,7 @@ const activities: Activity[] = [
     why: 'que les membres de vos collectifs puissent vous appeler au sujet du matériel',
     basis:
       'votre consentement : il n’est montré que si vous activez « Partager mon téléphone » (nous gardons la date de ce choix), et vous pouvez l’arrêter à tout moment',
-    who: 'les membres de vos collectifs, sur votre page et sur votre matériel ; les administrateurs et modérateurs',
+    who: 'les membres de vos collectifs, sur votre page et sur votre matériel ; jamais sur la fiche vue hors de vos collectifs ; les administrateurs et modérateurs',
     howLong: 'tant que vous le gardez dans votre compte',
   },
   {
@@ -98,7 +98,7 @@ const activities: Activity[] = [
     why: 'joindre le collectif au sujet de son matériel',
     basis:
       'le choix du responsable, qui active « Montrer ce téléphone » (nous gardons la date de ce choix) ; si c’est le numéro d’une personne, son accord',
-    who: 'les membres du collectif et ceux qui voient son matériel ; les administrateurs et modérateurs',
+    who: 'les membres du collectif ; les administrateurs et modérateurs. Il n’apparaît jamais sur la fiche vue hors du collectif',
     howLong: 'tant qu’il est dans la fiche du collectif',
   },
   {
@@ -120,16 +120,24 @@ const activities: Activity[] = [
     what: 'Vos lieux : nom, ville, adresse, notes',
     why: 'savoir où est rangé le matériel',
     basis: 'exécution des conditions d’utilisation',
-    who: 'le nom et la ville : ceux qui voient le matériel qui y est rangé. L’adresse et les notes : vous, les membres du collectif pour ses lieux, les administrateurs',
+    who: 'la ville : ceux qui voient le matériel qui y est rangé, y compris hors du collectif quand il est partagé. Le nom du lieu : ceux qui voient ce matériel dans ses collectifs. L’adresse et les notes : vous, les membres du collectif pour ses lieux, les administrateurs',
     howLong: 'tant que le lieu existe',
   },
   {
     what: 'Votre matériel et son historique : objets, exemplaires, photos, constats d’état, qui a ajouté, modifié ou déplacé quoi',
     why: 'tenir l’inventaire, savoir où sont les choses et dans quel état',
     basis: 'exécution des conditions d’utilisation',
-    who: 'les membres des collectifs concernés, historique compris ; les administrateurs et modérateurs voient tout l’inventaire. Les membres d’un même collectif voient aussi le matériel personnel les uns des autres, sauf si son propriétaire le garde pour lui. Si le propriétaire le choisit, les membres de collectifs partenaires ou de toute la plateforme voient une fiche de l’objet : nom, photo, catégorie, état, quantité, ville et propriétaire, jamais le lieu, les exemplaires ni l’historique',
+    who: 'les membres des collectifs concernés, historique compris. Les membres d’un même collectif voient aussi le matériel perso les uns des autres, sauf si son propriétaire le garde pour lui. Les administrateurs et modérateurs voient tout l’inventaire. Hors du collectif, rien par défaut. Un responsable du collectif peut ouvrir le matériel du collectif à des collectifs partenaires ou à tous les membres de la plateforme. Vous pouvez ouvrir votre matériel perso à tous les membres de la plateforme (Mon compte › Mon matériel perso), ou un seul objet depuis sa page. Ils voient alors une fiche, y compris en recherche : nom, photo, catégorie, marque, modèle, état, quantité, ville et propriétaire ; pour votre matériel perso, c’est votre nom. Jamais le lieu, l’adresse, les notes, les exemplaires ni l’historique. Le matériel n’est jamais visible sans compte',
     howLong:
       'tant que l’objet existe ; les photos remplacées ou supprimées sont effacées dans les minutes qui suivent. La position GPS et les autres informations des photos sont retirées à l’envoi',
+  },
+  {
+    what: 'Le catalogue des modèles : marque, modèle, gamme, catégorie, valeur, puissance, poids, dimensions, note, et le compte qui a ajouté le modèle',
+    why: 'décrire le matériel avec des fiches communes, et modérer le catalogue',
+    basis: 'exécution des conditions d’utilisation',
+    who: 'la fiche d’un modèle : tous les membres de la plateforme ; elle ne nomme personne. Qui a ajouté un modèle : les administrateurs et modérateurs',
+    howLong:
+      'le modèle reste au catalogue ; le lien avec votre compte est effacé quand vous supprimez votre compte',
   },
   {
     what: 'Les messages de contact au sujet d’un objet',
@@ -224,6 +232,7 @@ export function PrivacyPage(handle: Handle<{ viewer: Viewer }>) {
         <h2>Vos droits</h2>
         <ul>
           <li>Voir et corriger vos données : Mon compte.</li>
+          <li>Choisir qui voit votre matériel perso : Mon compte › Mon matériel perso.</li>
           <li>En obtenir une copie, dans un fichier réutilisable : Mon compte › Mes données.</li>
           <li>
             Supprimer votre compte : Mon compte › Supprimer mon compte ; vos données sont effacées
@@ -302,15 +311,20 @@ export function TermsPage(handle: Handle<{ viewer: Viewer }>) {
           <li>
             Les responsables d’un collectif acceptent ses membres. Accepter un membre lui montre le
             matériel du collectif, l’adresse exacte et les notes des lieux du collectif, le nom des
-            autres membres, leur matériel personnel et, s’ils le partagent, leur téléphone.
+            autres membres et, s’ils les partagent, leur matériel perso et leur téléphone.
           </li>
         </ul>
         <h2>Ce que vous publiez</h2>
         <ul>
           <li>Vous êtes responsable de vos descriptions, photos et messages.</li>
           <li>
-            Pas de photo où une personne est reconnaissable sans son accord ; pas d’enfant
+            Pas de photo où une personne est reconnaissable sans son accord, en lui disant qui la
+            verra : un objet partagé peut être vu de toute la plateforme. Pas d’enfant
             reconnaissable.
+          </li>
+          <li>
+            Le catalogue des modèles est commun à tous les membres : n’y mettez aucune donnée
+            personnelle. Les modérateurs peuvent valider, corriger ou fusionner les modèles.
           </li>
           <li>
             Pas de données personnelles inutiles dans les descriptions et les notes (adresse d’un
@@ -322,6 +336,14 @@ export function TermsPage(handle: Handle<{ viewer: Viewer }>) {
             d’accord.
           </li>
         </ul>
+        <h2>Partager le matériel</h2>
+        <p>
+          Par défaut, le matériel n’est vu que dans ses collectifs. Un responsable peut ouvrir le
+          matériel du collectif à des collectifs partenaires ou à tous les membres de la plateforme.
+          Chacun peut ouvrir son matériel perso à tous les membres, avec son nom. Hors du collectif,
+          on voit une fiche sans lieu, sans adresse ni historique, et on peut écrire au
+          propriétaire. Le matériel n’est jamais visible sans compte.
+        </p>
         <h2>Signaler, modérer</h2>
         <p>
           Chacun peut signaler une photo ou un objet : « Signaler » sur sa page, ou, sans compte, le

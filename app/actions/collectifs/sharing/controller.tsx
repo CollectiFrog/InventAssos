@@ -48,8 +48,10 @@ function SharingPage(handle: Handle<SharingPageProps>) {
         <h1>Qui voit le matériel de {collectif.name} ?</h1>
         <p>
           Hors des membres du collectif, on voit une fiche de chaque objet : nom, photo, catégorie,
-          état, quantité et ville, avec « Écrire » pour vous contacter. Jamais le lieu exact, ses
-          notes, les exemplaires ni l’historique. Un objet peut garder son propre réglage, depuis sa
+          marque, modèle, état, quantité, ville et nom du collectif. « Écrire » envoie le message à
+          chaque responsable, avec le nom et l’e-mail de l’expéditeur. Jamais le lieu exact, ses
+          notes, les exemplaires ni l’historique. Avant de partager, vérifiez qu’aucune personne
+          n’est reconnaissable sur les photos. Un objet peut garder son propre réglage, depuis sa
           page.
         </p>
         <form

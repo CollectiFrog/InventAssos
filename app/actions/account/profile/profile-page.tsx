@@ -158,6 +158,13 @@ export function ProfilePage(handle: Handle<ProfilePageProps>) {
                 Enregistrer
               </button>
             </form>
+            <p class="hint">
+              « Moi seulement » : les membres de vos collectifs ne le voient plus. « Tous les
+              membres » : chaque membre connecté voit vos objets, et les trouve en recherche, avec
+              votre nom, leurs photos et leur ville ; jamais le lieu, l’adresse ni votre téléphone.
+              Vous pouvez changer d’avis à tout moment. Les administrateurs et modérateurs voient
+              tout l’inventaire.
+            </p>
           </SettingRow>
         </div>
         <div class="setting-rows">

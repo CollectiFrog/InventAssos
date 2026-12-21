@@ -48,6 +48,10 @@ describe('legal pages and information at sign-up (US-1.0.1, US-1.0.2)', () => {
       /empreinte pseudonymisée/,
       /Le téléphone d’un collectif/,
       /Sans compte/,
+      // GDPR review of sharing (2026-12-21): new recipients, catalogue, phones never on a card.
+      /Le catalogue des modèles/,
+      /jamais visible sans compte/,
+      /Il n’apparaît jamais sur la fiche vue hors du collectif/,
     ]) {
       assert.match(privacy.text, part)
     }
@@ -57,6 +61,8 @@ describe('legal pages and information at sign-up (US-1.0.1, US-1.0.2)', () => {
     assert.equal(terms.status, 200)
     assert.match(terms.text, /donner au collectif/)
     assert.match(terms.text, /contester une décision/)
+    assert.match(terms.text, /Partager le matériel/)
+    assert.match(terms.text, /un objet partagé peut être vu de toute la plateforme/)
     assert.match(terms.text, /administrateur ou un modérateur valide/)
     assert.doesNotMatch(terms.text, /à tout moment/)
   })
