@@ -109,6 +109,33 @@ describe('QR codes per piece (US-1.1)', () => {
     assert.equal(typed.status, 200)
   })
 
+  it('lets its managers say on the spot where the piece is, or in which state', async () => {
+    const cave = await createTestLocation(db, { collectifId: local.collectif_id ?? '' }, 'Cave')
+    const [first] = await pieces()
+    const path = routes.pieces.show.href({ code: String(first?.code) })
+    const page = (await miac.get(path)).text
+    assert.match(page, new RegExp(`href="${path}\\?action=deplacer#exemplaire"`))
+    assert.match(page, new RegExp(`href="${path}\\?action=etat#exemplaire"`))
+    assert.doesNotMatch(page, /action=retirer/)
+    assert.match((await miac.get(`${path}?action=deplacer`)).text, /<option[^>]*>Cave · Rennes/)
+
+    const moved = await miac.post(path, { intent: 'deplacer', to: cave.id })
+    assert.equal(moved.location, path)
+    await miac.post(path, { intent: 'etat', condition: 'broken' })
+    const after = (await miac.get(path)).text
+    assert.match(after, />Cave<\/a>/)
+    assert.match(after, /<dt>État<\/dt><dd>Hors service/)
+    // This very piece, not another of the bulk.
+    const row = await db.exec(sql`
+      select id from item_units where item_id = ${strips.id} and location_id = ${cave.id}
+    `)
+    assert.deepEqual(row.rows, [{ id: first?.id }])
+
+    const refused = await miac.post(path, { intent: 'etat', condition: 'nimporte' })
+    assert.equal(refused.status, 400)
+    assert.equal((await miac.post(path, { intent: 'retirer', reason: 'sold' })).status, 403)
+  })
+
   it('sends a visitor to sign in and back, and answers 404 to an outsider or an unknown code', async () => {
     const [first] = await pieces()
     const path = routes.pieces.show.href({ code: String(first?.code) })

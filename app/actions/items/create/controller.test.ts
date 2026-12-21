@@ -69,7 +69,7 @@ describe('add an item (US-0.5.1)', () => {
     assert.equal(item?.quantity, 2)
     assert.equal(Number(item?.replacement_value), 150.5)
     const page = await client.get(response.location ?? '')
-    assert.match(page.text, /Console Yamaha × 2/)
+    assert.match(page.text, /Exemplaires <span class="count">2<\/span>/)
     assert.match(page.text, /150,50/)
     assert.match((await client.get(routes.items.index.href())).text, /Console Yamaha/)
     const [entry] = await listEntityHistory(db, 'item', item?.id ?? '')

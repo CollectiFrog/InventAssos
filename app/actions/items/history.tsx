@@ -1,7 +1,7 @@
 import type { Handle } from 'remix/component'
 
 import type { HistoryEntry } from '../../data/audit-log.ts'
-import { archiveReasonLabels } from '../../ui/labels.ts'
+import { archiveReasonLabels, conditionLabels } from '../../ui/labels.ts'
 
 const dateFormat = new Intl.DateTimeFormat('fr-FR', {
   dateStyle: 'medium',
@@ -29,6 +29,12 @@ function place(name: string | null | undefined): string {
   return name ? `« ${name} »` : 'un lieu supprimé'
 }
 
+/** « 1 exemplaire déplacé », « 3 exemplaires déplacés ». */
+function pieces(count: unknown, participle: string): string {
+  const s = Number(count) > 1 ? 's' : ''
+  return `${Number(count)} exemplaire${s} ${participle}${s}`
+}
+
 /** French sentence for one history line. */
 export function describe(entry: HistoryEntry): string {
   const p = entry.payload
@@ -49,6 +55,20 @@ export function describe(entry: HistoryEntry): string {
     case 'item.archived': {
       const reason = archiveReasonLabels[p.reason as keyof typeof archiveReasonLabels]
       return `Archivé${reason ? ` (${reason.toLowerCase()})` : ''}`
+    }
+    case 'item.pieces_moved':
+      return `${pieces(p.count, 'déplacé')} de ${place(entry.locationNames.fromLocationId)} vers ${place(entry.locationNames.toLocationId)}`
+    case 'item.piece_labelled':
+      return 'Un exemplaire étiqueté'
+    case 'item.piece_unlabelled':
+      return 'Étiquette d’un exemplaire retirée'
+    case 'item.pieces_removed': {
+      const reason = archiveReasonLabels[p.reason as keyof typeof archiveReasonLabels]
+      return `${pieces(p.count, 'retiré')}${reason ? ` (${reason.toLowerCase()})` : ''}`
+    }
+    case 'condition.reported': {
+      const condition = conditionLabels[p.condition as keyof typeof conditionLabels]
+      return `${pieces(p.count, 'noté')} « ${condition ?? 'état non précisé'} »`
     }
     case 'photo.added':
       return 'Photo ajoutée'

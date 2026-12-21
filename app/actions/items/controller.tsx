@@ -2,8 +2,8 @@ import * as f from 'remix/data-schema/form-data'
 import { getCsrfToken } from 'remix/middleware/csrf'
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
-import { itemHistoryActions, logAction, readHistory } from '../../data/audit-log.ts'
-import { hasDeletionRequest, requestItemDeletion } from '../../data/deletion-requests.ts'
+import { logAction } from '../../data/audit-log.ts'
+import { requestItemDeletion } from '../../data/deletion-requests.ts'
 import {
   findItemDetails,
   type ItemDetails,
@@ -11,27 +11,16 @@ import {
   listItemsStoredAtHomeOf,
   listOwnerContactEmails,
 } from '../../data/items.ts'
-import { findModel } from '../../data/models.ts'
 import { findItemPhoto } from '../../data/photos.ts'
-import {
-  getDefaultVisibility,
-  setItemVisibility,
-  type Visibility,
-  visibilityLevels,
-} from '../../data/sharing.ts'
+import { setItemVisibility, type Visibility, visibilityLevels } from '../../data/sharing.ts'
 import { sendSafely } from '../../mail/mailer.ts'
 import { itemContactMail } from '../../mail/messages.ts'
 import type { CurrentUser } from '../../middleware/current-user.ts'
 import type { AppContext } from '../../middleware/index.ts'
 import {
-  canChangeItem,
-  canDeleteItem,
   canEditItem,
-  canModerateItem,
-  canReportItem,
   canRequestItemDeletion,
   canSeeItem,
-  canSeePerson,
   canSeeSharedItem,
   canSetItemVisibility,
   isActiveStaff,
@@ -41,14 +30,11 @@ import { signedPhotoUrl } from '../../photos/store.ts'
 import { hitContact } from '../../rate-limits.ts'
 import { routes } from '../../routes.ts'
 import { formValue, optionalText, parseForm } from '../../validation.ts'
-import { itemOwnerAccount } from '../account-target.ts'
-import { backHref } from '../back-link.ts'
 import { forbidden, notFound, requireUser, tooManyRequests } from '../guards.tsx'
 import { traceStaffView } from '../staff-trace.ts'
 import { viewerOf } from '../viewer.ts'
-import { ItemHistory } from './history.tsx'
-import { ItemPage } from './item-page.tsx'
 import { MyItemsPage } from './items-pages.tsx'
+import { renderItemPage, stringOrUndefined } from './render-item.tsx'
 import { SharedItemPage } from './shared-item-page.tsx'
 
 const contactSchema = f.object({ message: f.field(optionalText(2000)) })
@@ -59,13 +45,6 @@ function ownsItem(actor: CurrentUser, item: ItemDetails): boolean {
     item.owner_user_id === actor.id ||
     (item.owner_collectif_id !== null && actor.managedCollectifIds.has(item.owner_collectif_id))
   )
-}
-
-/** The item as this viewer may see it: a person owner's phone and page only if they may see them. */
-function shownTo(actor: CurrentUser, item: ItemDetails): ItemDetails {
-  if (item.owner_user_id === null) return item
-  const person = { id: item.owner_user_id, collectifIds: item.ownerCollectifIds }
-  return canSeePerson(actor, person) ? item : { ...item, ownerUserId: null, contactPhone: null }
 }
 
 /** A shared item's card (US-1.3.4): photo unless hidden, contact form, report link. */
@@ -95,11 +74,6 @@ async function renderSharedItem(context: AppContext, item: ItemDetails) {
       notice={typeof notice === 'string' ? notice : undefined}
     />,
   )
-}
-
-/** A flash value when it is text. */
-function stringOrUndefined(value: unknown): string | undefined {
-  return typeof value === 'string' ? value : undefined
 }
 
 /** "Mon matériel", the item page and its contact form. */
@@ -146,84 +120,7 @@ export default createController(routes.items, {
         return notFound(context)
       }
       await traceStaffView(context, actor, 'item', item.id, (user) => canSeeItem(user, item))
-      const notice = context.session.get('notice')
-      const owner = await itemOwnerAccount(context.db, item, context.settings.adminEmails)
-      // The page checked who may see the item: the signed URL lets the browser fetch its photo.
-      const store = context.photos
-      const stored = store ? await findItemPhoto(context.db, item.id) : null
-      // A photo hidden after a report (US-1.0.8) is seen by the staff only.
-      const seesPhoto = stored !== null && (!stored.hidden || isActiveStaff(actor))
-      const photo =
-        store && stored && seesPhoto
-          ? {
-              url: signedPhotoUrl(store.urlSecret, stored.storageKey, 'large'),
-              width: stored.width,
-              height: stored.height,
-              hidden: stored.hidden,
-            }
-          : null
-      const editable = canEditItem(actor, item)
-      return context.render(
-        <ItemPage
-          viewer={viewerOf(context)}
-          item={shownTo(actor, item)}
-          back={backHref(
-            context,
-            item.ownerSlug
-              ? routes.collectifs.show.href({ slug: item.ownerSlug })
-              : routes.inventory.index.href(),
-          )}
-          canEdit={editable}
-          model={item.model_id ? await findModel(context.db, item.model_id) : null}
-          photo={photo}
-          photoUnderReview={stored?.hidden === true && !seesPhoto && canChangeItem(actor, item)}
-          visibilityForm={
-            canSetItemVisibility(actor, item)
-              ? {
-                  csrfToken: getCsrfToken(context),
-                  current: item.visibility ?? null,
-                  ownerDefault: await getDefaultVisibility(context.db, item.owner_id),
-                  personal: item.owner_user_id !== null,
-                }
-              : undefined
-          }
-          reportHref={
-            !editable && canReportItem(actor, item)
-              ? routes.items.report.index.href({ itemId: item.id })
-              : undefined
-          }
-          photoHref={
-            store && canChangeItem(actor, item)
-              ? routes.items.photo.index.href({ itemId: item.id })
-              : undefined
-          }
-          canModerate={canModerateItem(actor, item, owner)}
-          canDelete={canDeleteItem(actor, item, owner)}
-          deletion={
-            canRequestItemDeletion(actor, item)
-              ? {
-                  csrfToken: getCsrfToken(context),
-                  requested: await hasDeletionRequest(context.db, item.id),
-                }
-              : undefined
-          }
-          contact={
-            ownsItem(actor, item)
-              ? undefined
-              : {
-                  csrfToken: getCsrfToken(context),
-                  sent: context.session.get('contactSent') === true,
-                  error: stringOrUndefined(context.session.get('contactError')),
-                }
-          }
-          history={
-            <ItemHistory
-              entries={await readHistory(context.db, 'item', item.id, itemHistoryActions)}
-            />
-          }
-          notice={typeof notice === 'string' ? notice : undefined}
-        />,
-      )
+      return renderItemPage(context, actor, item)
     },
 
     // US-1.3.3: who sees this item, overriding its owner's default.
