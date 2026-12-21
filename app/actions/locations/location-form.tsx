@@ -40,13 +40,9 @@ export function LocationForm(handle: Handle<LocationFormProps>) {
           {ownerOptions ? (
             <div class={errors.owner ? 'field field-invalid' : 'field'}>
               <label for="field-owner">Ce lieu appartient à</label>
-              <select id="field-owner" name="owner">
+              <select id="field-owner" name="owner" defaultValue={values.owner}>
                 {ownerOptions.map((option) => (
-                  <option
-                    key={option.value}
-                    value={option.value}
-                    selected={option.value === values.owner}
-                  >
+                  <option key={option.value} value={option.value}>
                     {option.label}
                   </option>
                 ))}

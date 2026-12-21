@@ -24,16 +24,14 @@ const empty = (): ImportTemplate => ({
   valueMap: { category: {}, condition: {}, location: {} },
 })
 
-/** JSON columns may come back as text or as values, depending on the driver. */
-function json(raw: unknown): Record<string, unknown> {
-  const value = typeof raw === 'string' ? (JSON.parse(raw) as unknown) : raw
-  return value !== null && typeof value === 'object' ? (value as Record<string, unknown>) : {}
+function record(raw: unknown): Record<string, unknown> {
+  return raw !== null && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
 }
 
 /** Keeps only text values: what the database holds is the app's, but never trusted blindly. */
 function strings(raw: unknown): Record<string, string> {
   const out: Record<string, string> = Object.create(null)
-  for (const [key, value] of Object.entries(json(raw))) {
+  for (const [key, value] of Object.entries(record(raw))) {
     if (typeof value === 'string') out[key] = value
   }
   return out
@@ -48,7 +46,7 @@ export async function findTemplate(db: Database, owner: ItemOwner): Promise<Impo
   const result = await db.exec(sql`select * from import_templates where ${ownerCondition(owner)}`)
   const row = result.rows?.[0]
   if (!row) return empty()
-  const values = json(row.value_map)
+  const values = record(row.value_map)
   return {
     columnMap: strings(row.column_map),
     valueMap: {

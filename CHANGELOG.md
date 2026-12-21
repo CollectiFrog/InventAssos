@@ -8,6 +8,7 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 ### Changed
 
+- The server stops faster: a connection that never sent a request no longer holds it, and what is still open after 20 seconds is cut, before the 30 seconds Kubernetes allows.
 - The privacy policy and the terms describe sharing and the catalogue of models after a GDPR review: who sees what, that a phone never appears on a shared card, and, when you open your own equipment to the platform, that your name goes with it. The home page announces the change. Deleting your account removes your link to the models you added; « Mes données » includes your sharing choice and those models.
 
 ### Added

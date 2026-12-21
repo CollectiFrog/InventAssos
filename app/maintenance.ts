@@ -32,8 +32,7 @@ export type Repeat = (run: () => Promise<void>, intervalMs: number) => () => voi
 /** The real scheduler: `setInterval`, which never keeps the process alive on its own. */
 export const repeatWithTimer: Repeat = (run, intervalMs) => {
   const timer = setInterval(run, intervalMs)
-  // Optional: the test runner's fake timers return a handle without unref.
-  timer.unref?.()
+  timer.unref()
   return () => clearInterval(timer)
 }
 

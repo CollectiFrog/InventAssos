@@ -1,8 +1,11 @@
 // ADR 0018: limits on every endpoint that sends e-mail, and sign-in / sign-up timing (US-0.2.2).
 import { createHash } from 'node:crypto'
+import { get } from 'node:http'
+import { setTimeout } from 'node:timers/promises'
 
 import * as assert from 'remix/assert'
 import { type Database, sql } from 'remix/data-table'
+import { serve } from 'remix/node-fetch-server'
 import { after, before, beforeEach, describe, it } from 'remix/test'
 
 import { createTestApp, TestClient, testOrigin } from '../test/app.ts'
@@ -13,7 +16,7 @@ import { createTestItem } from '../test/items.ts'
 import { createTestLocation } from '../test/locations.ts'
 import { createActiveUser } from '../test/users.ts'
 import { createBackgroundTasks } from './background.ts'
-import { clientAddressHeader, clientAddressOf, withClientAddress } from './client-address.ts'
+import { clientAddressHeader, clientAddressOf, setClientAddress } from './client-address.ts'
 import { findResponsible, setResponsible } from './data/members.ts'
 import { deleteExpiredRateLimits, hitRateLimit } from './data/rate-limits.ts'
 import { createUser, findUserByEmail, setUserStatus } from './data/users.ts'
@@ -258,7 +261,35 @@ describe('sign-in and sign-up timing (US-0.2.2, review F3)', () => {
 describe('client address (ADR 0018)', () => {
   it('replaces any address the client tried to send itself', () => {
     const spoofed = new Request(testOrigin, { headers: { [clientAddressHeader]: '1.2.3.4' } })
-    assert.equal(clientAddressOf(withClientAddress(spoofed, '203.0.113.9')), '203.0.113.9')
+    setClientAddress(spoofed, '203.0.113.9')
+    assert.equal(clientAddressOf(spoofed), '203.0.113.9')
     assert.equal(clientAddressOf(new Request(testOrigin)), 'unknown')
+  })
+
+  it('keeps the signal that aborts when the visitor leaves', async () => {
+    const received = Promise.withResolvers<Request>()
+    const aborted = Promise.withResolvers<void>()
+    const server = await serve({
+      port: 0,
+      async fetch(request, client) {
+        setClientAddress(request, client.address)
+        request.signal.addEventListener('abort', () => aborted.resolve())
+        received.resolve(request)
+        await aborted.promise
+        return new Response()
+      },
+    })
+    const visitor = get(server.url).on('error', () => {})
+    const request = await received.promise
+    assert.notEqual(clientAddressOf(request), 'unknown')
+    assert.equal(request.signal.aborted, false)
+
+    visitor.destroy()
+    // Bounded: without the signal, the abort never comes.
+    await Promise.race([aborted.promise, setTimeout(2000)])
+    const { aborted: signalAborted } = request.signal
+    aborted.resolve()
+    await server.stop(true)
+    assert.equal(signalAborted, true)
   })
 })

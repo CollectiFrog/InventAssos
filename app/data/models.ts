@@ -31,10 +31,7 @@ export interface CatalogueModel {
 }
 
 function specsOf(value: unknown): ModelSpecs {
-  const raw = (typeof value === 'string' ? JSON.parse(value) : (value ?? {})) as Record<
-    string,
-    unknown
-  >
+  const raw = (value ?? {}) as Record<string, unknown>
   const number = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
   const text = (v: unknown) => (typeof v === 'string' && v.trim() !== '' ? v : null)
   return {

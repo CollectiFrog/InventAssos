@@ -73,7 +73,7 @@ export async function listKitsOf(
            (select count(*)::int from item_units u where u.kit_id = k.id and u.retired_at is null)
              as pieces
     from kits k ${kitJoins}
-    where k.retired_at is null and k.owner_id = any(${sqlArray([...ownerIds])}::uuid[])
+    where k.retired_at is null and k.owner_id = any(${sqlArray(ownerIds)}::uuid[])
     order by lower(k.label), k.id
   `)
   return (result.rows ?? []).map((row) => ({ ...toKit(row), pieces: Number(row.pieces) }))

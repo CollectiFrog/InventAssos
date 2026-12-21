@@ -405,7 +405,7 @@ export async function listStockCells(
     select item_id, location_id, condition, count(*)::int as n,
            count(*) filter (where kit_id is not null)::int as in_kits
     from item_units
-    where item_id = any(${sqlArray([...itemIds])}::uuid[]) and retired_at is null
+    where item_id = any(${sqlArray(itemIds)}::uuid[]) and retired_at is null
     group by item_id, location_id, condition
   `)
   for (const row of result.rows ?? []) {
@@ -510,12 +510,12 @@ async function removeUnits(db: Database, ids: readonly string[]): Promise<void> 
   await db.exec(sql`
     update item_units set retired_at = now(), retire_reason = 'other', kit_id = null,
       updated_at = now()
-    where id = any(${sqlArray([...ids])}::uuid[])
+    where id = any(${sqlArray(ids)}::uuid[])
       and (labelled_at is not null
         or exists (select 1 from condition_reports r where r.unit_id = item_units.id))
   `)
   await db.exec(sql`
     delete from item_units
-    where id = any(${sqlArray([...ids])}::uuid[]) and retired_at is null
+    where id = any(${sqlArray(ids)}::uuid[]) and retired_at is null
   `)
 }

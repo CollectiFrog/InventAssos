@@ -100,6 +100,6 @@ export async function markLabelsPrinted(db: Database, ids: readonly string[]): P
   if (ids.length === 0) return
   await db.exec(sql`
     update item_units set labelled_at = now()
-    where id = any(${sqlArray([...ids])}::uuid[]) and labelled_at is null
+    where id = any(${sqlArray(ids)}::uuid[]) and labelled_at is null
   `)
 }

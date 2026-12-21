@@ -47,7 +47,7 @@ import passwordRequestController from './actions/password/request/controller.tsx
 import peopleController from './actions/people/controller.tsx'
 import photosController from './actions/photos/controller.ts'
 import piecesController from './actions/pieces/controller.tsx'
-import reportController from './actions/reports/controller.tsx'
+import reportController from './actions/report/controller.tsx'
 import signInController from './actions/sign-in/controller.tsx'
 import signInFormController from './actions/sign-in/form/controller.tsx'
 import signUpController from './actions/sign-up/controller.tsx'

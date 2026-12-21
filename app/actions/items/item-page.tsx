@@ -82,12 +82,10 @@ function VisibilityForm(
       >
         <CsrfField token={csrfToken} />
         <label for="field-visibilite">Visible de</label>
-        <select id="field-visibilite" name="visibilite">
-          <option value="" selected={current === null}>
-            {defaultLabel}
-          </option>
+        <select id="field-visibilite" name="visibilite" defaultValue={current ?? ''}>
+          <option value="">{defaultLabel}</option>
           {levels.map((level) => (
-            <option value={level} selected={current === level}>
+            <option value={level}>
               {visibilityLabel(level, personal).replace(/^./, (c) => c.toUpperCase())}
             </option>
           ))}

@@ -147,11 +147,9 @@ export function ProfilePage(handle: Handle<ProfilePageProps>) {
               <label for="field-visibilite" class="visually-hidden">
                 Qui voit mon matériel perso
               </label>
-              <select id="field-visibilite" name="visibilite">
+              <select id="field-visibilite" name="visibilite" defaultValue={itemVisibility}>
                 {(['private', 'collectifs', 'public'] as const).map((level) => (
-                  <option value={level} selected={level === itemVisibility}>
-                    {personalVisibilityLabels[level]}
-                  </option>
+                  <option value={level}>{personalVisibilityLabels[level]}</option>
                 ))}
               </select>
               <button type="submit" class="secondary small">
