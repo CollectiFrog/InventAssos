@@ -133,7 +133,7 @@ export async function listLocationsOwnedBy(
   if (rows.length === 0) return []
 
   const names = await db.exec(sql`
-    select id::text, name from collectifs where id = any(${sqlArray([...collectifIds])}::uuid[])
+    select id::text, name from collectifs where id = any(${sqlArray(collectifIds)}::uuid[])
   `)
   const collectifNames = new Map((names.rows ?? []).map((r) => [String(r.id), String(r.name)]))
   return rows.map((row) => ({

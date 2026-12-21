@@ -103,9 +103,7 @@ export async function readHistory(
   actions?: readonly string[],
 ): Promise<HistoryEntry[]> {
   const entries = await listEntityHistory(db, entity, entityId, actions)
-  const payloads = entries.map((entry) =>
-    typeof entry.payload === 'string' ? JSON.parse(entry.payload) : (entry.payload ?? {}),
-  ) as Record<string, unknown>[]
+  const payloads = entries.map((entry) => (entry.payload ?? {}) as Record<string, unknown>)
   const actorIds = [...new Set(entries.map((e) => e.actor_id).filter((id) => id !== null))]
   const locationIds = [
     ...new Set(

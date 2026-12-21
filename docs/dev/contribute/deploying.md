@@ -37,7 +37,8 @@ Use an immutable tag `X.Y.Z`, never `latest`. If the GHCR package is private, ad
 - listens on `PORT` (3000) in plain HTTP;
 - applies pending migrations at startup, before it listens;
 - stops cleanly on `SIGTERM`: it finishes the requests and e-mails in flight, then closes the
-  database.
+  database. Connections still busy after 20 seconds are cut, so keep `terminationGracePeriodSeconds`
+  at 30 or more.
 
 ## Environment
 

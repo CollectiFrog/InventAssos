@@ -209,7 +209,7 @@ export async function listActiveItemNames(
   const result = await db.exec(sql`
     select distinct u.location_id, i.name from items i
     join item_units u on u.item_id = i.id and u.retired_at is null
-    where i.archived_at is null and u.location_id = any(${sqlArray([...locationIds])}::uuid[])
+    where i.archived_at is null and u.location_id = any(${sqlArray(locationIds)}::uuid[])
   `)
   return (result.rows ?? []).map((row) => ({
     locationId: String(row.location_id),

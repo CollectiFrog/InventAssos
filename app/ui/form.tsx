@@ -214,10 +214,11 @@ export function SelectField(handle: Handle<SelectFieldProps>) {
               .filter(Boolean)
               .join(' ') || undefined
           }
+          defaultValue={p.value ?? undefined}
         >
           {p.emptyLabel !== undefined ? <option value="">{p.emptyLabel}</option> : null}
           {p.options.map((option) => (
-            <option key={option.value} value={option.value} selected={option.value === p.value}>
+            <option key={option.value} value={option.value}>
               {option.label}
             </option>
           ))}

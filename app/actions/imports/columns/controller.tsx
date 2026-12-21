@@ -133,14 +133,11 @@ function ColumnsPage(handle: Handle<ColumnsPageProps>) {
                         name={`col-${index}`}
                         aria-invalid={error ? 'true' : undefined}
                         aria-describedby={error ? `${id}-error` : undefined}
+                        defaultValue={choice}
                       >
                         <option value="">Ne pas importer</option>
                         {fieldOptions.map((option) => (
-                          <option
-                            key={option.value}
-                            value={option.value}
-                            selected={option.value === choice}
-                          >
+                          <option key={option.value} value={option.value}>
                             {option.label}
                           </option>
                         ))}

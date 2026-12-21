@@ -1,11 +1,10 @@
 import { createHmac } from 'node:crypto'
-import * as http from 'node:http'
 
-import { createRequestListener, type FetchHandler } from 'remix/node-fetch-server'
+import { serve } from 'remix/node-fetch-server'
 
 import { createBackgroundTasks } from './app/background.ts'
 import { appName } from './app/brand.ts'
-import { withClientAddress } from './app/client-address.ts'
+import { setClientAddress } from './app/client-address.ts'
 import { loadConfig } from './app/config.ts'
 import { migrateDatabase, openDatabase } from './app/db.ts'
 import { createLogMailer, createSmtpMailer, type Mail } from './app/mail/mailer.ts'
@@ -58,30 +57,42 @@ const router = createAppRouter({
   background,
   photos,
 })
-const handler: FetchHandler = (request, client) =>
-  router.fetch(withClientAddress(request, client.address))
-const server = http.createServer(createRequestListener(handler, { trustProxy: config.trustProxy }))
-
-server.listen(config.port, () => {
-  console.log(`${appName} listening on http://localhost:${config.port}`)
+const server = await serve({
+  port: config.port,
+  trustProxy: config.trustProxy,
+  fetch(request, client) {
+    setClientAddress(request, client.address)
+    return router.fetch(request)
+  },
 })
+console.log(`${appName} listening on http://localhost:${server.port}`)
+
+/** Below the 30 s Kubernetes waits before killing the pod, to leave time to close the database. */
+const forcedStopMs = 20_000
 
 let shuttingDown = false
 
-function shutdown() {
+async function shutdown() {
   if (shuttingDown) return
   shuttingDown = true
   const purgeStopped = stopPurge()
   const sweepsStopped = stopPhotoSweeps()
-  server.close(() => {
+  const forcedStop = setTimeout(() => {
+    console.warn('Closing the connections still open')
+    void server.stop(true)
+  }, forcedStopMs)
+  try {
+    await server.stop()
+    clearTimeout(forcedStop)
     // E-mails still being sent after their response, and a running purge, finish before the database closes.
-    Promise.all([background.idle(), purgeStopped, sweepsStopped])
-      .then(() => db.close())
-      .catch((error: unknown) => console.error('Error while closing the database', error))
-      .finally(() => process.exit(0))
-  })
-  server.closeIdleConnections()
+    await Promise.all([background.idle(), purgeStopped, sweepsStopped])
+    await db.close()
+  } catch (error) {
+    console.error('Error while shutting down', error)
+  } finally {
+    process.exit(0)
+  }
 }
 
-process.on('SIGINT', shutdown)
-process.on('SIGTERM', shutdown)
+process.on('SIGINT', () => void shutdown())
+process.on('SIGTERM', () => void shutdown())

@@ -25,30 +25,18 @@ export interface PendingImport {
   expiresAt: Date
 }
 
-/** JSON columns may come back as text or as values, depending on the driver. */
-function json<value>(raw: unknown, fallback: value): value {
-  if (typeof raw === 'string') {
-    try {
-      return JSON.parse(raw) as value
-    } catch {
-      return fallback
-    }
-  }
-  return (raw ?? fallback) as value
-}
-
 const emptyValues = { category: {}, condition: {}, location: {} }
 
 function toPending(row: Record<string, unknown>): PendingImport {
-  const values = json<Partial<PendingImport['valueMapping']>>(row.value_mapping, emptyValues)
+  const values = (row.value_mapping ?? emptyValues) as Partial<PendingImport['valueMapping']>
   return {
     id: String(row.id),
     createdBy: String(row.created_by),
     locationId: String(row.location_id),
     fileName: String(row.file_name),
-    header: json<string[]>(row.header, []),
-    rows: json<{ n: number; c: string[] }[]>(row.rows, []).map(({ n, c }) => ({ n, cells: c })),
-    columnMapping: json<(string | null)[]>(row.column_mapping, []),
+    header: (row.header ?? []) as string[],
+    rows: ((row.rows ?? []) as { n: number; c: string[] }[]).map(({ n, c }) => ({ n, cells: c })),
+    columnMapping: (row.column_mapping ?? []) as (string | null)[],
     forcedRows: Array.isArray(row.forced_rows) ? row.forced_rows.map(Number) : [],
     valueMapping: {
       category: values.category ?? {},

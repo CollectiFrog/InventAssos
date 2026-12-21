@@ -22,7 +22,7 @@ import { routes } from '../../../routes.ts'
 import { formValue } from '../../../validation.ts'
 import { itemOwnerAccount } from '../../account-target.ts'
 import { forbidden, notFound, requireUser } from '../../guards.tsx'
-import { tellReporters } from '../../reports/notify.ts'
+import { tellReporters } from '../../report/notify.ts'
 import { viewerOf } from '../../viewer.ts'
 import { ReportsPage } from './reports-page.tsx'
 
