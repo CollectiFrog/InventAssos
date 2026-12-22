@@ -120,6 +120,12 @@ flowchart TB
 - **Result messages** show once, above the content of whichever page follows the action, from
   `Layout`: an action flashes `notice` when it did something, `refusal` when it did not (shown as an
   error). Pages do not show them themselves.
+- **Form errors**: `ErrorSummary` lists them above the form, each a link to `#field-<name>`, and takes
+  the focus; the page passes `invalid={hasErrors(errors)}` to `Layout`, whose title then starts with
+  « Erreur : ». A field name shown there comes from `fieldNames` (`app/ui/form.tsx`).
+- **Tab titles** say the view: « Lieux · <collectif> », « Agenda · Mon matériel ».
+- **Tables on a phone**: wrap a `.data-table` in `.index-results`, give each cell a `data-label` and
+  the main one `cell-name`: each row becomes a block, and its link covers the whole of it.
 - **Destructive actions** without a page of their own use `Confirm` (`app/ui/confirm.tsx`): a first
   tap opens a sentence saying what will be lost and the real button.
 - An unknown address gets the same « Page introuvable » as a hidden one.

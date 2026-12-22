@@ -362,15 +362,15 @@ export interface ItemSort {
 /** The ORDER BY of a sort, from a fixed list of expressions: never text from the URL. */
 function orderBy(sort: ItemSort = { column: 'nom', descending: false }) {
   const expression = {
-    nom: sql`lower(i.name)`,
+    nom: sql`inv_fold(i.name)`,
     categorie: sql`cat.position`,
     quantite: sql`st.quantity`,
-    ville: sql`lower(l.city)`,
-    proprietaire: sql`lower(coalesce(oc.name, ou.name))`,
+    ville: sql`inv_fold(l.city)`,
+    proprietaire: sql`inv_fold(coalesce(oc.name, ou.name))`,
   }[sort.column]
   return sort.descending
-    ? sql`order by ${expression} desc, lower(i.name), i.id`
-    : sql`order by ${expression}, lower(i.name), i.id`
+    ? sql`order by ${expression} desc, inv_fold(i.name), i.id`
+    : sql`order by ${expression}, inv_fold(i.name), i.id`
 }
 
 /** Whose point of view a listing takes; built by `itemScopeOf` in app/permissions.ts. */
@@ -438,7 +438,7 @@ export async function listItemsStoredAtHomeOf(
   const result = await db.exec(sql`
     select ${summaryColumns} from items i ${summaryJoins}
     where i.archived_at is null and l.owner_id = ${userId}
-    order by lower(i.name), i.id
+    order by inv_fold(i.name), i.id
   `)
   return (result.rows ?? []).map(toSummary)
 }
@@ -628,8 +628,16 @@ export async function listInventory(
     sql`(${visibleIn(options.scope)} or ${sharedIn(options.scope)})`,
   ]
   if (f.query) {
-    conditions.push(sql`inv_fold(concat_ws(' ', i.name, i.ref, i.brand, i.model, i.description))
-      like '%' || inv_fold(${likeLiteral(f.query)}) || '%'`)
+    const wanted = sql`'%' || inv_fold(${likeLiteral(f.query)}) || '%'`
+    // Labels and serial numbers belong to pieces, which only insiders see: never match on them else.
+    conditions.push(sql`(
+      inv_fold(concat_ws(' ', i.name, i.ref, i.brand, i.model, i.description)) like ${wanted}
+      or (${visibleIn(options.scope)} and exists (
+        select 1 from item_units qu
+        where qu.item_id = i.id and qu.retired_at is null
+          and inv_fold(concat_ws(' ', qu.label, qu.serial_number)) like ${wanted}
+      ))
+    )`)
   }
   if (f.categoryId) conditions.push(sql`i.category_id = ${f.categoryId}`)
   if (f.collectifId) conditions.push(sql`i.owner_id = ${f.collectifId}::uuid`)
@@ -706,7 +714,7 @@ export async function listItemsForExport(
       group by l.name, u.location_id, u.condition
     ) g on true
     where i.archived_at is null and ${ownerCondition(owner)} and ${visibleIn(scope)}
-    order by lower(i.name), i.id, g.group_count desc, g.location_name, g.group_condition nulls last
+    order by inv_fold(i.name), i.id, g.group_count desc, g.location_name, g.group_condition nulls last
   `)
   return (result.rows ?? []).map((row) => {
     const { category_name, location_name, group_count, group_condition, group_labels, ...item } =
@@ -794,7 +802,7 @@ export async function listItemsDepositedAt(
     select ${summaryColumns} from items i ${summaryJoins}
     where i.archived_at is null and l.owner_id = ${collectifId}
       and i.owner_id <> ${collectifId}::uuid and ${visibleIn(scope)}
-    order by lower(i.name), i.id
+    order by inv_fold(i.name), i.id
   `)
   return (result.rows ?? []).map(toSummary)
 }

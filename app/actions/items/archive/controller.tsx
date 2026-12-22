@@ -86,13 +86,15 @@ function ArchiveItemPage(handle: Handle<ArchivePageProps>) {
               }
             />
           ) : null}
-          <button type="submit" class="danger">
-            Archiver
-          </button>
+          <div class="actions">
+            <button type="submit" class="danger">
+              Archiver
+            </button>
+            <a class="button secondary" href={routes.items.show.href({ itemId: item.id })}>
+              Annuler
+            </a>
+          </div>
         </form>
-        <p>
-          <a href={routes.items.show.href({ itemId: item.id })}>Annuler</a>
-        </p>
       </Layout>
     )
   }

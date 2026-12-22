@@ -2,7 +2,7 @@ import type { Handle } from 'remix/component'
 import { appName, appVersion } from '../../../brand.ts'
 import { privacyContact } from '../../../legal.ts'
 import { routes } from '../../../routes.ts'
-import { CsrfField, ErrorSummary, type FieldErrors } from '../../../ui/form.tsx'
+import { CsrfField, ErrorSummary, type FieldErrors, hasErrors } from '../../../ui/form.tsx'
 import { personalVisibilityLabels } from '../../../ui/labels.ts'
 import { Layout, SignOutButton, ThemeSwitch, type Viewer } from '../../../ui/layout.tsx'
 import { EditableSettingRow, SettingRow } from '../../../ui/settings.tsx'
@@ -75,7 +75,7 @@ export function ProfilePage(handle: Handle<ProfilePageProps>) {
       cancelHref: page,
     }
     return (
-      <Layout title="Mon compte" viewer={viewer} headerLink="account">
+      <Layout invalid={hasErrors(errors)} title="Mon compte" viewer={viewer} headerLink="account">
         <h1>Mon compte</h1>
         {saved ? (
           <p class="notice notice-success" role="status">

@@ -161,14 +161,73 @@ export function TextArea(handle: Handle<TextAreaProps>) {
   }
 }
 
-/** Banner shown above a form that failed validation. */
-export function ErrorSummary(handle: Handle<{ errors: FieldErrors }>) {
-  return () =>
-    Object.keys(handle.props.errors).length === 0 ? null : (
-      <div class="notice notice-error" role="alert">
-        Le formulaire contient des erreurs : corrigez les champs signalés.
+/** Whether a form came back with errors: `Layout` then says so in the page's title. */
+export function hasErrors(errors: FieldErrors | undefined): boolean {
+  return Object.values(errors ?? {}).some(Boolean)
+}
+
+/** What the summary of errors calls each field; a page renames its own with `names`. */
+const fieldNames: Record<string, string> = {
+  address: 'Adresse',
+  brand: 'Marque',
+  categoryId: 'Catégorie',
+  city: 'Ville',
+  condition: 'État',
+  confirmation: 'Confirmation',
+  contactPhone: 'Téléphone de contact',
+  count: 'Combien',
+  description: 'Description',
+  dimensions: 'Dimensions',
+  email: 'Adresse e-mail',
+  kitName: 'Nom du nouveau lot',
+  label: 'Étiquette',
+  locationId: 'Lieu',
+  message: 'Message',
+  model: 'Modèle',
+  name: 'Nom',
+  newLocationCity: 'Ville du lieu',
+  newLocationName: 'Nom du lieu',
+  note: 'Note',
+  notes: 'Notes',
+  owner: 'Propriétaire',
+  ownerEmail: 'E-mail du propriétaire',
+  password: 'Mot de passe',
+  phone: 'Téléphone',
+  photo: 'Photo',
+  powerW: 'Puissance',
+  productLine: 'Gamme',
+  quantity: 'Quantité',
+  reason: 'Raison',
+  ref: 'Référence',
+  replacementValue: 'Valeur à neuf',
+  serial: 'Numéro de série',
+  serialNumber: 'Numéro de série',
+  weightKg: 'Poids',
+}
+
+/**
+ * The errors of a form, each a link to its field, above it. It takes the focus when the page opens,
+ * so a keyboard or a screen reader starts there.
+ */
+export function ErrorSummary(
+  handle: Handle<{ errors: FieldErrors; names?: Record<string, string> }>,
+) {
+  return () => {
+    const names = { ...fieldNames, ...handle.props.names }
+    const errors = Object.entries(handle.props.errors).filter(([, message]) => message)
+    return errors.length === 0 ? null : (
+      // biome-ignore lint/a11y/noAutofocus: the page comes back because of these errors.
+      <div class="notice notice-error" role="alert" tabIndex={-1} autoFocus>
+        <ul class="error-list">
+          {errors.map(([name, message]) => (
+            <li>
+              <a href={`#field-${name}`}>{names[name] ? `${names[name]} : ${message}` : message}</a>
+            </li>
+          ))}
+        </ul>
       </div>
     )
+  }
 }
 
 /** One choice of a select. */

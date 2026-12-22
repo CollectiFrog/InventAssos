@@ -1,3 +1,4 @@
+import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 
 import { listCategories } from '../../data/categories.ts'
@@ -5,13 +6,16 @@ import { listCollectifs } from '../../data/collectifs.ts'
 import { isUuid } from '../../data/ids.ts'
 import {
   countVisibleItems,
+  findItemDetails,
   type InventoryFilters,
   listInventory,
   listInventoryCities,
 } from '../../data/items.ts'
 import { photoKeysOf } from '../../data/photos.ts'
-import { isActiveStaff, isValidatedUser, itemScopeOf } from '../../permissions.ts'
+import { findPieceByCode } from '../../data/piece-codes.ts'
+import { canSeeItem, isActiveStaff, isValidatedUser, itemScopeOf } from '../../permissions.ts'
 import { signedThumbnails } from '../../photos/store.ts'
+import { normalizePieceCode } from '../../qr/qr.ts'
 import { routes } from '../../routes.ts'
 import { type ActiveFilter, parseItemSort, parseItemView, sortParam } from '../../ui/item-table.tsx'
 import { forbidden, requireUser } from '../guards.tsx'
@@ -41,6 +45,13 @@ export default createController(routes.inventory, {
         categoryId: read('categorie'),
         collectifId: isUuid(read('collectif') ?? '') ? read('collectif') : undefined,
         city: read('ville'),
+      }
+      // A code typed from a label opens its piece, if the person may see the item.
+      const code = normalizePieceCode(filters.query ?? '')
+      const piece = code === null ? null : await findPieceByCode(context.db, code)
+      const pieceItem = piece === null ? null : await findItemDetails(context.db, piece.itemId)
+      if (piece && pieceItem && !pieceItem.archived_at && canSeeItem(actor, pieceItem)) {
+        return redirect(routes.pieces.show.href({ code: piece.code }))
       }
       const sort = parseItemSort(params.get('tri'))
       const view = parseItemView(params.get('vue'))

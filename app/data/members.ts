@@ -75,7 +75,7 @@ export async function listMyCollectifs(db: Database, userId: string): Promise<My
     select c.id, c.name, c.slug, c.city, r.role from collectif_members r
     join collectifs c on c.id = r.collectif_id
     where r.user_id = ${userId} and r.status = 'active' and c.status = 'active'
-    order by lower(c.name), c.id
+    order by inv_fold(c.name), c.id
   `)
   return (result.rows ?? []).map((row) => ({
     id: String(row.id),
@@ -164,7 +164,7 @@ export async function listCollectifPeople(
   const result = await db.exec(sql`
     select u.id, u.name, r.role from collectif_members r join users u on u.id = r.user_id
     where r.collectif_id = ${collectifId} and r.status = 'active' and u.status = 'active'
-    order by r.role = 'responsible' desc, lower(u.name), u.id
+    order by r.role = 'responsible' desc, inv_fold(u.name), u.id
   `)
   return (result.rows ?? []).map((row) => ({
     id: String(row.id),
@@ -217,7 +217,7 @@ export async function listActiveResponsibles(
   const result = await db.exec(sql`
     select u.id, u.name from collectif_members r join users u on u.id = r.user_id
     where r.collectif_id = ${collectifId} and r.role = 'responsible' and r.status = 'active'
-    order by u.name
+    order by inv_fold(u.name), u.id
   `)
   return (result.rows ?? []).map((row) => ({ id: String(row.id), name: String(row.name) }))
 }
@@ -313,7 +313,7 @@ export async function listCollectifsRelyingOn(db: Database, userId: string): Pro
         where o.collectif_id = m.collectif_id and o.user_id <> m.user_id
           and o.role = 'responsible' and o.status = 'active' and u.status = 'active'
       )
-    order by lower(c.name)
+    order by inv_fold(c.name)
   `)
   return (result.rows ?? []).map((row) => String(row.name))
 }

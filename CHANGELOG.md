@@ -15,12 +15,23 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 - A lot noted as out today or later cannot be dissolved until those outings are deleted.
 - Accepting a deletion request, dissolving a lot, leaving a collectif and deleting a place now ask first, and say what will be lost.
+- The search also finds a piece's label and serial number, and a code typed from a QR label opens its piece.
+- A form with errors lists them at the top, each a link to its field; the tab's title says « Erreur ».
+- A phone number is always a link to call or send an SMS.
+- The browser tab says which view is open: « Lieux · Les Grenouilles », « Agenda · Mon matériel ».
 
 ### Fixed
 
 - **Retour** goes to the list you came from or to the parent page: it no longer reopens the form you just left, nor sends you back and forth between an item and its collectif.
 - Every action now shows its result, on lots too, and a refusal looks like an error instead of a success.
 - An unknown address shows « Page introuvable » in French, with the menu.
+- On a phone, no page is wider than the screen any more: members, lots and the administration tables show one block per row.
+- On a phone, the whole row opens an item, a lot or a member, and the filters open in full on the screen.
+- On a phone, the keyboard no longer reaches a field hidden under the bottom bars, and « Enregistrer » leaves the room to the form when the screen is low.
+- The agenda keeps its dates in view while scrolling.
+- Lists ignore accents when sorting: « Écran » comes before « Enceinte ».
+- « Annuler » is a button beside « Archiver », « Déplacer » and « Créer le lot », no longer a link touching them.
+- The directory shows whether you are a member or a responsible of each of your collectifs.
 
 ## [1.3.0] - 2026-12-21
 

@@ -34,7 +34,7 @@ export async function listPartners(db: Database, ownerId: string): Promise<Partn
   const result = await db.exec(sql`
     select c.id, c.name, c.city from shares s join collectifs c on c.id = s.grantee_id
     where s.owner_id = ${ownerId} and s.item_id is null and s.access = 'see'
-    order by lower(c.name)
+    order by inv_fold(c.name)
   `)
   return (result.rows ?? []).map((row) => ({
     id: String(row.id),
@@ -51,7 +51,7 @@ export async function listPartnerChoices(
   const result = await db.exec(sql`
     select id, name, city from collectifs
     where status = 'active' and id <> ${exceptId}
-    order by lower(name)
+    order by inv_fold(name)
   `)
   return (result.rows ?? []).map((row) => ({
     id: String(row.id),

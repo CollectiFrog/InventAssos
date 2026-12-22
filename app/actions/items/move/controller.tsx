@@ -38,6 +38,11 @@ function MoveItemPage(
 ) {
   return () => {
     const { viewer, csrfToken, item, places, locations } = handle.props
+    const cancel = (
+      <a class="button secondary" href={routes.items.show.href({ itemId: item.id })}>
+        Annuler
+      </a>
+    )
     return (
       <Layout title={`Déplacer ${item.name}`} viewer={viewer}>
         <h1>Déplacer « {item.name} »</h1>
@@ -46,7 +51,10 @@ function MoveItemPage(
           même endroit, sauf ceux d’un lot : ils se déplacent avec lui.
         </p>
         {locations.length === 0 ? (
-          <p>Vous ne gérez aucun autre lieu où le ranger.</p>
+          <>
+            <p>Vous ne gérez aucun autre lieu où le ranger.</p>
+            {cancel}
+          </>
         ) : (
           <form
             method="post"
@@ -55,12 +63,12 @@ function MoveItemPage(
           >
             <CsrfField token={csrfToken} />
             <SelectField name="locationId" label="Nouveau lieu" options={locations} required />
-            <button type="submit">Déplacer</button>
+            <div class="actions">
+              <button type="submit">Déplacer</button>
+              {cancel}
+            </div>
           </form>
         )}
-        <p>
-          <a href={routes.items.show.href({ itemId: item.id })}>Annuler</a>
-        </p>
       </Layout>
     )
   }

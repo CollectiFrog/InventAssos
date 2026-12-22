@@ -8,7 +8,7 @@ import { type PendingImport, saveImportMapping } from '../../../data/imports.ts'
 import { itemConditions } from '../../../data/tables.ts'
 import type { AppContext } from '../../../middleware/index.ts'
 import { routes } from '../../../routes.ts'
-import { CsrfField, ErrorSummary, type FieldErrors } from '../../../ui/form.tsx'
+import { CsrfField, ErrorSummary, type FieldErrors, hasErrors } from '../../../ui/form.tsx'
 import { conditionLabels } from '../../../ui/labels.ts'
 import type { Viewer } from '../../../ui/layout.tsx'
 import { formValue } from '../../../validation.ts'
@@ -63,6 +63,7 @@ function ValuesPage(handle: Handle<ValuesPageProps>) {
     const unsure = (value: ValueChoice) => value.source === 'fallback' || value.source === 'loose'
     return (
       <ImportLayout
+        invalid={hasErrors(errors)}
         viewer={viewer}
         title="Catégories, états et lieux"
         location={location}

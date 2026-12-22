@@ -68,7 +68,7 @@ describe('kits, « lots » (US-0.11.5)', () => {
     const list = (await rita.get(routes.kits.index.href())).text
     assert.match(
       list,
-      /LOT-A valise rouge<\/a><\/td><td>Frog<\/td><td>Local · Rennes<\/td><td>8<\/td>/,
+      /LOT-A valise rouge<\/a><\/td><td[^>]*>Frog<\/td><td[^>]*>Local · Rennes<\/td><td[^>]*>8<\/td>/,
     )
   })
 

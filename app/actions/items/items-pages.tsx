@@ -6,6 +6,7 @@ import {
   CsrfField,
   ErrorSummary,
   type FieldErrors,
+  hasErrors,
   SelectField,
   type SelectOption,
   TextField,
@@ -61,7 +62,11 @@ export function MyItemsPage(handle: Handle<MyItemsPageProps>) {
       { id: 'prete', title: 'Prêté par d’autres', items: borrowed },
     ].filter((section) => section.items.length > 0)
     return (
-      <Layout title="Mon matériel" viewer={viewer} section="mine">
+      <Layout
+        title={agenda ? 'Agenda · Mon matériel' : 'Mon matériel'}
+        viewer={viewer}
+        section="mine"
+      >
         <div class="page-head">
           <div>
             <h1 class="visually-hidden">Mon matériel</h1>
@@ -234,7 +239,12 @@ export function AddItemPage(handle: Handle<AddItemPageProps>) {
       values.locationId === newLocationChoice ||
       Boolean(errors.newLocationName || errors.newLocationCity)
     return (
-      <Layout title="Ajouter du matériel" viewer={viewer} section="mine">
+      <Layout
+        invalid={hasErrors(errors)}
+        title="Ajouter du matériel"
+        viewer={viewer}
+        section="mine"
+      >
         <h1>Ajouter du matériel</h1>
         <ErrorSummary errors={errors} />
         <form method="post" action={routes.items.create.action.href()} class="stack form-wide">

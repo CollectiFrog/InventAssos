@@ -2,7 +2,7 @@ import type { Handle } from 'remix/component'
 
 import type { Category } from '../../../data/tables.ts'
 import { routes } from '../../../routes.ts'
-import { CsrfField, ErrorSummary, type FieldErrors } from '../../../ui/form.tsx'
+import { CsrfField, ErrorSummary, type FieldErrors, hasErrors } from '../../../ui/form.tsx'
 import { IconButton } from '../../../ui/icons.tsx'
 import { type ItemView, ViewSwitch } from '../../../ui/item-table.tsx'
 import { Layout, type Viewer } from '../../../ui/layout.tsx'
@@ -182,7 +182,7 @@ export function CategoriesPage(handle: Handle<CategoriesPageProps>) {
       errors,
     })
     return (
-      <Layout title="Catégories" viewer={viewer} section="admin">
+      <Layout invalid={hasErrors(errors)} title="Catégories" viewer={viewer} section="admin">
         <h1 class="visually-hidden">Administration</h1>
         <AdminTabs current="categories" viewer={viewer} />
         <ErrorSummary errors={errors} />

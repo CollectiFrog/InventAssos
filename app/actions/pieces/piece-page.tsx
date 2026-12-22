@@ -3,6 +3,7 @@ import type { Handle } from 'remix/component'
 import type { ScannedPiece } from '../../data/piece-codes.ts'
 import { formatPieceCode } from '../../qr/qr.ts'
 import { routes } from '../../routes.ts'
+import { hasErrors } from '../../ui/form.tsx'
 import { archiveReasonLabels, conditionLabels } from '../../ui/labels.ts'
 import { Layout, type Viewer } from '../../ui/layout.tsx'
 import { type PieceChoices, PieceForm, type PieceFormState } from '../items/pieces/piece-form.tsx'
@@ -33,7 +34,12 @@ export function PiecePage(handle: Handle<PiecePageProps>) {
     const itemHref = routes.items.show.href({ itemId: item.id })
     const reason = piece.retireReason as keyof typeof archiveReasonLabels | null
     return (
-      <Layout title={piece.label ?? item.name} viewer={viewer} back={itemHref}>
+      <Layout
+        invalid={hasErrors(open?.errors)}
+        title={piece.label ?? item.name}
+        viewer={viewer}
+        back={itemHref}
+      >
         <p class="status">Exemplaire de</p>
         <h1>
           <a href={itemHref}>{item.name}</a>

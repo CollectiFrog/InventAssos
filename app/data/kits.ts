@@ -74,7 +74,7 @@ export async function listKitsOf(
              as pieces
     from kits k ${kitJoins}
     where k.retired_at is null and k.owner_id = any(${sqlArray(ownerIds)}::uuid[])
-    order by lower(k.label), k.id
+    order by inv_fold(k.label), k.id
   `)
   return (result.rows ?? []).map((row) => ({ ...toKit(row), pieces: Number(row.pieces) }))
 }
@@ -130,7 +130,7 @@ export async function listKitContents(db: Database, kitId: string): Promise<KitC
     from item_units u join items i on i.id = u.item_id
     where u.kit_id = ${kitId} and u.retired_at is null
     group by i.id, i.name
-    order by lower(i.name), i.id
+    order by inv_fold(i.name), i.id
   `)
   return (result.rows ?? []).map((row) => ({
     itemId: String(row.item_id),
@@ -157,7 +157,7 @@ export async function listKitCandidates(db: Database, kit: Kit): Promise<KitCand
     where i.owner_id = ${kit.ownerId} and i.archived_at is null
       and u.retired_at is null and u.kit_id is null and u.label is null
     group by i.id, i.name
-    order by lower(i.name), i.id
+    order by inv_fold(i.name), i.id
   `)
   return (result.rows ?? []).map((row) => ({
     itemId: String(row.id),

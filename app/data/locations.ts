@@ -43,7 +43,7 @@ async function selectLocations(db: Database, where: ReturnType<typeof sql>): Pro
   const result = await db.exec(sql`
     select ${locationColumns} from locations l ${locationOwnerJoins}
     where ${where}
-    order by l.name, l.id
+    order by inv_fold(l.name), l.id
   `)
   return (result.rows ?? []).map(toLocation)
 }
@@ -179,7 +179,7 @@ export async function listAllLocations(db: Database): Promise<LocationWithOwner[
   const result = await db.exec(sql`
     select ${locationColumns}, coalesce(lc.name, lu.name) as owner_name
     from locations l ${locationOwnerJoins}
-    order by l.name, l.id
+    order by inv_fold(l.name), l.id
   `)
   return (result.rows ?? []).map(({ owner_name, ...row }) => ({
     ...toLocation(row),

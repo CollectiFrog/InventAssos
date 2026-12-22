@@ -121,7 +121,7 @@ export async function listAgendaItems(db: Database, ownerId: string): Promise<Ag
     left join kits k on k.id = u.kit_id
     where i.owner_id = ${ownerId} and i.archived_at is null and i.shows_availability
     group by i.id, i.name, u.kit_id, k.label
-    order by lower(i.name), i.id, lower(k.label) nulls last
+    order by inv_fold(i.name), i.id, inv_fold(k.label) nulls last
   `)
   const byId = new Map<string, AgendaItem>()
   for (const row of result.rows ?? []) {
@@ -141,7 +141,7 @@ export async function listTracking(
 ): Promise<{ id: string; name: string; tracked: boolean }[]> {
   const result = await db.exec(sql`
     select id, name, shows_availability from items
-    where owner_id = ${ownerId} and archived_at is null order by lower(name), id
+    where owner_id = ${ownerId} and archived_at is null order by inv_fold(name), id
   `)
   return (result.rows ?? []).map((row) => ({
     id: String(row.id),
@@ -209,12 +209,12 @@ export async function listOutings(
     from bookings b
     cross join lateral (
       select coalesce(json_agg(json_build_object('id', k.id, 'label', k.label)
-                               order by lower(k.label)), '[]') as lines
+                               order by inv_fold(k.label)), '[]') as lines
       from booking_kits bk join kits k on k.id = bk.kit_id where bk.booking_id = b.id
     ) ks
     cross join lateral (
       select coalesce(json_agg(json_build_object('id', i.id, 'name', i.name,
-                               'quantity', bi.quantity) order by lower(i.name)), '[]') as lines
+                               'quantity', bi.quantity) order by inv_fold(i.name)), '[]') as lines
       from booking_items bi join items i on i.id = bi.item_id where bi.booking_id = b.id
     ) its
     where b.owner_id = ${ownerId} and b.status in ${takesOut}
@@ -283,7 +283,7 @@ export async function createOuting(
     select k.id, k.label from booking_kits bk join kits k on k.id = bk.kit_id
     where bk.kit_id = any(${sqlArray(kitIds)}::uuid[]) and bk.status in ${takesOut}
       and bk.period && local_days(${first}::date, ${last}::date)
-    order by lower(k.label) limit 1
+    order by inv_fold(k.label) limit 1
   `)
   const kit = busy.rows?.[0]
   if (kit) return { conflict: { kind: 'kit', id: String(kit.id), label: String(kit.label) } }

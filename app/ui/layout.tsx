@@ -36,6 +36,8 @@ export interface Crumb {
 /** Props of the page shell. */
 export interface LayoutProps {
   title: string
+  /** The page shows a form with errors (`hasErrors`): its title starts with « Erreur : ». */
+  invalid?: boolean
   viewer?: Viewer
   /** Navigation entry marked as current; detail pages reached from several places leave it out. */
   section?: Section
@@ -94,6 +96,7 @@ export function Layout(handle: Handle<LayoutProps>) {
   return () => {
     const {
       title,
+      invalid,
       viewer = null,
       section,
       headerLink,
@@ -126,7 +129,7 @@ export function Layout(handle: Handle<LayoutProps>) {
           {stylesheets.map((href) => (
             <link rel="stylesheet" href={href} />
           ))}
-          <title>{`${title} · ${appName}`}</title>
+          <title>{`${invalid ? 'Erreur : ' : ''}${title} · ${appName}`}</title>
         </head>
         {bare ? (
           <body class="bare">
