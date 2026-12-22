@@ -103,6 +103,28 @@ export async function listAvailability(
   return found
 }
 
+/**
+ * How many usable pieces of an item stay free from `first` to `last`: none of a kit that goes out
+ * meanwhile, and the loose ones left on the busiest day. May be less than each day's own count.
+ */
+export async function countFree(
+  db: Database,
+  itemId: string,
+  first: Day,
+  last: Day,
+): Promise<number> {
+  const result = await db.exec(sql`
+    select count(*)::int as n from item_units u
+    where u.item_id = ${itemId} and u.kit_id is not null and ${usable}
+      and not exists (
+        select 1 from booking_kits bk where bk.kit_id = u.kit_id and bk.status in ${takesOut}
+          and bk.period && local_days(${first}::date, ${last}::date)
+      )
+  `)
+  const loose = await listLooseFree(db, [itemId], first, last)
+  return Number(result.rows?.[0]?.n ?? 0) + (loose.get(itemId) ?? 0)
+}
+
 /** An owner's item in the agenda: its pieces by kit, then those outside any kit. */
 export interface AgendaItem {
   id: string

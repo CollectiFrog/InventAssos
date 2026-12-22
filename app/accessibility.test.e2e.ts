@@ -245,6 +245,7 @@ describe('accessibility of the key pages (US-0.7.9)', () => {
         '/materiel/nouveau',
         itemPath,
         lyrePath,
+        `${lyrePath}?vue=barres&combien=2&du=${today()}&au=${today()}`,
         lyreForm,
         lyreForm.replace('sortir', 'etat'),
         `${itemPath}/modifier`,

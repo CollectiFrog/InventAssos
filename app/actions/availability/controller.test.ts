@@ -77,7 +77,7 @@ describe('the agenda of an owner’s equipment (US-1.4.1 to US-1.4.3)', () => {
     await rita.post(path, { suivi: 'oui' })
     const page = routes.items.show.href({ itemId: lyre })
     const shown = (await rita.get(page)).text
-    assert.match(shown, /<dt>Disponibilité<\/dt><dd><a href="[^"]+vue=agenda[^"]*">Agenda<\/a>/)
+    assert.match(shown, /<section id="disponibilite".*?<a href="[^"]+vue=agenda[^"]*"/s)
     // The form itself opens from « ⋯ » (ADR 0045).
     assert.doesNotMatch(shown, /Ne plus afficher/)
     assert.match((await rita.get(`${page}?regler=partage`)).text, /Ne plus afficher/)

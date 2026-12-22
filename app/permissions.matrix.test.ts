@@ -730,13 +730,24 @@ const rules: Rule[] = [
     },
   },
   {
+    // US-1.4.4: numbers only, and never the item itself to those who do not see it.
+    row: "See an item's free days",
+    allowed: ['admin', 'moderator', 'responsibleOfC', 'memberOfC'],
+    denial: 'hidden',
+    act: (c, w) => c.get(routes.items.show.href({ itemId: w.item.id })),
+    happened: async (_db, _w, response) =>
+      response.status === 200 && /id="disponibilite"/.test(response.text),
+  },
+  {
     // US-1.3.4: the card is for those who do not see the item through its collectifs.
     row: "See a shared item's card",
     allowed: ['responsibleOfC', 'validated', 'memberOfC'],
     denial: 'hidden',
     act: (c, w) => c.get(routes.items.show.href({ itemId: w.sharedItem.id })),
     happened: async (_db, _w, response) =>
-      response.status === 200 && /Partagé par/.test(response.text),
+      response.status === 200 &&
+      /Projecteur D/.test(response.text) &&
+      !/id="exemplaires"/.test(response.text),
   },
   {
     // US-1.2.2: the catalogue names no one; every validated user reads it.

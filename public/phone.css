@@ -577,3 +577,14 @@ label.check,
     width: 6rem;
   }
 }
+
+/* ------------------------------------------------------------------ Disponibilité */
+.free-month td {
+  height: var(--touch);
+}
+.free-when input {
+  font-size: 1rem;
+}
+.free-when .field:not(.free-count) {
+  flex-basis: 8.75rem;
+}

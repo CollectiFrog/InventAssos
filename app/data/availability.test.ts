@@ -9,6 +9,7 @@ import { createTestLocation } from '../../test/locations.ts'
 import { createActiveUser } from '../../test/users.ts'
 import { deleteAccount } from './account-deletion.ts'
 import {
+  countFree,
   createOuting,
   deleteOldOutings,
   deleteOuting,
@@ -96,6 +97,31 @@ describe('availability and outings (US-1.4.1, US-1.4.2)', () => {
     await out('2027-04-10', '2027-04-11', { kitIds: [red] })
     await out('2027-04-11', '2027-04-12', { items: [{ id: lyre, quantity: 2 }] })
     assert.deepEqual(await free('2027-04-09', '2027-04-13'), { total: 7, free: [7, 3, 1, 5, 7] })
+  })
+
+  it('counts what stays free over a whole stay, not the best of each day', async () => {
+    const blue = await createKit(db, {
+      owner: { collectifId: frog },
+      label: 'Bleue',
+      locationId: place,
+    })
+    await db.exec(sql`
+      update item_units set kit_id = ${blue}
+      where item_id = ${lyre} and condition is null and kit_id is null
+    `)
+    await out('2027-04-10', '2027-04-10', { kitIds: [red] })
+    await out('2027-04-11', '2027-04-11', { kitIds: [blue] })
+    // 3 then 4 free, but no lyre is there on both days.
+    assert.deepEqual((await free('2027-04-10', '2027-04-11'))?.free, [3, 4])
+    assert.equal(await countFree(db, lyre, '2027-04-10', '2027-04-11'), 0)
+    assert.equal(await countFree(db, lyre, '2027-04-11', '2027-04-11'), 4)
+    assert.equal(await countFree(db, lyre, '2027-04-12', '2027-04-13'), 7)
+  })
+
+  it('leaves the loose pieces of the busiest day only', async () => {
+    await out('2027-04-10', '2027-04-10', { items: [{ id: lyre, quantity: 1 }] })
+    await out('2027-04-11', '2027-04-11', { items: [{ id: lyre, quantity: 2 }] })
+    assert.equal(await countFree(db, lyre, '2027-04-10', '2027-04-11'), 5)
   })
 
   it('keeps whole days when the clocks change', async () => {

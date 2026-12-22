@@ -202,6 +202,8 @@ It adds a few ([ADR 0022](../../adr/0022-sidebar-navigation-on-computers/)):
 
 - `?vue=liste|grille` (and `agenda` where one owner's equipment is listed) and `?tri=<column>` on `/inventaire` and on a collectif's equipment; a filter
   is a GET parameter, so an active filter is a link that removes it;
+- on an item's page, `?vue=mois|barres`, `?mois=YYYY-MM` and `?combien=&du=&au=`: its free days and
+  the stay asked about (US-1.4.4, US-1.4.5);
 - `/collectifs/:slug/lieux` and `/collectifs/:slug/responsables`, the tabs of a collectif's page
   (`/collectifs/:slug` is its Matériel tab);
 - `?suite=<path>` on `/connexion` and on the e-mailed link: the page a visitor asked for, followed
@@ -222,7 +224,7 @@ the same DOM order.
 | Template | Used by                                  | Computer layout                                                                        |
 |----------|------------------------------------------|----------------------------------------------------------------------------------------|
 | Index    | Rechercher, Mon matériel, collectif page | filters on the left (sticky, with counts), active filters, sort, list or grid          |
-| Detail   | item page, collectif page, person page   | content on the left, sticky side panel on the right when there is someone to contact   |
+| Detail   | item page, collectif page, person page   | content on the left, sticky side panel on the right: free days, then the person to contact |
 | Settings | Mon compte                               | one column (~40rem) of rows « label · state \| action » (`app/ui/settings.tsx`), a field edited in its own row (pencil, then ✓ ✕), deletion last (ADR 0034) |
 | Wizard   | import, add and edit forms               | import: steps, wide tables; item form: one 560 px column, sticky save footer (ADR 0032) |
 

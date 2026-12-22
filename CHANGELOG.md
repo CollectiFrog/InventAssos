@@ -10,9 +10,12 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 - **Agenda**: a new view of a collectif's equipment, and of yours in **Mon matériel**: how many of each item are free each day over four weeks, which lots are out and for what. **+ Sortie** notes lots or a number of pieces as taken between two dates; a lot already taken is refused.
 - **Availability is your choice**: no item shows it until you turn it on, from its page or for several at once under the agenda.
+- **Free days on an item's page**, once its owner shows them, as a month or as bars: numbers only, never what an outing is for.
+- **Ask with dates**: choose a quantity and dates, see how many are free over the whole stay, and write to the owner with the message already filled in; your own equipment leads to **+ Sortie** instead.
 
 ### Changed
 
+- The page of an item shared with you has the same layout and the same contact panel as any other item.
 - **On a phone, far more fits on a screen**: smaller buttons, still as easy to touch, two-line rows, the photo beside an item's facts, and a denser agenda.
 - **One « ⋯ » menu** holds what you do to an item, a lot, a collectif or a member (edit, archive, export, labels, sharing…); what deletes is last, in red, and asks first.
 - On a phone, the search has one **Filtrer et trier** button: lists for the category, collectif, city, sort and view, applied together.

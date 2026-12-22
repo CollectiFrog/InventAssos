@@ -368,6 +368,17 @@ matériel** pour ce qui vous appartient. Chaque ligne donne le nombre d'exemplai
 bleu, tout est libre ; orange, une partie ; rouge, plus rien. **Lots et sorties** montre ou
 cache les lots, et pourquoi ils sont pris. Les exemplaires à réparer ou hors service ne comptent pas.
 
+Sur la page d'un objet suivi, le bloc **Disponibilité** montre les jours libres, en **Mois** ou en
+**Barres**, avec les mêmes couleurs. Touchez le premier jour, puis le dernier (ou remplissez
+**Combien**, **Du**, **Au**, puis **Vérifier**) : vous voyez combien d'exemplaires sont libres sur
+toute la période. S'il y en a assez :
+
+- l'objet n'est pas à vous : **Demander** mène au message au propriétaire, déjà rédigé ; relisez-le,
+  puis **Envoyer** ;
+- l'objet est à vous ou à votre collectif : **Noter une sortie** ouvre l'agenda à ces dates.
+
+Ceux qui voient l'objet, ou sa fiche partagée, voient ces nombres ; jamais le nom des sorties.
+
 **+ Sortie** note du matériel pris : un nom (« Bal de printemps », plutôt que le nom d'une
 personne), deux dates, les lots, et un nombre pour ce qui n'est pas dans un lot. Un lot déjà pris à
 ces dates est refusé. Pour corriger une sortie, touchez-la sous
