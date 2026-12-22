@@ -31,6 +31,7 @@ describe('breadcrumb on computers, « Retour » on phones (US-0.7.13)', () => {
   let rita: TestClient
   let deck: Item
   let garage: Location
+  let ritaId: string
 
   before(async () => {
     db = await openTestDatabase()
@@ -38,6 +39,7 @@ describe('breadcrumb on computers, « Retour » on phones (US-0.7.13)', () => {
   beforeEach(async () => {
     await resetDatabase(db)
     const ritaUser = await createActiveUser(db, 'Rita', 'rita@example.org')
+    ritaId = ritaUser.id
     const frog = await createActiveCollectif(db, "Collecti'FROG", ritaUser.id)
     const local = await createTestLocation(db, { collectifId: frog.id }, 'Local')
     garage = await createTestLocation(db, { userId: ritaUser.id }, 'Garage')
@@ -74,6 +76,42 @@ describe('breadcrumb on computers, « Retour » on phones (US-0.7.13)', () => {
     const url = routes.items.show.href({ itemId: deck.id })
     const fromSearch = await rita.get(url, { Referer: `${testOrigin}/inventaire?q=con&tri=ville` })
     assert.equal(back(fromSearch.text), '/inventaire?q=con&amp;tri=ville')
+  })
+
+  it('never reopens a form: it goes to the parent page', async () => {
+    const url = routes.items.show.href({ itemId: deck.id })
+    const edit = routes.items.edit.index.href({ itemId: deck.id })
+    for (const form of [
+      edit,
+      routes.items.create.index.href(),
+      routes.imports.start.index.href(),
+    ]) {
+      const html = (await rita.get(url, { Referer: testOrigin + form })).text
+      assert.equal(back(html), '/collectifs/collecti-frog', form)
+    }
+  })
+
+  it('always goes up, so an item and its collectif never send back to each other', async () => {
+    const collectif = '/collectifs/collecti-frog'
+    const item = routes.items.show.href({ itemId: deck.id })
+    const fromCollectif = await rita.get(item, { Referer: `${testOrigin}${collectif}?vue=grille` })
+    assert.equal(back(fromCollectif.text), `${collectif}?vue=grille`)
+    const fromItem = await rita.get(collectif, { Referer: testOrigin + item })
+    assert.equal(back(fromItem.text), '/collectifs')
+    const fromTab = await rita.get(collectif, { Referer: `${testOrigin}${collectif}/membres` })
+    assert.equal(back(fromTab.text), '/collectifs')
+  })
+
+  it('places my own item under Mon matériel', async () => {
+    const mine = await createTestItem(db, {
+      locationId: garage.id,
+      owner: { userId: ritaId },
+      createdBy: ritaId,
+      name: 'Perceuse',
+    })
+    const html = (await rita.get(routes.items.show.href({ itemId: mine.id }))).text
+    assert.deepEqual(trail(html), ['Mon matériel /materiel', 'Perceuse'])
+    assert.equal(back(html), '/materiel')
   })
 
   it('falls back to the parent page without a usable Referer', async () => {

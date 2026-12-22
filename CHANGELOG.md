@@ -14,6 +14,13 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 ### Changed
 
 - A lot noted as out today or later cannot be dissolved until those outings are deleted.
+- Accepting a deletion request, dissolving a lot, leaving a collectif and deleting a place now ask first, and say what will be lost.
+
+### Fixed
+
+- **Retour** goes to the list you came from or to the parent page: it no longer reopens the form you just left, nor sends you back and forth between an item and its collectif.
+- Every action now shows its result, on lots too, and a refusal looks like an error instead of a success.
+- An unknown address shows « Page introuvable » in French, with the menu.
 
 ## [1.3.0] - 2026-12-21
 

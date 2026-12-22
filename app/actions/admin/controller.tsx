@@ -36,7 +36,6 @@ async function renderRequests(context: AppContext) {
   if (actor instanceof Response) return actor
   if (!canReviewAccounts(actor)) return forbidden(context)
 
-  const notice = context.session.get('notice')
   return context.render(
     <QueuePage
       viewer={viewerOf(context)}
@@ -44,7 +43,6 @@ async function renderRequests(context: AppContext) {
       pending={await listPendingUsers(context.db)}
       pendingCollectifs={await listPendingCollectifs(context.db)}
       pendingResponsibles={await listPendingResponsibles(context.db)}
-      notice={typeof notice === 'string' ? notice : undefined}
     />,
   )
 }
@@ -60,7 +58,6 @@ export default createController(routes.admin, {
       if (actor instanceof Response) return actor
       if (!canReviewAccounts(actor)) return forbidden(context)
 
-      const notice = context.session.get('notice')
       const { adminEmails } = context.settings
       // Each row says who the account is and whether this viewer may act on it (US-0.8.2).
       const rowOf = (user: User): AccountRow => {
@@ -86,7 +83,6 @@ export default createController(routes.admin, {
           active={(await listActiveUsers(context.db)).map(rowOf)}
           disabled={(await listDisabledUsers(context.db)).map(rowOf)}
           blockedInactive={await listBlockedInactiveAccounts(context.db)}
-          notice={typeof notice === 'string' ? notice : undefined}
         />,
       )
     },
@@ -99,7 +95,7 @@ export default createController(routes.admin, {
       const { db, mailer, settings, session } = context
       const user = await findUserById(db, context.params.userId)
       if (user === null || user.status !== 'pending') {
-        session.flash('notice', 'Cette demande a déjà été traitée.')
+        session.flash('refusal', 'Cette demande a déjà été traitée.')
         return redirect(routes.admin.index.href(), 303)
       }
 
@@ -136,7 +132,7 @@ export default createController(routes.admin, {
       const reason = parsed.ok ? parsed.value.reason : null
       const user = await findUserById(db, context.params.userId)
       if (user === null || user.status !== 'pending') {
-        session.flash('notice', 'Cette demande a déjà été traitée.')
+        session.flash('refusal', 'Cette demande a déjà été traitée.')
         return redirect(routes.admin.index.href(), 303)
       }
 
@@ -167,7 +163,7 @@ export default createController(routes.admin, {
         return forbidden(context)
       }
       if (user === null || user.status !== 'active') {
-        session.flash('notice', 'Ce compte n’est pas actif.')
+        session.flash('refusal', 'Ce compte n’est pas actif.')
         return redirect(routes.admin.accounts.href(), 303)
       }
 
@@ -205,7 +201,7 @@ export default createController(routes.admin, {
         return forbidden(context)
       }
       if (user === null || user.status !== 'disabled') {
-        session.flash('notice', 'Ce compte n’est pas désactivé.')
+        session.flash('refusal', 'Ce compte n’est pas désactivé.')
         return redirect(routes.admin.accounts.href(), 303)
       }
 

@@ -116,11 +116,14 @@ export async function renderItemPage(
     <ItemPage
       viewer={viewerOf(context)}
       item={shownTo(actor, item)}
+      mine={item.owner_user_id === actor.id}
       back={backHref(
         context,
         item.ownerSlug
           ? routes.collectifs.show.href({ slug: item.ownerSlug })
-          : routes.inventory.index.href(),
+          : item.owner_user_id === actor.id
+            ? routes.items.index.href()
+            : routes.inventory.index.href(),
       )}
       canEdit={editable}
       model={item.model_id ? await findModel(db, item.model_id) : null}
@@ -180,7 +183,6 @@ export async function renderItemPage(
             }
       }
       history={<ItemHistory entries={await readHistory(db, 'item', item.id, itemHistoryActions)} />}
-      notice={stringOrUndefined(session.get('notice'))}
     />,
     { status: submitted ? 400 : 200 },
   )

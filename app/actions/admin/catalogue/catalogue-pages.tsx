@@ -21,23 +21,17 @@ export interface CataloguePageProps {
   viewer: Viewer
   models: CatalogueModel[]
   query: string
-  notice?: string
 }
 
 /** Administration › Catalogue: models to validate first, then the validated ones (US-1.2.3). */
 export function CataloguePage(handle: Handle<CataloguePageProps>) {
   return () => {
-    const { viewer, models, query, notice } = handle.props
+    const { viewer, models, query } = handle.props
     const proposed = models.filter((model) => model.status === 'proposed').length
     return (
       <Layout title="Catalogue" viewer={viewer} section="admin">
         <h1 class="visually-hidden">Catalogue</h1>
         <AdminTabs current="catalogue" viewer={viewer} />
-        {notice ? (
-          <p class="notice notice-success" role="status">
-            {notice}
-          </p>
-        ) : null}
         <p>
           Chaque marque et modèle saisis sur un objet entrent au catalogue, « proposés ». Validez la
           fiche, corrigez-la, ou fusionnez les doublons : les objets suivent.
@@ -101,7 +95,6 @@ export interface ModelEditPageProps {
   mergeTargets: { id: string; name: string }[]
   values: Record<string, string>
   errors: FieldErrors
-  notice?: string
 }
 
 /** The values a model's form starts from. */
@@ -123,8 +116,7 @@ export function modelFormValues(model: CatalogueModel): Record<string, string> {
 /** Correct and validate a model, or merge it into another (US-1.2.3, US-1.2.4). */
 export function ModelEditPage(handle: Handle<ModelEditPageProps>) {
   return () => {
-    const { viewer, csrfToken, model, categories, mergeTargets, values, errors, notice } =
-      handle.props
+    const { viewer, csrfToken, model, categories, mergeTargets, values, errors } = handle.props
     const name = modelName(model)
     return (
       <Layout
@@ -139,11 +131,6 @@ export function ModelEditPage(handle: Handle<ModelEditPageProps>) {
           {model.itemCount > 1 ? 's' : ''} ·{' '}
           <a href={routes.models.show.href({ modelId: model.id })}>voir la fiche</a>
         </p>
-        {notice ? (
-          <p class="notice notice-success" role="status">
-            {notice}
-          </p>
-        ) : null}
         <ErrorSummary errors={errors} />
         <form
           method="post"

@@ -36,14 +36,12 @@ export default createController(routes.locations, {
       if (!isValidatedUser(actor)) return forbidden(context)
 
       const { db } = context
-      const notice = context.session.get('notice')
       return context.render(
         <LocationsPage
           viewer={viewerOf(context)}
           csrfToken={getCsrfToken(context)}
           // US-0.7.3: my own places only; a collectif's are on its page.
           locations={await listLocationsOwnedBy(db, actor.id, [])}
-          notice={typeof notice === 'string' ? notice : undefined}
         />,
       )
     },
@@ -96,7 +94,7 @@ export default createController(routes.locations, {
       if (!canManageLocation(actor, location)) return forbidden(context)
       // US-0.4.1: the foreign key also refuses it; this check gives a readable message.
       if (await locationHoldsItems(db, location.id)) {
-        session.flash('notice', `« ${location.name} » contient du matériel : déplacez-le d’abord.`)
+        session.flash('refusal', `« ${location.name} » contient du matériel : déplacez-le d’abord.`)
         return redirect(await listPageOf(db, location), 303)
       }
 

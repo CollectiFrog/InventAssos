@@ -34,7 +34,7 @@ async function decide(
     item.owner_collectif_id !== collectif.id ||
     !(await hasDeletionRequest(db, item.id))
   ) {
-    session.flash('notice', 'Cette demande a déjà été traitée.')
+    session.flash('refusal', 'Cette demande a déjà été traitée.')
     return redirect(membersUrl, 303)
   }
 

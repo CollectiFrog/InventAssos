@@ -63,14 +63,14 @@ export default createController(routes.admin.collectifs, {
         ? await findUserById(db, collectif.requested_by)
         : null
       if (collectif === null || collectif.status !== 'pending') {
-        session.flash('notice', 'Cette demande a déjà été traitée.')
+        session.flash('refusal', 'Cette demande a déjà été traitée.')
         return redirect(queueUrl, 303)
       }
       // Approving makes the requester responsible: a moderator never does it for themselves.
       if (!canApproveCollectif(actor, collectif.requested_by)) return forbidden(context)
       // An active collectif must keep a responsible: without an active requester, reject instead.
       if (requester === null || requester.status !== 'active') {
-        session.flash('notice', 'Le demandeur n’a plus de compte actif : refusez cette demande.')
+        session.flash('refusal', 'Le demandeur n’a plus de compte actif : refusez cette demande.')
         return redirect(queueUrl, 303)
       }
 
@@ -108,7 +108,7 @@ export default createController(routes.admin.collectifs, {
       const reason = parsed.ok ? parsed.value.reason : null
       const collectif = await findCollectifById(db, context.params.collectifId)
       if (collectif === null || collectif.status !== 'pending') {
-        session.flash('notice', 'Cette demande a déjà été traitée.')
+        session.flash('refusal', 'Cette demande a déjà été traitée.')
         return redirect(queueUrl, 303)
       }
 

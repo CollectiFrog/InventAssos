@@ -2,6 +2,7 @@ import type { Handle } from 'remix/component'
 
 import type { Kit, KitCandidate, KitContent } from '../../data/kits.ts'
 import { routes } from '../../routes.ts'
+import { Confirm } from '../../ui/confirm.tsx'
 import {
   CsrfField,
   ErrorSummary,
@@ -128,13 +129,25 @@ export function KitPage(
     /** Null when the actor may only look. */
     manage: { candidates: KitCandidate[]; locations: SelectOption[] } | null
     errors?: FieldErrors
+    /** « Retour » on phones (`backHref`). */
+    back: string
   }>,
 ) {
   return () => {
-    const { viewer, csrfToken, kit, contents, manage, errors = {} } = handle.props
+    const { viewer, csrfToken, kit, contents, manage, errors = {}, back } = handle.props
     const pieces = contents.reduce((sum, content) => sum + content.quantity, 0)
     return (
-      <Layout title={kit.label} viewer={viewer} section="mine">
+      <Layout
+        title={kit.label}
+        viewer={viewer}
+        section="mine"
+        back={back}
+        trail={[
+          { label: 'Mon matériel', href: routes.items.index.href() },
+          { label: 'Lots', href: routes.kits.index.href() },
+          { label: kit.label },
+        ]}
+      >
         <h1>{kit.label}</h1>
         <p class="status">
           Lot de {kit.ownerName} · rangé à{' '}
@@ -267,17 +280,17 @@ export function KitPage(
                 </form>
               </div>
             </section>
-            <form method="post" action={routes.kits.dissolve.href({ kitId: kit.id })}>
-              <CsrfField token={csrfToken} />
-              <button type="submit" class="danger">
-                Défaire le lot
-              </button>
-            </form>
+            <Confirm
+              label="Défaire le lot…"
+              action={routes.kits.dissolve.href({ kitId: kit.id })}
+              csrfToken={csrfToken}
+              submit="Défaire le lot"
+            >
+              Ses exemplaires restent à « {kit.locationName} », hors lot. La liste de ce qu’il
+              contenait sera perdue.
+            </Confirm>
           </div>
         )}
-        <p>
-          <a href={routes.kits.index.href()}>Tous les lots</a>
-        </p>
       </Layout>
     )
   }

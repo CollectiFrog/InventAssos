@@ -89,7 +89,7 @@ async function decide(
   const row = await findMembership(db, params.userId, collectif.id)
   const user = await findUserById(db, params.userId)
   if (row?.role !== 'member' || row.status !== decision.from || user === null) {
-    session.flash('notice', 'Cette demande a déjà été traitée.')
+    session.flash('refusal', 'Cette demande a déjà été traitée.')
     return redirect(membersUrl, 303)
   }
 
@@ -113,7 +113,7 @@ async function decide(
     return true
   })
   if (!applied) {
-    session.flash('notice', 'Cette demande a déjà été traitée.')
+    session.flash('refusal', 'Cette demande a déjà été traitée.')
     return redirect(membersUrl, 303)
   }
   const showUrl = settings.appUrl + routes.collectifs.show.href({ slug: collectif.slug })
@@ -168,7 +168,7 @@ async function changeRole(
   const user = await findUserById(db, params.userId)
   const from = role === 'responsible' ? 'member' : 'responsible'
   if (row?.status !== 'active' || row.role !== from || user?.status !== 'active') {
-    session.flash('notice', 'Ce changement a déjà été fait.')
+    session.flash('refusal', 'Ce changement a déjà été fait.')
     return redirect(membersUrl, 303)
   }
 
@@ -198,12 +198,12 @@ async function changeRole(
     })
   } catch (error) {
     if (error instanceof AlreadyDone) {
-      session.flash('notice', 'Ce changement a déjà été fait.')
+      session.flash('refusal', 'Ce changement a déjà été fait.')
       return redirect(membersUrl, 303)
     }
     if (!(error instanceof LastResponsible)) throw error
     session.flash(
-      'notice',
+      'refusal',
       'C’est le dernier responsable : nommez d’abord un autre membre responsable.',
     )
     return redirect(membersUrl, 303)
@@ -258,7 +258,7 @@ async function leave(context: AppContext, slug: string) {
   } catch (error) {
     if (!(error instanceof LastResponsible)) throw error
     session.flash(
-      'notice',
+      'refusal',
       'Vous êtes le dernier responsable : nommez d’abord un membre responsable pour pouvoir partir.',
     )
     return redirect(routes.collectifs.people.href({ slug: collectif.slug }), 303)

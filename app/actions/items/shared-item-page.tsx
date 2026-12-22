@@ -14,7 +14,6 @@ export interface SharedItemPageProps {
   photo: ShownPhoto | null
   contact: { csrfToken: string; sent?: boolean; error?: string }
   reportHref: string
-  notice?: string
 }
 
 /**
@@ -24,7 +23,7 @@ export interface SharedItemPageProps {
  */
 export function SharedItemPage(handle: Handle<SharedItemPageProps>) {
   return () => {
-    const { viewer, item, photo, contact, reportHref, notice } = handle.props
+    const { viewer, item, photo, contact, reportHref } = handle.props
     const archived = item.archived_at != null
     return (
       <Layout title={item.name} viewer={viewer} back={routes.inventory.index.href()}>
@@ -45,11 +44,6 @@ export function SharedItemPage(handle: Handle<SharedItemPageProps>) {
             </p>
           </div>
         </div>
-        {notice ? (
-          <p class="notice notice-success" role="status">
-            {notice}
-          </p>
-        ) : null}
         <div class="detail">
           <div class={photo ? 'item-sheet with-photo' : 'item-sheet'}>
             {photo ? <PhotoFrame photo={photo} name={item.name} /> : null}

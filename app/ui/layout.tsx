@@ -16,6 +16,10 @@ export type Viewer = {
   csrfToken: string
   /** Collectifs the person belongs to, by name, for the sidebar's "Mes collectifs". */
   collectifs: readonly { name: string; slug: string }[]
+  /** What the last action did, shown once on whichever page follows it. */
+  notice?: string
+  /** Why the last action was refused, shown the same way as an error. */
+  refusal?: string
   /** Light, dark or system, from the theme cookie (ADR 0032). */
   theme: Theme
 } | null
@@ -189,6 +193,16 @@ export function Layout(handle: Handle<LayoutProps>) {
                       ) : null}
                       {actions}
                     </div>
+                  ) : null}
+                  {viewer?.notice ? (
+                    <p class="notice notice-success" role="status">
+                      {viewer.notice}
+                    </p>
+                  ) : null}
+                  {viewer?.refusal ? (
+                    <p class="notice notice-error" role="alert">
+                      {viewer.refusal}
+                    </p>
                   ) : null}
                   {children}
                 </main>
