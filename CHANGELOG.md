@@ -33,7 +33,7 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 - Every action now shows its result, on lots too, and a refusal looks like an error instead of a success.
 - An unknown address shows « Page introuvable » in French, with the menu.
 - On a phone, no page is wider than the screen any more: members, lots and the administration tables show one block per row.
-- On a phone, the whole row opens an item, a lot or a member, and the filters open in full on the screen.
+- On a phone, the whole row opens an item or a lot.
 - On a phone, the keyboard no longer reaches a field hidden under the bottom bars, and « Enregistrer » leaves the room to the form when the screen is low.
 - The agenda keeps its dates in view while scrolling.
 - Lists ignore accents when sorting: « Écran » comes before « Enceinte ».
