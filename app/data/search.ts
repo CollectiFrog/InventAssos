@@ -16,12 +16,14 @@ const typoLikeness = 0.4
 /** The words of a search as `search_fold` writes them, without small words nor plural marks. */
 export async function readWords(db: Database, text: string): Promise<string[]> {
   const result = await db.exec(sql`select search_fold(${text}) as folded`)
-  const all = String(result.rows?.[0]?.folded ?? '')
-    .split(/[ |]+/)
-    .filter(Boolean)
+  return [...new Set(tellingWords(String(result.rows?.[0]?.folded ?? '')))].slice(0, maxWords)
+}
+
+/** The words of a folded text that say something, in their order. */
+export function tellingWords(folded: string): string[] {
+  const all = folded.split(/[ |]+/).filter(Boolean)
   const telling = all.filter((word) => !smallWords.has(word) && !/^[a-z]$/.test(word))
-  const words = (telling.length > 0 ? telling : all).map(withoutPlural)
-  return [...new Set(words)].slice(0, maxWords)
+  return (telling.length > 0 ? telling : all).map(withoutPlural)
 }
 
 /** « enceintes » → « enceinte », which both forms start with. */
@@ -50,6 +52,17 @@ function worth(text: SqlStatement, word: string): SqlStatement {
     when ${word.length >= 4} and ${text} like ${`%${word}%`} then 0.4
     when ${word.length >= 6} and ${joined} like ${`%${word}%`} then 0.3
     else 0 end`
+}
+
+/** Whether a folded text holds one of these terms, each as whole words: how synonyms are found. */
+export function holdsTerm(text: SqlStatement, terms: readonly string[][]): SqlStatement {
+  let any = sql`false`
+  for (const words of terms) {
+    let all = sql`true`
+    for (const word of words) all = sql`${all} and ' ' || ${text} ~ ${` ${word}[sx]?( |$)`}`
+    any = sql`${any} or (${all})`
+  }
+  return sql`(${any})`
 }
 
 /** What a word is worth over several folded texts, each with its weight: the best one counts. */

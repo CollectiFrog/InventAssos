@@ -168,6 +168,9 @@ export const routes = route({
     /** The shared catalogue (US-1.2.3, US-1.2.4): validate, correct and merge models. */
     catalogue: {
       index: get('/admin/catalogue'),
+      /** The search's synonyms (US-1.5.3). */
+      synonyms: get('/admin/catalogue/synonymes'),
+      saveSynonyms: post('/admin/catalogue/synonymes'),
       show: get('/admin/catalogue/:modelId'),
       save: post('/admin/catalogue/:modelId'),
       merge: post('/admin/catalogue/:modelId/fusionner'),

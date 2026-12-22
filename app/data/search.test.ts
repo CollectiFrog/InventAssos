@@ -10,6 +10,7 @@ import { createActiveUser } from '../../test/users.ts'
 import { type ItemScope, listInventory } from './items.ts'
 import { addPiecesToKit, createKit, findKit } from './kits.ts'
 import { readWords } from './search.ts'
+import { listSynonyms, readTerms, saveSynonyms } from './synonyms.ts'
 
 const everything: ItemScope = { everything: true }
 
@@ -149,6 +150,50 @@ describe('the inventory search (US-1.5.1, US-1.5.2)', () => {
     assert.deepEqual(await search('valise verte', outsider), [])
     assert.deepEqual(await search('hangar', outsider), [])
     assert.deepEqual(await search('micro shure', outsider), ['Micro voix'])
+  })
+
+  it('brings synonyms after what was typed, one way or both (US-1.5.3)', async () => {
+    await saveSynonyms(db, [
+      { terms: ['enceinte', 'haut-parleur'], oneWay: false },
+      { terms: ['estrade', 'praticable'], oneWay: false },
+      { terms: ['sono', 'enceinte', 'micro'], oneWay: true },
+    ])
+    assert.deepEqual((await listSynonyms(db))[2], {
+      terms: ['sono', 'enceinte', 'micro'],
+      oneWay: true,
+    })
+    const near = async (query: string) => {
+      const page = await listInventory(db, {
+        scope: everything,
+        page: 1,
+        pageSize: 50,
+        filters: { query },
+        sort: { column: 'nom', descending: false },
+      })
+      return [page.items.map((item) => item.name), page.near]
+    }
+    assert.deepEqual(await near('haut parleurs'), [['Enceinte active'], 1])
+    assert.deepEqual(await near('haut-parleur alto'), [['Enceinte active'], 1])
+    assert.deepEqual(await near('haut parleur shure'), [[], 0])
+    assert.deepEqual(await near('estrades'), [['Praticable 2 x 1 m'], 1])
+    assert.deepEqual(await near('sono'), [['Enceinte active', 'Micro voix', 'Pied de micro'], 3])
+    // One way: « enceinte » does not bring the microphones.
+    assert.deepEqual(await near('enceinte'), [['Enceinte active'], 0])
+    await saveSynonyms(db, [])
+    assert.deepEqual(await listSynonyms(db), [])
+  })
+
+  it('takes the longest synonym it knows', async () => {
+    await saveSynonyms(db, [
+      { terms: ['table', 'plateau'], oneWay: false },
+      { terms: ['table de mixage', 'console son'], oneWay: false },
+    ])
+    const terms = await readTerms(db, await readWords(db, 'table de mixage yamaha'))
+    assert.deepEqual(terms, [
+      { words: ['table', 'mixage'], others: [['console', 'son']] },
+      { words: ['yamaha'], others: [] },
+    ])
+    await saveSynonyms(db, [])
   })
 
   it('knows the total on a page past the end', async () => {

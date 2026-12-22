@@ -796,6 +796,11 @@ From the [search audit](../search-audit/) of December 2026: 31 of 41 trial searc
 - **US-1.5.2 Best answer first.** As a member, I want the closest items first, so that I read one
   line instead of a page. A word in the name counts most; a chosen column still sorts.
     - The counts of the categories and cities include the items shared with me.
+- **US-1.5.3 Say it my way.** As a member, I want « rallonge » to find an « enrouleur », so that I use
+  my own words; as a moderator, I want to edit these synonyms, so that the search speaks our trade.
+    - Administration › Catalogue › « Synonymes de la recherche »: one group per line, both ways, or
+      « sono : enceinte, ampli » from the first word only. A starting list comes with V1.5.
+    - What matches only through a synonym comes after, under « Proches de votre recherche ».
 
 ## Open points
 

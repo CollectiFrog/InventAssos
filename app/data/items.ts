@@ -4,8 +4,9 @@ import { type Database, rawSql, sql } from 'remix/data-table'
 import { isUuid } from './ids.ts'
 import { ownerIdOf } from './locations.ts'
 import { syncItemModels } from './models.ts'
-import { readWords, typoScore, wordScore } from './search.ts'
+import { holdsTerm, readWords, typoScore, wordScore } from './search.ts'
 import { sqlArray } from './sql-array.ts'
+import { readTerms, type SearchTerm } from './synonyms.ts'
 import { type Item, type ItemCondition, items } from './tables.ts'
 import {
   addPieces,
@@ -380,9 +381,10 @@ function orderBy(sort: ItemSort = { column: 'nom', descending: false }, ranked =
     // Only `listInventory` ranks; the other lists fall back to the name.
     pertinence: ranked ? sql`h.score desc` : sql`inv_fold(i.name)`,
   }[sort.column]
+  const first = ranked ? sql`h.near,` : sql``
   return sort.descending
-    ? sql`order by ${expression} desc, inv_fold(i.name), i.id`
-    : sql`order by ${expression}, inv_fold(i.name), i.id`
+    ? sql`order by ${first} ${expression} desc, inv_fold(i.name), i.id`
+    : sql`order by ${first} ${expression}, inv_fold(i.name), i.id`
 }
 
 /** Whose point of view a listing takes; built by `itemScopeOf` in app/permissions.ts. */
@@ -612,6 +614,8 @@ export async function deleteItem(db: Database, itemId: string): Promise<void> {
 export interface InventoryPage {
   items: ItemSummary[]
   total: number
+  /** How many of `items`, the last ones, only resemble what was searched (US-1.5.3). */
+  near: number
 }
 
 /** Search and filters of the inventory (US-0.6.2); empty values mean "any". */
@@ -626,12 +630,12 @@ export interface InventoryFilters {
 const weights = { name: 10, model: 7, about: 4, rest: 2 }
 
 /**
- * `hits` (id, score, full_access): the active items the scope may see or gets the card of, that
+ * `hits` (id, score, near, full_access): the active items the scope may see or gets the card of, that
  * match the filters and every word. Labels, serial numbers, lots and places are read only for whoever
  * sees the item, never for someone who gets its card (US-1.3.4). A typo is accepted only for a word
- * that no item holds.
+ * that no item holds and no synonym knows; what matches through a synonym is `near`.
  */
-function inventoryHits(scope: ItemScope, filters: InventoryFilters, words: readonly string[]) {
+function inventoryHits(scope: ItemScope, filters: InventoryFilters, terms: readonly SearchTerm[]) {
   let where = sql`i.archived_at is null and (vis.full_access or ${sharedIn(scope)})`
   if (filters.categoryId) where = sql`${where} and i.category_id = ${filters.categoryId}`
   if (filters.collectifId) where = sql`${where} and i.owner_id = ${filters.collectifId}::uuid`
@@ -640,8 +644,10 @@ function inventoryHits(scope: ItemScope, filters: InventoryFilters, words: reado
     from items i ${summaryJoins}
     cross join lateral (select ${visibleIn(scope)} as full_access) vis
   `
-  if (words.length === 0) {
-    return sql`hits as (select i.id, 0::numeric as score, vis.full_access ${from} where ${where})`
+  if (terms.length === 0) {
+    return sql`hits as (
+      select i.id, 0::numeric as score, false as near, vis.full_access ${from} where ${where}
+    )`
   }
   const texts = [
     { text: sql`t.name`, weight: weights.name },
@@ -653,13 +659,24 @@ function inventoryHits(scope: ItemScope, filters: InventoryFilters, words: reado
   let maxima = sql``
   let every = sql`true`
   let score = sql`0`
-  words.forEach((word, index) => {
-    const [found, near, any] = columnNames(index + 1)
-    columns = sql`${columns}, ${wordScore(texts, word)} as ${found},
-      ${typoScore(sql`(t.name || ' ' || t.model)`, word)} as ${near}`
-    maxima = sql`${maxima}, max(${found}) over () as ${any}`
-    every = sql`${every} and (${found} > 0 or (${any} = 0 and ${near} > 0))`
-    score = sql`${score} + ${found} + ${near}`
+  let near = sql`false`
+  let n = 0
+  terms.forEach((term, index) => {
+    const synonym = rawSql(`synonym_${index}`)
+    let held = sql`true`
+    for (const word of term.words) {
+      const [found, typo, any] = columnNames(++n)
+      columns = sql`${columns}, ${wordScore(texts, word)} as ${found},
+        ${term.others.length > 0 ? sql`0::numeric` : typoScore(sql`(t.name || ' ' || t.model)`, word)}
+          as ${typo}`
+      maxima = sql`${maxima}, max(${found}) over () as ${any}`
+      held = sql`${held} and (${found} > 0 or (${any} = 0 and ${typo} > 0))`
+      score = sql`${score} + ${found} + ${typo}`
+    }
+    columns = sql`${columns},
+      ${holdsTerm(sql`(t.name || ' | ' || t.model)`, term.others)} as ${synonym}`
+    every = sql`${every} and (${synonym} or (${held}))`
+    near = sql`${near} or not (${held})`
   })
   // Materialised: each text is folded once, not once per comparison.
   return sql`texts as materialized (
@@ -680,12 +697,12 @@ function inventoryHits(scope: ItemScope, filters: InventoryFilters, words: reado
     where ${where}
   ), scored as materialized (select t.id, t.full_access ${columns} from texts t
   ), known as (select scored.* ${maxima} from scored
-  ), hits as (select id, ${score} as score, full_access from known where ${every})`
+  ), hits as (select id, ${score} as score, ${near} as near, full_access from known where ${every})`
 }
 
-/** The columns of the nth word: found, near a typo, best of all items. */
+/** The columns of the nth word: found, close to a typo, best of all items. */
 function columnNames(n: number) {
-  return [rawSql(`found_${n}`), rawSql(`near_${n}`), rawSql(`any_${n}`)] as const
+  return [rawSql(`found_${n}`), rawSql(`typo_${n}`), rawSql(`any_${n}`)] as const
 }
 
 /** Active items the scope may see, one page at a time (US-0.6.2, US-0.7.11, US-1.5.1). */
@@ -702,13 +719,14 @@ export async function listInventory(
   const filters = options.filters ?? {}
   const words = filters.query ? await readWords(db, filters.query) : []
   // Something typed without a letter nor a digit names nothing.
-  if (filters.query && words.length === 0) return { items: [], total: 0 }
-  const hits = inventoryHits(options.scope, filters, words)
+  if (filters.query && words.length === 0) return { items: [], total: 0, near: 0 }
+  const hits = inventoryHits(options.scope, filters, await readTerms(db, words))
   const offset = (Math.max(1, options.page) - 1) * options.pageSize
   // The total comes on a row of its own, so that a page past the end still knows it.
   const result = await db.exec(sql`
     with ${hits}, page as (
-      select ${summaryColumns}, h.full_access, row_number() over (${orderBy(options.sort, true)}) as rank
+      select ${summaryColumns}, h.full_access, h.near,
+        row_number() over (${orderBy(options.sort, true)}) as rank
       from hits h join items i on i.id = h.id ${summaryJoins}
       ${orderBy(options.sort, true)}
       limit ${options.pageSize} offset ${offset}
@@ -717,9 +735,11 @@ export async function listInventory(
     left join page on true order by page.rank
   `)
   const rows = result.rows ?? []
+  const found = rows.filter((row) => row.id != null)
   return {
-    items: rows.filter((row) => row.id != null).map(toSummary),
+    items: found.map(toSummary),
     total: Number(rows[0]?.total ?? 0),
+    near: found.filter((row) => row.near === true).length,
   }
 }
 

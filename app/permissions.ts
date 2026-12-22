@@ -591,6 +591,11 @@ export function canCurateModels(actor: Actor): boolean {
   return isActiveStaff(actor)
 }
 
+/** "Edit the search's synonyms" (US-1.5.3): admin or moderator; they change what everyone finds. */
+export function canEditSynonyms(actor: Actor): boolean {
+  return isActiveStaff(actor)
+}
+
 /** "Review reports": admin or moderator (US-1.0.8). */
 export function canReviewReports(actor: Actor): boolean {
   return isActiveStaff(actor)

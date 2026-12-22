@@ -13,6 +13,7 @@ import {
   canEditCollectif,
   canEditItem,
   canEditOwnProfile,
+  canEditSynonyms,
   canEnableAccount,
   canExportInventoryOf,
   canImportInto,
@@ -671,5 +672,14 @@ describe('availability (US-1.4.1, US-1.4.2)', () => {
     assert.equal(canSeeAgenda(user(), ofC), false)
     assert.equal(canSeeAgenda(user({ id: 'u2' }), ofU1), false)
     assert.equal(canSeeAgenda(null, ofU1), false)
+  })
+})
+
+describe("the search's synonyms (US-1.5.3)", () => {
+  it('are edited by the staff only', () => {
+    assert.equal(canEditSynonyms(user({ isAdmin: true })), true)
+    assert.equal(canEditSynonyms(moderator()), true)
+    assert.equal(canEditSynonyms(user({ managedCollectifIds: new Set(['c1']) })), false)
+    assert.equal(canEditSynonyms(null), false)
   })
 })

@@ -281,6 +281,7 @@ describe('accessibility of the key pages (US-0.7.9)', () => {
         '/admin',
         '/admin/signalements',
         '/admin/catalogue',
+        '/admin/catalogue/synonymes',
         '/admin/comptes',
         '/admin/collectifs',
         '/admin/equipe',

@@ -65,7 +65,13 @@ export default createController(routes.inventory, {
       const view = parseItemView(params.get('vue'))
       const { db } = context
       const scope = itemScopeOf(actor)
-      const { items, total } = await listInventory(db, { scope, page, pageSize, filters, sort })
+      const { items, total, near } = await listInventory(db, {
+        scope,
+        page,
+        pageSize,
+        filters,
+        sort,
+      })
       const pageCount = Math.max(1, Math.ceil(total / pageSize))
       const counts = await countInventory(db, scope)
       // The listing already kept only items the actor may see; their photos come with them.
@@ -128,6 +134,7 @@ export default createController(routes.inventory, {
           viewer={viewerOf(context)}
           items={items}
           total={total}
+          near={near}
           page={Math.min(page, pageCount)}
           pageCount={pageCount}
           filters={filters}
