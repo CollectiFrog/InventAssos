@@ -37,6 +37,7 @@ function freeDaysSample(view: FreeDaysView): FreeDays {
     dayHref: () => '#',
     noteHref: null,
     agendaHref: null,
+    back: null,
   }
 }
 

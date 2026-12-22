@@ -48,6 +48,7 @@ import {
   canStoreItemsIn,
   deletesAsPlatform,
   itemScopeOf,
+  kitOwnersOf,
 } from './permissions.ts'
 
 /** A test actor; a responsible belongs to the collectifs they manage unless told otherwise. */
@@ -681,5 +682,14 @@ describe("the search's synonyms (US-1.5.3)", () => {
     assert.equal(canEditSynonyms(moderator()), true)
     assert.equal(canEditSynonyms(user({ managedCollectifIds: new Set(['c1']) })), false)
     assert.equal(canEditSynonyms(null), false)
+  })
+})
+
+describe('the lots a search shows (US-1.5.6)', () => {
+  it('are those of the owners whose lots canSeeKit shows', () => {
+    const member = user({ memberCollectifIds: new Set(['c1']) })
+    assert.deepEqual(kitOwnersOf(member), ['u1', 'c1'])
+    assert.equal(canSeeKit(member, { ownerCollectifId: 'c1', ownerUserId: null }), true)
+    assert.equal(kitOwnersOf(moderator()), 'all')
   })
 })

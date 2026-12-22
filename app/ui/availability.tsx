@@ -38,6 +38,8 @@ export interface FreeInStay {
 /** A list of items seen for a stay (US-1.4.6): those whose owner does not show it are absent. */
 export interface StayResults {
   stay: Stay
+  /** How many pieces were asked for, passed on to an item's page. */
+  quantity?: number
   /** The days of every strip. */
   days: Day[]
   byItem: ReadonlyMap<string, FreeInStay>

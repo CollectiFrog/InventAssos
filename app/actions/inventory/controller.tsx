@@ -1,23 +1,27 @@
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
-
+import { listShortItems } from '../../data/availability.ts'
 import { listCategories } from '../../data/categories.ts'
-import { listCollectifs } from '../../data/collectifs.ts'
+import { listCollectifs, searchCollectifNames } from '../../data/collectifs.ts'
 import { isUuid } from '../../data/ids.ts'
-import {
-  countInventory,
-  findItemDetails,
-  type InventoryFilters,
-  listInventory,
-} from '../../data/items.ts'
+import { findItemDetails, type InventoryFilters, listInventory } from '../../data/items.ts'
+import { searchKits } from '../../data/kits.ts'
 import { photoKeysOf } from '../../data/photos.ts'
 import { findPieceByCode } from '../../data/piece-codes.ts'
+import { itemConditions } from '../../data/tables.ts'
 import { formatDays, today } from '../../days.ts'
-import { canSeeItem, isActiveStaff, isValidatedUser, itemScopeOf } from '../../permissions.ts'
+import {
+  canSeeItem,
+  isActiveStaff,
+  isValidatedUser,
+  itemScopeOf,
+  kitOwnersOf,
+} from '../../permissions.ts'
 import { signedThumbnails } from '../../photos/store.ts'
 import { normalizePieceCode } from '../../qr/qr.ts'
 import { routes } from '../../routes.ts'
 import { type ActiveFilter, parseItemSort, parseItemView, sortParam } from '../../ui/item-table.tsx'
+import { conditionLabels } from '../../ui/labels.ts'
 import { loadStayResults, readStay } from '../availability/stay.ts'
 import { forbidden, requireUser } from '../guards.tsx'
 import { viewerOf } from '../viewer.ts'
@@ -46,6 +50,10 @@ export default createController(routes.inventory, {
         categoryId: read('categorie'),
         collectifId: isUuid(read('collectif') ?? '') ? read('collectif') : undefined,
         city: read('ville'),
+        condition: itemConditions.find((condition) => condition === read('etat')),
+        quantity: /^[1-9]\d{0,3}$/.test(read('combien') ?? '')
+          ? Number(read('combien'))
+          : undefined,
       }
       // A code typed from a label opens its piece, if the person may see the item.
       const code = normalizePieceCode(filters.query ?? '')
@@ -65,15 +73,31 @@ export default createController(routes.inventory, {
       const view = parseItemView(params.get('vue'))
       const { db } = context
       const scope = itemScopeOf(actor)
-      const { items, total, near } = await listInventory(db, {
-        scope,
-        page,
-        pageSize,
-        filters,
-        sort,
-      })
+      if (filters.quantity && stay) {
+        filters.withoutIds = await listShortItems(db, filters.quantity, stay.first, stay.last)
+      }
+      const list = (changes: Partial<Parameters<typeof listInventory>[1]>) =>
+        listInventory(db, { scope, page, pageSize, filters, sort, ...changes })
+      let { items, total, near, counts } = await list({})
       const pageCount = Math.max(1, Math.ceil(total / pageSize))
-      const counts = await countInventory(db, scope)
+      // A page past the end shows the last one, as its number says.
+      if (total > 0 && page > pageCount) ({ items, near } = await list({ page: pageCount }))
+      // Nothing holds every word: what holds the most of them, and what the filters hide (US-1.5.4).
+      const { query } = filters
+      const nothing = total === 0
+      const hidden = nothing ? (await list({ page: 1, pageSize: 1, filters: { query } })).total : 0
+      if (nothing && query) {
+        const loose = await list({ page: 1, loose: true })
+        items = loose.items
+        near = loose.near
+      }
+      const also =
+        query && page === 1
+          ? {
+              kits: await searchKits(db, query, kitOwnersOf(actor), 5),
+              collectifs: await searchCollectifNames(db, query, 5),
+            }
+          : { kits: [], collectifs: [] }
       // The listing already kept only items the actor may see; their photos come with them.
       const thumbnails =
         view === 'grille' && context.photos
@@ -98,18 +122,33 @@ export default createController(routes.inventory, {
         return search ? `${routes.inventory.index.href()}?${search}` : routes.inventory.index.href()
       }
 
-      const categories = (await listCategories(db)).map((c) => ({
-        value: c.id,
-        label: `${c.name} (${counts.byCategory.get(c.id) ?? 0})`,
-      }))
+      // Only the choices that would show something, and the one already made.
+      const offered = (value: string, label: string, count = 0, chosen?: string) =>
+        count > 0 || value === chosen ? [{ value, label: `${label} (${count})` }] : []
+      const categories = (await listCategories(db)).flatMap((c) =>
+        offered(c.id, c.name, counts.byCategory.get(c.id), filters.categoryId),
+      )
+      const conditions = itemConditions.flatMap((condition) =>
+        offered(
+          condition,
+          conditionLabels[condition],
+          counts.byCondition.get(condition),
+          filters.condition,
+        ),
+      )
       // The collectif filter offers my collectifs only; admins and moderators see them all (ADR 0021).
       const collectifs = (
         isActiveStaff(actor) ? await listCollectifs(db, 'active') : actor.collectifs
       ).map((c) => ({ value: c.id, label: c.name }))
+      const chosenCity = filters.city?.toLowerCase()
       const cities = [...counts.byCity].map(([city, count]) => ({
-        value: city,
+        // Typed « saint-malo » in the address, it is still the city of the list.
+        value: city.toLowerCase() === chosenCity ? (filters.city ?? city) : city,
         label: `${city} (${count})`,
       }))
+      if (filters.city && !cities.some(({ value }) => value === filters.city)) {
+        cities.push({ value: filters.city, label: `${filters.city} (0)` })
+      }
       const nameOf = (options: { value: string; label: string }[], value?: string) =>
         options.find((option) => option.value === value)?.label.replace(/ \(\d+\)$/, '') ?? value
       const activeFilters: ActiveFilter[] = [
@@ -123,6 +162,14 @@ export default createController(routes.inventory, {
           removeHref: hrefWith({ collectif: '' }),
         },
         filters.city && { label: `Ville : ${filters.city}`, removeHref: hrefWith({ ville: '' }) },
+        filters.condition && {
+          label: `État : ${conditionLabels[filters.condition]}`,
+          removeHref: hrefWith({ etat: '' }),
+        },
+        filters.quantity && {
+          label: `Au moins ${filters.quantity}`,
+          removeHref: hrefWith({ combien: '' }),
+        },
         stay && {
           label: `Dates : ${formatDays(stay.first, stay.last)}`,
           removeHref: hrefWith({ du: '', au: '' }),
@@ -135,6 +182,8 @@ export default createController(routes.inventory, {
           items={items}
           total={total}
           near={near}
+          hidden={hidden}
+          also={also}
           page={Math.min(page, pageCount)}
           pageCount={pageCount}
           filters={filters}
@@ -144,7 +193,11 @@ export default createController(routes.inventory, {
             stay,
             error: typeof dates === 'string' ? dates : undefined,
           }}
-          free={stay && items.length > 0 ? await loadStayResults(db, items, stay, now) : undefined}
+          free={
+            stay && items.length > 0
+              ? await loadStayResults(db, items, stay, now, filters.quantity)
+              : undefined
+          }
           params={params}
           sort={sort}
           sortValue={sortParam(sort, byDefault)}
@@ -154,6 +207,7 @@ export default createController(routes.inventory, {
           hrefWith={hrefWith}
           categories={categories}
           collectifs={collectifs}
+          conditions={conditions}
           cities={cities}
         />,
       )

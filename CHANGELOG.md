@@ -12,9 +12,15 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 - The closest items come first; the columns still sort.
 - **Synonyms**: « rallonge » also finds an « enrouleur », under « Proches de votre recherche ». Admins and moderators edit the list in Administration › Catalogue.
 
+- **Never an empty page**: when nothing holds all your words, the search shows the nearest items, and says how many your filters hide.
+- **Au moins 6**: filter by the number you need, free over your dates when they are known; and by condition.
+- The search also shows your lots and the collectifs whose name you typed.
+
 ### Fixed
 
-- The numbers beside each category and city now count the items shared with you.
+- **Retour** on an item goes back to your search even after choosing days on its calendar.
+- A page number past the end of a search shows its last page.
+- The numbers beside each category and city now count the items shared with you, and follow your search.
 - The search and the lists stay fast with thousands of items.
 
 ## [1.4.0] - 2026-12-22

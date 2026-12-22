@@ -34,7 +34,7 @@ import { routes } from '../../routes.ts'
 import { parseItemView } from '../../ui/item-table.tsx'
 import { formValue, optionalText, parseForm } from '../../validation.ts'
 import { loadAgenda } from '../availability/agenda.ts'
-import { askMessage, loadFreeDays } from '../availability/free-days.ts'
+import { askMessage, keptBack, loadFreeDays } from '../availability/free-days.ts'
 import { backHref } from '../back-link.ts'
 import { forbidden, notFound, requireUser, tooManyRequests } from '../guards.tsx'
 import { traceStaffView } from '../staff-trace.ts'
@@ -60,12 +60,13 @@ function ownsItem(actor: CurrentUser, item: ItemDetails): boolean {
 async function renderSharedItem(context: AppContext, actor: CurrentUser, item: ItemDetails) {
   const store = context.photos
   const stored = store ? await findItemPhoto(context.db, item.id) : null
-  const freeDays = await loadFreeDays(context, actor, item)
+  const back = keptBack(context) ?? backHref(context, routes.inventory.index.href())
+  const freeDays = await loadFreeDays(context, actor, item, back)
   return context.render(
     <SharedItemPage
       viewer={viewerOf(context)}
       item={{ ...item, ownerUserId: null, contactPhone: null }}
-      back={backHref(context, routes.inventory.index.href())}
+      back={back}
       freeDays={freeDays}
       photo={
         store && stored && !stored.hidden

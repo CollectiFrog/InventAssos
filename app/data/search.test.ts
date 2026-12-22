@@ -196,6 +196,43 @@ describe('the inventory search (US-1.5.1, US-1.5.2)', () => {
     await saveSynonyms(db, [])
   })
 
+  it('counts what each filter would show, the others kept (US-1.5.5)', async () => {
+    await db.exec(sql`
+      update item_units set condition = 'worn'
+      where item_id = (select id from items where name = 'Micro voix')
+    `)
+    const counts = async (filters: Parameters<typeof listInventory>[1]['filters']) => {
+      const page = await listInventory(db, { scope: everything, page: 1, pageSize: 1, filters })
+      return [page.total, Object.fromEntries(page.counts.byCategory), page.counts]
+    }
+    const [total, byCategory] = await counts({ query: 'micro' })
+    assert.deepEqual([total, byCategory], [2, { sound: 2 }])
+    // The category's own menu still offers the others; the condition's follows the category.
+    const [chosen, categories, all] = await counts({ categoryId: 'sound' })
+    assert.equal(chosen, 3)
+    assert.equal((categories as Record<string, number>).structure, 2)
+    assert.deepEqual([...(all as { byCondition: Map<string, number> }).byCondition], [['worn', 1]])
+    assert.equal((await counts({ condition: 'worn' }))[0], 1)
+    assert.equal((await counts({ condition: 'worn', categoryId: 'video' }))[0], 0)
+    assert.equal((await counts({ quantity: 2 }))[0], 8)
+    assert.equal((await counts({ quantity: 3 }))[0], 0)
+  })
+
+  it('offers the items that hold the most words when none holds them all (US-1.5.4)', async () => {
+    const loose = await listInventory(db, {
+      scope: everything,
+      page: 1,
+      pageSize: 50,
+      filters: { query: 'enceinte alto bluetooth' },
+      loose: true,
+    })
+    assert.deepEqual(
+      loose.items.map((item) => item.name),
+      ['Enceinte active'],
+    )
+    assert.equal(loose.near, 1)
+  })
+
   it('knows the total on a page past the end', async () => {
     const page = await listInventory(db, { scope: everything, page: 9, pageSize: 5 })
     assert.deepEqual([page.items.length, page.total], [0, 8])

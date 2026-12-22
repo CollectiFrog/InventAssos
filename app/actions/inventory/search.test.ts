@@ -8,6 +8,7 @@ import { createActiveCollectif } from '../../../test/collectifs.ts'
 import { openTestDatabase, resetDatabase } from '../../../test/database.ts'
 import { createTestItem } from '../../../test/items.ts'
 import { createActiveUser } from '../../../test/users.ts'
+import { createKit } from '../../data/kits.ts'
 import { createLocation } from '../../data/locations.ts'
 import { setResponsible } from '../../data/members.ts'
 import type { Collectif } from '../../data/tables.ts'
@@ -111,7 +112,7 @@ describe('search and filter the inventory (US-0.6.2)', () => {
     assert.match(html, /<option value="sound" selected>/)
     // Even one that the lists do not offer.
     const unknown = (await lou.get(`${routes.inventory.index.href()}?ville=Nantes`)).text
-    assert.match(unknown, /<option value="Nantes" selected>Nantes<\/option>/)
+    assert.match(unknown, /<option value="Nantes" selected>Nantes \(0\)<\/option>/)
   })
 
   it('ignores a malformed collectif filter instead of failing', async () => {
@@ -168,6 +169,48 @@ describe('search and filter the inventory (US-0.6.2)', () => {
       (await zoe.get(routes.inventory.index.href(undefined, { searchParams: { q } }))).status,
       200,
     )
+  })
+
+  it('never ends on nothing: the nearest items, or what the filters hide (US-1.5.4)', async () => {
+    const page = async (query: Record<string, string>) =>
+      (await lou.get(`${routes.inventory.index.href()}?${new URLSearchParams(query)}`)).text
+    const near = await page({ q: 'console bluetooth' })
+    assert.match(near, /Aucun objet</)
+    assert.match(near, /Proches de votre recherche.*Console numérique/s)
+    const hidden = await page({ q: 'console', ville: 'Saint-Malo' })
+    assert.match(hidden, /<a href="\/inventaire\?q=console">1 objet sans les filtres<\/a>/)
+    assert.match(hidden, /<option value="Saint-Malo" selected>/)
+    const nothing = await page({ q: 'parapluie' })
+    assert.match(nothing, /Aucun objet ne correspond/)
+    assert.doesNotMatch(nothing, /Proches de votre recherche/)
+  })
+
+  it('shows the last page for a number past the end', async () => {
+    const url = `${routes.inventory.index.href()}?page=9`
+    assert.match((await lou.get(url)).text, /<strong>Console numérique/)
+  })
+
+  it('shows the lots I manage and the collectifs of that name (US-1.5.6)', async () => {
+    const place = await createLocation(
+      db,
+      { collectifId: grenouilles.id },
+      { name: 'Cave', city: 'Rennes', address: null, notes: null },
+    )
+    await createKit(db, {
+      owner: { collectifId: grenouilles.id },
+      label: 'Valise des grenouilles',
+      locationId: place.id,
+    })
+    const url = `${routes.inventory.index.href()}?q=grenouille`
+    const mine = (await lou.get(url)).text
+    assert.match(mine, /Lot <a href="[^"]+">Valise des grenouilles</)
+    assert.match(mine, /Collectif <a href="[^"]+">Les Grenouilles</)
+    await createActiveUser(db, 'Zoé', 'zoe@example.org')
+    const zoe = app.client()
+    await signIn(app, zoe, 'zoe@example.org')
+    const theirs = (await zoe.get(url)).text
+    assert.doesNotMatch(theirs, /Valise/)
+    assert.match(theirs, /Collectif <a href="[^"]+">Les Grenouilles</)
   })
 
   it('sorts names without regard to accents', async () => {

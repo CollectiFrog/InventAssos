@@ -104,11 +104,14 @@ seulement la ville.
   propriétaire ; et pour le matériel de vos collectifs et le vôtre, les étiquettes, numéros de série,
   lots et lieux. Les objets les plus proches de ce que vous tapez viennent en premier ;
   sous **Proches de votre recherche**, ceux qui portent un autre nom (« enrouleur » pour « rallonge »). Le code imprimé sous un QR code ouvre directement son exemplaire. Une nouvelle recherche garde les filtres choisis.
-- **Filtres**, sous le champ : **Catégorie**, **Collectif** (vos collectifs) et **Ville** ouvrent
-  chacun une liste ; un clic sur un choix l'applique aussitôt. Catégories et villes indiquent entre
-  parenthèses combien d'objets elles contiennent. Un filtre appliqué affiche son choix sur son
+- **Rien de trouvé** ? La page propose les objets les plus proches, et dit combien il y en aurait sans
+  vos filtres. Au-dessus des objets, elle montre aussi vos lots et les collectifs qui portent ce nom.
+- **Filtres**, sous le champ : **Catégorie**, **Collectif** (vos collectifs), **Ville** et **État** ouvrent
+  chacun une liste ; un clic sur un choix l'applique aussitôt. Entre parenthèses, le nombre
+  d'objets que donnerait ce choix. Un filtre appliqué affiche son choix sur son
   bouton ; ils se combinent.
-- **Dates** : choisissez un ou plusieurs jours pour voir ce qui est libre. Aucun objet n'est caché.
+- **Dates et quantité** : choisissez un ou plusieurs jours pour voir ce qui est libre ; seuls, ils ne
+  cachent aucun objet. **Au moins 6** cache ceux dont on sait qu'il n'y en a pas assez.
   « 2 / 7 » : 2 exemplaires sur 7 sont libres sur toute la période ; « ? » : le propriétaire ne
   montre pas la disponibilité. La bande de couleur montre deux semaines autour de vos dates : bleu,
   tout est libre ; orange, une partie ; rouge, plus rien. Un objet ouvert depuis cette liste garde vos dates.

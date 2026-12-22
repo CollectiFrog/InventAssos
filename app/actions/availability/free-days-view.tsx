@@ -139,6 +139,7 @@ function AskForm(handle: Handle<{ data: FreeDays; askHref: string | null }>) {
         class="free-ask"
       >
         {data.view === 'barres' ? <input type="hidden" name="vue" value="barres" /> : null}
+        {data.back ? <input type="hidden" name="retour" value={data.back} /> : null}
         <div class="free-when">
           {data.total > 1 ? (
             <div class="field free-count">
