@@ -1,0 +1,158 @@
+import * as assert from 'remix/assert'
+import { type Database, sql } from 'remix/data-table'
+import { after, before, describe, it } from 'remix/test'
+
+import { createActiveCollectif } from '../../test/collectifs.ts'
+import { openTestDatabase, resetDatabase } from '../../test/database.ts'
+import { createTestItem } from '../../test/items.ts'
+import { createTestLocation } from '../../test/locations.ts'
+import { createActiveUser } from '../../test/users.ts'
+import { type ItemScope, listInventory } from './items.ts'
+import { addPiecesToKit, createKit, findKit } from './kits.ts'
+import { readWords } from './search.ts'
+
+const everything: ItemScope = { everything: true }
+
+describe('the words of a search (US-1.5.1)', () => {
+  let db: Database
+  before(async () => {
+    db = await openTestDatabase()
+  })
+  after(async () => {
+    await db.close()
+  })
+
+  it('reads words without accents, small words nor plurals', async () => {
+    const cases: [string, string[]][] = [
+      ['Câbles  de  l’Étage', ['cable', 'etage']],
+      ['Écran\u00a0Œuvre × 3', ['ecran', 'oeuvre', '3']],
+      // A letter and its accent typed apart.
+      ['Le\u0301gende', ['legende']],
+      ['barnum 3x6', ['barnum', '3x6']],
+      ['PAR LED 18x10 W', ['par', 'led', '18x10']],
+      ['de la', ['de', 'la']],
+      ['% | \' ";--', []],
+    ]
+    for (const [typed, words] of cases) assert.deepEqual(await readWords(db, typed), words, typed)
+    assert.equal(
+      (await readWords(db, 'un deux trois quatre cinq six sept huit neuf dix')).length,
+      8,
+    )
+  })
+})
+
+describe('the inventory search (US-1.5.1, US-1.5.2)', () => {
+  let db: Database
+  let frog: string
+  let rita: string
+  let zoe: string
+
+  before(async () => {
+    db = await openTestDatabase()
+    await resetDatabase(db)
+    rita = (await createActiveUser(db, 'Rita', 'rita@example.org')).id
+    zoe = (await createActiveUser(db, 'Zoé', 'zoe@example.org')).id
+    frog = (await createActiveCollectif(db, 'Frog', rita)).id
+    const place = (await createTestLocation(db, { collectifId: frog }, 'Hangar bleu')).id
+    const add = async (name: string, category: string, brand = '', model = '', text = '') => {
+      const { id } = await createTestItem(db, {
+        locationId: place,
+        owner: { collectifId: frog },
+        createdBy: rita,
+        name,
+        quantity: 2,
+      })
+      await db.exec(sql`
+        update items set category_id = ${category}, brand = nullif(${brand}, ''),
+          model = nullif(${model}, ''), description = nullif(${text}, '') where id = ${id}
+      `)
+      return id
+    }
+    await add('Barnum 3 x 6 m', 'structure')
+    await add('Câble XLR 10 m', 'cabling', 'Cordial')
+    await add('Enceinte active', 'sound', 'Alto', 'TS212')
+    await add('Lyre LED 150 W spot', 'lighting', 'BeamZ', 'Fuze 150S', 'Prévoir deux personnes')
+    const micro = await add('Micro voix', 'sound', 'Shure', 'SM58')
+    await add('Pied de micro', 'sound', 'K&M', '210/9', 'Pour micro voix')
+    await add('Praticable 2 x 1 m', 'structure')
+    await add('Vidéoprojecteur', 'video', 'Epson')
+    const kit = await createKit(db, {
+      owner: { collectifId: frog },
+      label: 'Valise verte',
+      locationId: place,
+    })
+    const found = await findKit(db, kit)
+    assert.ok(found)
+    await addPiecesToKit(db, found, micro, 1)
+    await db.exec(sql`update items set visibility = 'public'`)
+  })
+  after(async () => {
+    await db.close()
+  })
+
+  const search = async (query: string, scope: ItemScope = everything) => {
+    const page = await listInventory(db, {
+      scope,
+      page: 1,
+      pageSize: 50,
+      filters: { query },
+      sort: { column: 'pertinence', descending: false },
+    })
+    assert.equal(page.total, page.items.length)
+    return page.items.map((item) => item.name)
+  }
+
+  it('finds what is meant, however it is typed', async () => {
+    const cases: [string, string[]][] = [
+      ['enceintes', ['Enceinte active']],
+      ['spot lyre', ['Lyre LED 150 W spot']],
+      ['shure micros', ['Micro voix']],
+      ['barnum 3x6', ['Barnum 3 x 6 m']],
+      ['barnum 3 × 6', ['Barnum 3 x 6 m']],
+      ['cable 10m', ['Câble XLR 10 m']],
+      ['sm 58', ['Micro voix']],
+      ['ts-212', ['Enceinte active']],
+      ['fuze150s', ['Lyre LED 150 W spot']],
+      ['video projecteur', ['Vidéoprojecteur']],
+      ['barnun', ['Barnum 3 x 6 m']],
+      ['enceinte aktive', ['Enceinte active']],
+      ['structure', ['Barnum 3 x 6 m', 'Praticable 2 x 1 m']],
+      ['enceinte frog rennes', ['Enceinte active']],
+      ['barnum shure', []],
+      ['%', []],
+    ]
+    for (const [typed, names] of cases) assert.deepEqual(await search(typed), names, typed)
+  })
+
+  it('puts the closest first: the name, a whole word, then the rest', async () => {
+    assert.deepEqual(await search('micro voix'), ['Micro voix', 'Pied de micro'])
+    assert.deepEqual(await search('cable'), ['Câble XLR 10 m', 'Praticable 2 x 1 m'])
+    // « personnes » holds « son », which is not what was meant.
+    assert.ok(!(await search('son')).includes('Lyre LED 150 W spot'))
+  })
+
+  it('does not cut numbers', async () => {
+    assert.deepEqual(await search('lyre 50'), [])
+    assert.deepEqual(await search('barnum 3x60'), [])
+  })
+
+  it('looks for a typo only when no item holds the word', async () => {
+    assert.deepEqual(await search('praticable'), ['Praticable 2 x 1 m'])
+    assert.deepEqual(await search('pratiquable'), ['Praticable 2 x 1 m'])
+  })
+
+  it('reads lots and places for whoever sees the item, never for a card', async () => {
+    const member: ItemScope = { everything: false, userId: rita, collectifIds: [frog] }
+    const outsider: ItemScope = { everything: false, userId: zoe, collectifIds: [] }
+    assert.deepEqual(await search('valise verte', member), ['Micro voix'])
+    assert.equal((await search('hangar', member)).length, 8)
+    assert.deepEqual(await search('valise verte', outsider), [])
+    assert.deepEqual(await search('hangar', outsider), [])
+    assert.deepEqual(await search('micro shure', outsider), ['Micro voix'])
+  })
+
+  it('knows the total on a page past the end', async () => {
+    const page = await listInventory(db, { scope: everything, page: 9, pageSize: 5 })
+    assert.deepEqual([page.items.length, page.total], [0, 8])
+  })
+})
