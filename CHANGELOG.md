@@ -6,6 +6,15 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 ## [Unreleased]
 
+### Added
+
+- **Agenda**: a new view of a collectif's equipment, and of yours in **Mon matériel**: how many of each item are free each day over four weeks, which lots are out and for what. **+ Sortie** notes lots or a number of pieces as taken between two dates; a lot already taken is refused.
+- **Availability is your choice**: no item shows it until you turn it on, from its page or for several at once under the agenda.
+
+### Changed
+
+- A lot noted as out today or later cannot be dissolved until those outings are deleted.
+
 ## [1.3.0] - 2026-12-21
 
 Includes the catalogue of models planned for V1.2, which has no release of its own.

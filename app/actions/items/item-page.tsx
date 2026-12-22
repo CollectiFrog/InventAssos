@@ -42,6 +42,8 @@ export interface ItemPageProps {
     ownerDefault: 'private' | 'collectifs' | 'public'
     personal: boolean
   }
+  /** Whether it shows when it is free, for whoever decides (US-1.4.1). */
+  availabilityForm?: { csrfToken: string; shown: boolean; agendaHref: string }
   /** Its catalogue model, whose sheet completes the page (US-1.2.2). */
   model?: CatalogueModel | null
   /** The report form, for whoever sees the item without managing it (US-1.0.8). */
@@ -97,6 +99,30 @@ function VisibilityForm(
         <button type="submit" class="secondary small">
           Enregistrer
         </button>
+      </form>
+    )
+  }
+}
+
+/** « Disponibilité »: shown or not (US-1.4.1), and the way to the agenda once it is. */
+function AvailabilityForm(
+  handle: Handle<{ itemId: string; csrfToken: string; shown: boolean; agendaHref: string }>,
+) {
+  return () => {
+    const { itemId, csrfToken, shown, agendaHref } = handle.props
+    return (
+      <form
+        method="post"
+        action={routes.items.availability.href({ itemId })}
+        class="inline-form visibility-form"
+      >
+        <CsrfField token={csrfToken} />
+        <span>Disponibilité</span>
+        <input type="hidden" name="suivi" value={shown ? 'non' : 'oui'} />
+        <button type="submit" class="secondary small">
+          {shown ? 'Ne plus afficher' : 'Afficher'}
+        </button>
+        {shown ? <a href={agendaHref}>Agenda</a> : null}
       </form>
     )
   }
@@ -334,6 +360,7 @@ export function ItemPage(handle: Handle<ItemPageProps>) {
       reportHref,
       model,
       visibilityForm,
+      availabilityForm,
     } = handle.props
     // An item has no section of its own: the trail follows its owning collectif, else Rechercher.
     const trail = item.ownerSlug
@@ -398,6 +425,9 @@ export function ItemPage(handle: Handle<ItemPageProps>) {
                 </p>
               ) : null}
               {visibilityForm ? <VisibilityForm itemId={item.id} {...visibilityForm} /> : null}
+              {availabilityForm ? (
+                <AvailabilityForm itemId={item.id} {...availabilityForm} />
+              ) : null}
               {reportHref ? (
                 <p class="status">
                   Un problème avec cet objet ? <a href={reportHref}>Signaler</a>

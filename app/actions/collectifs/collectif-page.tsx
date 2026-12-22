@@ -9,6 +9,8 @@ import { IconButton, IconLink } from '../../ui/icons.tsx'
 import { ItemTable, type ItemView, ViewSwitch } from '../../ui/item-table.tsx'
 import { Layout, type Viewer } from '../../ui/layout.tsx'
 import { Tabs } from '../../ui/tabs.tsx'
+import type { AgendaData } from '../availability/agenda.ts'
+import { AgendaView } from '../availability/agenda-view.tsx'
 import { ItemList } from '../items/items-pages.tsx'
 
 /** The viewer's relation to the collectif, which decides the call to action. */
@@ -54,6 +56,8 @@ export interface CollectifPageProps {
   view: ItemView
   /** Grid view: signed small photos by item ID; absent when photos are off. */
   thumbnails?: ReadonlyMap<string, string>
+  /** Agenda view (US-1.4.2): what is free each day. */
+  agenda?: AgendaData
   /** This tab's URL with some parameters changed. */
   hrefWith: (changes: Record<string, string>) => string
   /** Items stored in its locations that belong to someone else (Matériel tab only). */
@@ -212,6 +216,7 @@ function ItemsTab(handle: Handle<CollectifPageProps>) {
       sort,
       view,
       thumbnails,
+      agenda,
       hrefWith,
     } = handle.props
     return (
@@ -225,7 +230,8 @@ function ItemsTab(handle: Handle<CollectifPageProps>) {
             {items.length > 0 ? (
               <ViewSwitch
                 view={view}
-                hrefFor={(next) => hrefWith({ vue: next === 'grille' ? 'grille' : '' })}
+                views={['liste', 'grille', 'agenda']}
+                hrefFor={(next) => hrefWith({ vue: next === 'liste' ? '' : next, debut: '' })}
               />
             ) : null}
             {canAddItems ? (
@@ -243,7 +249,9 @@ function ItemsTab(handle: Handle<CollectifPageProps>) {
               </form>
             ) : null}
           </div>
-          {items.length > 0 && view === 'grille' ? (
+          {items.length > 0 && agenda ? (
+            <AgendaView data={agenda} />
+          ) : items.length > 0 && view === 'grille' ? (
             <ItemList items={items} grid thumbnails={thumbnails} />
           ) : items.length > 0 ? (
             <ItemTable
@@ -266,7 +274,7 @@ function ItemsTab(handle: Handle<CollectifPageProps>) {
             </div>
           )}
         </section>
-        {deposits.length > 0 ? (
+        {deposits.length > 0 && !agenda ? (
           <section aria-labelledby="depots">
             <h2 id="depots">Déposé dans nos lieux · {deposits.length}</h2>
             <p class="status">Du matériel rangé chez le collectif qui appartient à d’autres.</p>

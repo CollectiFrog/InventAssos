@@ -15,10 +15,12 @@ import { openTestDatabase, resetDatabase } from '../test/database.ts'
 import { createTestItem } from '../test/items.ts'
 import { createTestLocation } from '../test/locations.ts'
 import { createActiveUser } from '../test/users.ts'
+import { createOuting, setItemTracking } from './data/availability.ts'
 import { createImport } from './data/imports.ts'
 import { createKit } from './data/kits.ts'
 import { createReport } from './data/reports.ts'
 import { labelPiece, putPiecesInKit, reportSomePieces } from './data/units.ts'
+import { addDays, today } from './days.ts'
 
 const widths = [
   { width: 390, height: 844 },
@@ -139,6 +141,17 @@ describe('accessibility of the key pages (US-0.7.9)', () => {
       locationId: local.id,
     })
     await putPiecesInKit(db, bulk, 2, kitId)
+    // Followed, with its kit out today (US-1.4.2).
+    await setItemTracking(db, lyre.id, true)
+    await createOuting(db, {
+      ownerId: frog.id,
+      label: 'Bal de printemps',
+      first: today(),
+      last: addDays(today(), 2),
+      kitIds: [kitId],
+      items: [{ id: lyre.id, quantity: 1 }],
+      by: rita.id,
+    })
     lyrePath = `/materiel/${lyre.id}`
     lyreForm = `${lyrePath}?exemplaire=${local.id}..${kitId}&action=sortir`
     // An import in progress, with a column left « à vérifier » (US-0.10.1).
@@ -177,6 +190,7 @@ describe('accessibility of the key pages (US-0.7.9)', () => {
         '/inventaire',
         '/inventaire?vue=grille',
         '/materiel',
+        '/materiel?vue=agenda',
         '/lieux',
         '/materiel/nouveau',
         itemPath,
@@ -190,6 +204,8 @@ describe('accessibility of the key pages (US-0.7.9)', () => {
         `${piecePath}?action=deplacer`,
         '/collectifs',
         '/collectifs/collecti-frog',
+        '/collectifs/collecti-frog?vue=agenda',
+        `/collectifs/collecti-frog?vue=agenda&du=${today()}&au=${today()}`,
         '/collectifs/collecti-frog/lieux',
         '/collectifs/collecti-frog/membres',
         '/collectifs/collecti-frog/partage',
@@ -225,6 +241,13 @@ describe('accessibility of the key pages (US-0.7.9)', () => {
     const page = await t.serve(server)
     await page.emulateMedia({ colorScheme: 'dark' })
     await signInWithBrowser(page, app, 'rita@example.org')
-    await audit(page, ['/', '/inventaire', itemPath, '/collectifs/collecti-frog', '/compte/profil'])
+    await audit(page, [
+      '/',
+      '/inventaire',
+      itemPath,
+      '/collectifs/collecti-frog',
+      '/collectifs/collecti-frog?vue=agenda',
+      '/compte/profil',
+    ])
   })
 })

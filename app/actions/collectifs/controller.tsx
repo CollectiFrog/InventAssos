@@ -43,6 +43,7 @@ import { signedThumbnails } from '../../photos/store.ts'
 import { hitUserRequest, notifyAdmins } from '../../rate-limits.ts'
 import { routes } from '../../routes.ts'
 import { parseItemSort, parseItemView } from '../../ui/item-table.tsx'
+import { loadAgenda } from '../availability/agenda.ts'
 import { backHref } from '../back-link.ts'
 import { forbidden, notFound, requireUser, tooManyRequests } from '../guards.tsx'
 import { traceStaffView } from '../staff-trace.ts'
@@ -83,7 +84,7 @@ async function renderCollectif(context: AppContext, slug: string, tab: Collectif
   const sort = parseItemSort(params.get('tri'))
   const owner = { collectifId: collectif.id }
   const items = inside ? await listItemsOwnedBy(db, owner, scope, sort) : []
-  const view = parseItemView(params.get('vue'))
+  const view = parseItemView(params.get('vue'), inside && tab === 'items')
   // Only insiders get items, so only they get photos (ADR 0021).
   const thumbnails =
     view === 'grille' && context.photos
@@ -127,6 +128,16 @@ async function renderCollectif(context: AppContext, slug: string, tab: Collectif
       sort={sort}
       view={view}
       thumbnails={thumbnails}
+      agenda={
+        view === 'agenda'
+          ? await loadAgenda(context, actor, {
+              id: collectif.id,
+              slug: collectif.slug,
+              ownerCollectifId: collectif.id,
+              ownerUserId: null,
+            })
+          : undefined
+      }
       hrefWith={hrefWith}
       deposits={
         inside && tab === 'items' ? await listItemsDepositedAt(db, collectif.id, scope) : []

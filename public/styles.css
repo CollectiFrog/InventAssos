@@ -2673,6 +2673,256 @@ a.tag:hover {
   font-family: var(--font-mono);
   letter-spacing: 0.05em;
 }
+/* ------------------------------------------------------------------ Availability (US-1.4) */
+.free-all {
+  color: var(--status-reserved);
+}
+.free-some {
+  color: var(--status-lent);
+}
+.free-none {
+  color: var(--status-broken);
+}
+.free-some,
+.free-none {
+  font-weight: var(--weight-semibold);
+}
+.agenda {
+  display: grid;
+  gap: var(--space-4);
+}
+.agenda-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: flex-start;
+}
+.agenda-panel {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+.agenda-panel > summary {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  min-height: var(--control);
+  color: var(--accent-text);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+.agenda-panel > summary::-webkit-details-marker {
+  display: none;
+}
+.agenda-panel > form {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  padding: var(--space-3) 0;
+}
+.agenda-when {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.agenda-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.agenda-choices legend {
+  padding: 0;
+  color: var(--text-tertiary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+.agenda-choices input[type="number"] {
+  width: 4rem;
+}
+/* The days scroll sideways on a phone; the names stay. */
+.agenda-scroll {
+  overflow-x: auto;
+}
+.agenda-table {
+  width: 100%;
+  min-width: calc(var(--agenda-name) + 28 * var(--agenda-day));
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+.agenda-table th,
+.agenda-table td {
+  height: 28px;
+  padding: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+.agenda-table thead th {
+  height: 20px;
+  border: 0;
+  color: var(--text-tertiary);
+  font-weight: var(--weight-regular);
+  white-space: nowrap;
+}
+.agenda-table thead td {
+  border: 0;
+}
+.agenda-table thead th[scope="colgroup"] {
+  text-align: left;
+}
+.agenda-table thead th[aria-current] {
+  color: var(--accent-text);
+  font-weight: var(--weight-semibold);
+}
+.agenda-table .free-today {
+  background: var(--accent-subtle);
+}
+.agenda-table thead td:first-child,
+.agenda-table th[scope="row"] {
+  position: sticky;
+  left: 0;
+  width: var(--agenda-name);
+  background: var(--bg-canvas);
+}
+.agenda-table th[scope="row"] {
+  overflow: hidden;
+  padding-right: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agenda-table th a {
+  color: var(--text-primary);
+  text-decoration: none;
+}
+.agenda-table th a:hover {
+  text-decoration: underline;
+}
+.agenda-table .count {
+  margin-left: var(--space-1);
+}
+/* The fold opens the rows under it: no script, and the browser says « expanded » by itself. */
+.agenda-fold {
+  display: inline-block;
+  vertical-align: middle;
+}
+.agenda-fold:not(details) {
+  width: 20px;
+}
+.agenda-fold > summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  color: var(--text-tertiary);
+  cursor: pointer;
+}
+.agenda-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.agenda-fold:not([open]) > summary svg {
+  transform: rotate(-90deg);
+}
+.agenda-line {
+  display: none;
+}
+tbody:has(.agenda-fold[open]) > .agenda-line {
+  display: table-row;
+}
+.agenda-line th[scope="row"] {
+  padding-left: 22px;
+  color: var(--text-secondary);
+  font-weight: var(--weight-regular);
+}
+.agenda-table .agenda-line th a {
+  color: inherit;
+}
+.agenda-bar {
+  display: block;
+  overflow: hidden;
+  margin: 0 1px;
+  padding: 0 var(--space-1);
+  border-radius: 3px;
+  background: var(--accent-tonal);
+  color: var(--text-primary);
+  line-height: 18px;
+  text-align: left;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agenda-bar:hover {
+  background: var(--accent-tonal-hover);
+}
+.agenda-outings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.agenda-outings li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  align-items: center;
+  min-height: var(--row-height);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.agenda-outings li:target {
+  background: var(--accent-subtle);
+}
+.agenda-outings strong {
+  font-weight: var(--weight-medium);
+}
+.agenda-outings span {
+  color: var(--text-secondary);
+}
+.agenda-outings form {
+  margin: 0 0 0 auto;
+}
+@media (pointer: coarse), (max-width: 719px) {
+  :root {
+    --agenda-name: 9.5rem;
+  }
+  .agenda-table tbody th,
+  .agenda-table tbody td {
+    height: 44px;
+  }
+  .agenda-fold > summary {
+    width: 44px;
+    height: 44px;
+    margin-left: -12px;
+  }
+  .agenda-fold:not(details) {
+    width: 32px;
+  }
+  .agenda-table tbody th[scope="row"] {
+    line-height: 1.25;
+    white-space: normal;
+  }
+  .agenda-table tbody tr:not(.agenda-line) th {
+    display: table-cell;
+    padding-left: 32px;
+  }
+  .agenda-table tbody .agenda-fold {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+  .agenda-outings li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    padding: var(--space-1) 0;
+  }
+  .agenda-outings form {
+    grid-area: 1 / 2 / span 3;
+  }
+}
 @media print {
   /* The L7160 sheet's own margins: @page cannot read custom properties. */
   @page {

@@ -3,6 +3,7 @@ import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 
 import { logAction } from '../../data/audit-log.ts'
+import { kitGoesOut } from '../../data/availability.ts'
 import {
   addPiecesToKit,
   dissolveKit,
@@ -218,6 +219,11 @@ export default createController(routes.kits, {
       const kit = await managedKit(context, actor, context.params.kitId)
       if (kit instanceof Response) return kit
       const { db, session } = context
+      if (await kitGoesOut(db, kit.id)) {
+        return renderKit(context, actor, kit, {
+          _form: 'Ce lot est noté pris dans l’agenda : supprimez d’abord ses sorties à venir.',
+        })
+      }
       await db.transaction(async (tx) => {
         await dissolveKit(tx, kit.id)
         await logAction(tx, {

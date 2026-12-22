@@ -721,6 +721,38 @@ twice, and managing pieces took four forms on a page apart.
 - **US-1.3.7 Act on a scanned piece.** As whoever may change the item, I want to say where a piece
   is, or its condition, right after scanning it, so that I do it in the storage room.
 
+## V1.4 — Availability
+
+[ADR 0044](../../adr/0044-availability-and-outings/). No sentence repeats what the screen shows: a
+number, a colour, a date.
+
+- **US-1.4.1 Show when an item is free, or not.** As whoever manages an item's owner (the person;
+  the collectif's members and responsibles), I want to turn availability on for an item, so that
+  only what I follow claims to be free.
+    - Off by default, for every item. Turned on from the item's page, or for several at once
+      (US-1.4.3).
+    - The change is logged with IDs only.
+- **US-1.4.2 Agenda.** As the same people, I want one table of my equipment by day, so that I know
+  what is out, for what, and what is left.
+    - « Agenda », a third view beside « Liste » and « Grille » on the collectif's page, and in Mon
+      matériel for my own items wherever they are; four weeks, then the weeks before or after.
+    - One line per item: how many are free each day, blue (all), amber (part) or red (none).
+      Underneath, its lots and the pieces outside lots, with what they are out for.
+    - Pieces to repair or out of order never count as free.
+    - « + Sortie »: a name, two dates (both included, a year at most), lots, a number of pieces
+      outside lots. A lot already out, or more pieces than are left, is refused with the reason.
+    - An outing is deleted, not edited. A lot expected out cannot be dissolved.
+    - Admins and moderators see a collectif's agenda; only admins change it.
+- **US-1.4.3 Choose the items followed.** As the same people, I want to tick them in one list under
+  the agenda, so that I set them up in one go.
+- **US-1.4.4 Free days on the item page.** As anyone who sees an item or its card, I want its free
+  days as a month or as bars, so that I know when to ask. *(next)*
+- **US-1.4.5 Ask with dates.** As the same person, I want to choose dates and a quantity and write
+  to the owner with both filled in, so that they answer at once. Accepting comes in V1.5. *(next)*
+- **US-1.4.6 Search with dates, or without.** As a member, I want to add dates to a search when I
+  need them, so that I see what is free; without dates the search only says what exists around me,
+  as before. *(next)*
+
 ## Open points
 
 | Story     | Question                                         | Proposal                                                                     |

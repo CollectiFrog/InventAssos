@@ -4,11 +4,15 @@ import { type ItemSort, type ItemSummary, itemSortColumns } from '../data/items.
 import { routes } from '../routes.ts'
 import { Icon } from './icons.tsx'
 
-/** How a list of items shows: a dense table (default on computers) or cards (ADR 0022). */
-export type ItemView = 'liste' | 'grille'
+/**
+ * How a list of items shows: a dense table (default on computers), cards (ADR 0022), or, for an
+ * owner's own list, the agenda of what is free each day (US-1.4.2).
+ */
+export type ItemView = 'liste' | 'grille' | 'agenda'
 
-/** Reads `?vue=`; anything but "grille" is the table. */
-export function parseItemView(value: string | null): ItemView {
+/** Reads `?vue=`; the table for anything unknown, or for an agenda where there is none. */
+export function parseItemView(value: string | null, hasAgenda = false): ItemView {
+  if (value === 'agenda' && hasAgenda) return 'agenda'
   return value === 'grille' ? 'grille' : 'liste'
 }
 
@@ -95,22 +99,31 @@ export function ItemTable(handle: Handle<ItemTableProps>) {
   }
 }
 
-/** « Liste | Grille », as two links keeping the rest of the URL. */
+const viewLabels = {
+  liste: { icon: 'list', label: 'Liste' },
+  grille: { icon: 'grid', label: 'Grille' },
+  agenda: { icon: 'calendar', label: 'Agenda' },
+} as const
+
+/** « Liste | Grille | Agenda », as links keeping the rest of the URL. */
 export function ViewSwitch(
-  handle: Handle<{ view: ItemView; hrefFor: (view: ItemView) => string }>,
+  handle: Handle<{
+    view: ItemView
+    /** The views offered; « Agenda » only on an owner's own list. */
+    views?: readonly ItemView[]
+    hrefFor: (view: ItemView) => string
+  }>,
 ) {
   return () => {
-    const { view, hrefFor } = handle.props
+    const { view, views = ['liste', 'grille'], hrefFor } = handle.props
     return (
       <nav aria-label="Affichage" class="view-switch">
-        <a href={hrefFor('liste')} aria-current={view === 'liste' ? 'page' : undefined}>
-          <Icon name="list" />
-          Liste
-        </a>
-        <a href={hrefFor('grille')} aria-current={view === 'grille' ? 'page' : undefined}>
-          <Icon name="grid" />
-          Grille
-        </a>
+        {views.map((one) => (
+          <a href={hrefFor(one)} aria-current={view === one ? 'page' : undefined}>
+            <Icon name={viewLabels[one].icon} />
+            {viewLabels[one].label}
+          </a>
+        ))}
       </nav>
     )
   }

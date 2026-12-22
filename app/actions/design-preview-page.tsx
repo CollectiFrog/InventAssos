@@ -2,6 +2,7 @@ import type { Handle } from 'remix/component'
 
 import { routes } from '../routes.ts'
 import type { Theme } from '../theme.ts'
+import { FreeCell } from '../ui/availability.tsx'
 import { SelectField, TextArea, TextField } from '../ui/form.tsx'
 import { Icon, IconLink } from '../ui/icons.tsx'
 import { ActiveFilters, ViewSwitch } from '../ui/item-table.tsx'
@@ -291,6 +292,21 @@ export function DesignPreviewPage(handle: Handle<{ viewer: Viewer; theme?: Theme
           </span>
           <kbd>/</kbd>
           <kbd>⌘K</kbd>
+        </div>
+
+        <h2>Disponibilité</h2>
+        <div class="agenda-scroll">
+          <table class="agenda-table">
+            <caption class="visually-hidden">Exemplaires libres</caption>
+            <tbody>
+              <tr>
+                <th scope="row">Lyre</th>
+                {[6, 6, 4, 0, 0, 2, 6].map((free, index) => (
+                  <FreeCell free={free} total={6} current={index === 1} />
+                ))}
+              </tr>
+            </tbody>
+          </table>
         </div>
 
         <h2>Liste</h2>

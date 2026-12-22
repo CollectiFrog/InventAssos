@@ -93,6 +93,13 @@ Always **icon + word + colour**, on a 12 % tint (`StatusBadge`, `app/ui/status-b
 - Controls 28 / **32** / 36 px with a mouse, buttons **30 px**; `--control` and `--button` become
   **44 px** below 720 px or with a coarse pointer. Rows 36 px (44 px on touch).
 
+### Availability
+
+A number per day, coloured (`FreeCell`, `app/ui/availability.tsx`): **blue** all free, **amber** part
+of it, **red** none. The number always says the same, so colour is never alone; amber and red are
+semibold. Text uses the status colours; fills use `--free-all`, `--free-some`, `--free-none`. No
+sentence beside a number that repeats it.
+
 ### Fields and buttons
 
 - **Fields are underlined**: no box, no fill, one 1 px baseline in `--border-control` (3:1, WCAG
