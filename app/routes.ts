@@ -97,8 +97,19 @@ export const routes = route({
     requestDeletion: post('/materiel/:itemId/demander-suppression'),
     /** Who sees this item, overriding its owner's default (US-1.3.3). */
     visibility: post('/materiel/:itemId/visibilite'),
+    /** Show when this item is free, or stop (US-1.4.1). */
+    availability: post('/materiel/:itemId/disponibilite'),
     /** Report the item or its photo to the moderators (US-1.0.8). */
     report: form('/materiel/:itemId/signaler'),
+  },
+  /**
+   * What an owner does in their agenda (US-1.4.2, US-1.4.3), the « Agenda » view of their equipment
+   * list: note an outing, remove one, choose which items show their availability.
+   */
+  availability: {
+    add: post('/disponibilites/:ownerId/sorties'),
+    remove: post('/disponibilites/:ownerId/sorties/:outingId/supprimer'),
+    track: post('/disponibilites/:ownerId/suivi'),
   },
   /** A model of the shared catalogue (US-1.2.2): its data sheet. */
   models: {

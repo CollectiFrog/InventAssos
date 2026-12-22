@@ -325,6 +325,31 @@ export function canSeeKit(actor: Actor, kit: KitAccess): boolean {
 }
 
 /**
+ * "Choose whether an owner's items show their availability, note or remove their outings"
+ * (US-1.4.1, US-1.4.2): whoever manages the owner's kits. A place's keeper does not, nor a moderator.
+ */
+export function canManageAvailability(actor: Actor, owner: KitAccess): boolean {
+  return canManageKit(actor, owner)
+}
+
+/**
+ * "See how many pieces of an item are free each day" (US-1.4.4): whoever sees it or its card, once
+ * its owner shows it. Numbers only: what the outings are for is `canSeeAgenda`'s.
+ */
+export function canSeeFreeDays(
+  actor: Actor,
+  item: ItemVisibility & { shows_availability: boolean; archived_at: unknown },
+): boolean {
+  if (!item.shows_availability || item.archived_at != null) return false
+  return canSeeItem(actor, item) || canSeeSharedItem(actor, item)
+}
+
+/** "See an owner's agenda, with what each outing is for": its managers and the staff. */
+export function canSeeAgenda(actor: Actor, owner: KitAccess): boolean {
+  return canSeeKit(actor, owner)
+}
+
+/**
  * US-0.5.2: a person may own an item stored in a collectif's location, set by whoever manages
  * that location (a responsible of C, or the admin). The person must be a validated account.
  */

@@ -16,6 +16,10 @@ export type Viewer = {
   csrfToken: string
   /** Collectifs the person belongs to, by name, for the sidebar's "Mes collectifs". */
   collectifs: readonly { name: string; slug: string }[]
+  /** What the last action did, shown once on whichever page follows it. */
+  notice?: string
+  /** Why the last action was refused, shown the same way as an error. */
+  refusal?: string
   /** Light, dark or system, from the theme cookie (ADR 0032). */
   theme: Theme
 } | null
@@ -32,6 +36,8 @@ export interface Crumb {
 /** Props of the page shell. */
 export interface LayoutProps {
   title: string
+  /** The page shows a form with errors (`hasErrors`): its title starts with « Erreur : ». */
+  invalid?: boolean
   viewer?: Viewer
   /** Navigation entry marked as current; detail pages reached from several places leave it out. */
   section?: Section
@@ -85,11 +91,20 @@ const adminEntry = {
   icon: 'admin',
 } as const
 
+/** The site's own pages: in the footer, and in Mon compte, where a phone shows no footer (ADR 0045). */
+export const siteLinks = [
+  { label: 'Mentions légales', href: routes.legal.href() },
+  { label: 'Confidentialité', href: routes.privacy.href() },
+  { label: 'Conditions d’utilisation', href: routes.terms.href() },
+  { label: 'Signaler un contenu', href: routes.report.index.href() },
+] as const
+
 /** The HTML document every page renders into. Server-rendered only (ADR 0015). */
 export function Layout(handle: Handle<LayoutProps>) {
   return () => {
     const {
       title,
+      invalid,
       viewer = null,
       section,
       headerLink,
@@ -119,10 +134,11 @@ export function Layout(handle: Handle<LayoutProps>) {
           />
           <link rel="stylesheet" href="/tokens.css" />
           <link rel="stylesheet" href="/styles.css" />
+          <link rel="stylesheet" href="/phone.css" media="(max-width: 719px)" />
           {stylesheets.map((href) => (
             <link rel="stylesheet" href={href} />
           ))}
-          <title>{`${title} · ${appName}`}</title>
+          <title>{`${invalid ? 'Erreur : ' : ''}${title} · ${appName}`}</title>
         </head>
         {bare ? (
           <body class="bare">
@@ -189,6 +205,16 @@ export function Layout(handle: Handle<LayoutProps>) {
                       ) : null}
                       {actions}
                     </div>
+                  ) : null}
+                  {viewer?.notice ? (
+                    <p class="notice notice-success" role="status">
+                      {viewer.notice}
+                    </p>
+                  ) : null}
+                  {viewer?.refusal ? (
+                    <p class="notice notice-error" role="alert">
+                      {viewer.refusal}
+                    </p>
                   ) : null}
                   {children}
                 </main>
@@ -333,10 +359,9 @@ export function ThemeSwitch(
 function SiteFooter() {
   return () => (
     <footer class="site-foot">
-      <a href={routes.legal.href()}>Mentions légales</a>
-      <a href={routes.privacy.href()}>Confidentialité</a>
-      <a href={routes.terms.href()}>Conditions d’utilisation</a>
-      <a href={routes.report.index.href()}>Signaler un contenu</a>
+      {siteLinks.map((link) => (
+        <a href={link.href}>{link.label}</a>
+      ))}
     </footer>
   )
 }

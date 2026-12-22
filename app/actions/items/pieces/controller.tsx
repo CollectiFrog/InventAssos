@@ -37,7 +37,7 @@ export default createController(routes.items.pieces, {
         .flatMap((place) => place.rows)
         .find((one) => one.key === key)
       if (row === undefined) {
-        session.flash('notice', 'Ces exemplaires ont changé entre-temps : vérifiez la liste.')
+        session.flash('refusal', 'Ces exemplaires ont changé entre-temps : vérifiez la liste.')
         return redirect(list, 303)
       }
       const action = pieceActionOf(formValue(formData, 'intent'), row, managesKitsOf(actor, item))

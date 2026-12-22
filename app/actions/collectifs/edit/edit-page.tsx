@@ -6,6 +6,7 @@ import {
   CsrfField,
   ErrorSummary,
   type FieldErrors,
+  hasErrors,
   TextArea,
   TextField,
 } from '../../../ui/form.tsx'
@@ -32,7 +33,12 @@ export function EditCollectifPage(handle: Handle<EditCollectifPageProps>) {
     const { viewer, csrfToken, collectif, values, errors = {} } = handle.props
     const slug = collectif.slug
     return (
-      <Layout title={`Modifier ${collectif.name}`} viewer={viewer} section="collectifs">
+      <Layout
+        invalid={hasErrors(errors)}
+        title={`Modifier ${collectif.name}`}
+        viewer={viewer}
+        section="collectifs"
+      >
         <h1>Modifier « {collectif.name} »</h1>
         <ErrorSummary errors={errors} />
         <form method="post" action={routes.collectifs.edit.action.href({ slug })} class="stack">

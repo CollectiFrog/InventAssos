@@ -123,17 +123,19 @@ export function ImportLayout(
   handle: Handle<{
     viewer: Viewer
     title: string
+    invalid?: boolean
     location?: { ownerName: string; ownerSlug: string | null } | null
     steps: Step[]
     children?: RemixNode
   }>,
 ) {
   return () => {
-    const { viewer, title, location, steps, children } = handle.props
+    const { viewer, title, invalid, location, steps, children } = handle.props
     const forCollectif = location?.ownerSlug
     return (
       <Layout
         title={title}
+        invalid={invalid}
         viewer={viewer}
         section={forCollectif ? 'collectifs' : 'mine'}
         trail={

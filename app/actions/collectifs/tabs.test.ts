@@ -87,13 +87,14 @@ describe('collectif page in tabs (US-0.7.5)', () => {
     assert.doesNotMatch(form, new RegExp(`collectif:${frog.id}`))
   })
 
-  it('lets the selected tab name the list: a count instead of a repeated title (US-0.10.23)', async () => {
+  it('lets the selected tab name the list: a count, once, instead of a repeated title (US-0.10.23)', async () => {
     const slug = frog.slug
     const items = await page('rita@example.org', routes.collectifs.show.href({ slug }))
     assert.match(
       items,
-      /<h2 id="materiel-collectif" class="visually-hidden">Matériel du collectif<\/h2><p class="status">0 objet<\/p>/,
+      /<h2 id="materiel-collectif" class="visually-hidden">Matériel du collectif<\/h2><a/,
     )
+    assert.equal(items.split('0 objet').length, 2)
     const places = await page('rita@example.org', routes.collectifs.places.href({ slug }))
     assert.match(
       places,

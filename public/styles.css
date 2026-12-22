@@ -245,9 +245,15 @@ body.bare > main {
 .main-nav {
   display: flex;
 }
+/* The height of the bottom bar, which grows with the text. */
+body {
+  --nav-height: 3.8125rem;
+}
 .main-nav a {
   display: flex;
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -500,6 +506,7 @@ body:not(.has-nav, .bare) .stack {
 }
 @media (max-width: 719px) {
   body:not(.has-nav, .bare) main {
+    width: auto;
     margin: var(--space-4) var(--space-4) var(--space-8);
     padding: var(--space-6) var(--space-5);
   }
@@ -783,6 +790,7 @@ select:disabled {
 /* A label with a link at the end of its line (« Mot de passe oublié ? »). */
 .label-row {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   align-items: baseline;
   justify-content: space-between;
@@ -793,6 +801,9 @@ select:disabled {
 /* Sign-in (US-0.10.17): one narrow column, the link button under « ou ». */
 .sign-in {
   max-width: 24rem;
+}
+.sign-in button {
+  white-space: normal;
 }
 .sign-in .stack {
   max-width: none;
@@ -870,6 +881,15 @@ input.switch:checked::after {
 .notice-error,
 .notice-error a {
   color: var(--danger-text);
+}
+.error-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.error-list:has(li + li) {
+  padding-left: var(--space-5);
+  list-style: disc;
 }
 .notice-success {
   border-color: color-mix(in srgb, var(--accent) 30%, transparent);
@@ -1259,6 +1279,15 @@ kbd {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
+/* Its other buttons stay above the link, on the same line. */
+.card:has(.card-link) .button {
+  position: relative;
+  z-index: 1;
+  flex: none;
+}
+.card.row:has(.card-link) {
+  flex-wrap: nowrap;
+}
 .card:hover .card-link {
   text-decoration: underline;
 }
@@ -1418,6 +1447,38 @@ kbd {
 .confirm summary {
   color: var(--danger-text);
 }
+.confirm summary.icon-button {
+  min-height: var(--button);
+}
+.confirm-body {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  max-width: 35rem;
+  padding-bottom: var(--space-2);
+}
+.confirm-body p {
+  margin: 0;
+}
+/* Open in a row, its text takes the room left beside the other actions. */
+.row:has(.confirm[open]) {
+  flex-wrap: wrap;
+}
+/* A row's icons stay on one line, at its end. */
+.row > .icon-toolbar:not(:has(.confirm[open])) {
+  flex: none;
+  margin-left: auto;
+}
+.icon-toolbar:has(.confirm[open]),
+.actions:has(.confirm[open]) {
+  flex-basis: 100%;
+  align-items: flex-start;
+}
+.icon-toolbar .confirm[open],
+.actions .confirm[open] {
+  flex: 1 1 0;
+  min-width: 0;
+}
 
 /* ------------------------------------------------------------------ Detail template (ADR 0022) */
 /* Content, then a side panel that sticks beside it when wide, like Linear's issue panel. */
@@ -1488,6 +1549,14 @@ kbd {
   }
 }
 /* One block: who to reach, a thin rule, then the form. */
+.contact-panel {
+  display: grid;
+  gap: var(--space-4);
+}
+.free-days + .contact-panel {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+}
 .contact-panel .facts {
   margin: 0;
 }
@@ -1673,7 +1742,8 @@ kbd {
 .filter-menu[open] > .filter-button svg {
   transform: rotate(180deg);
 }
-.filter-options {
+.filter-options,
+.dates-form {
   position: absolute;
   top: calc(100% + var(--space-1));
   left: 0;
@@ -1689,15 +1759,36 @@ kbd {
   box-shadow: var(--shadow-2);
   list-style: none;
 }
-.filter-options a {
-  display: block;
+.filter-options button,
+.menu-confirm > summary {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 0;
+  line-height: var(--leading-sm);
+  background: transparent;
+  font-weight: var(--weight-regular);
+  text-align: left;
+  white-space: normal;
+  list-style: none;
+  cursor: pointer;
+}
+.menu-confirm > summary::-webkit-details-marker {
+  display: none;
+}
+.filter-options a,
+.filter-options button,
+.menu-confirm > summary {
+  display: flex;
+  align-items: center;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
   color: var(--text-primary);
   font-size: var(--text-sm);
   text-decoration: none;
 }
-.filter-options a:hover {
+.filter-options a:hover,
+.filter-options button:hover,
+.menu-confirm > summary:hover {
   background: var(--bg-hover);
 }
 .filter-options a[aria-current="true"] {
@@ -1708,11 +1799,15 @@ kbd {
   .filter-button {
     min-height: var(--touch);
   }
-  .filter-options a {
-    display: flex;
-    align-items: center;
+  .filter-options a,
+  .filter-options button,
+  .menu-confirm > summary {
     min-height: var(--touch);
   }
+}
+/* « Filtrer et trier »: what a phone shows instead of the filter menus (phone.css). */
+.search-panel {
+  display: none;
 }
 .index-results {
   min-width: 0;
@@ -1918,6 +2013,23 @@ kbd {
   .data-table .num {
     text-align: left;
   }
+  .data-table td.cell-actions::before {
+    content: none;
+  }
+  /* The whole row opens it, like a card; its own buttons stay above. */
+  .data-table tr:has(.cell-name a) {
+    position: relative;
+  }
+  .data-table .cell-name a::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+  }
+  .data-table .cell-actions .actions {
+    position: relative;
+    width: fit-content;
+    margin-top: var(--space-1);
+  }
   /* Equipment: one compact row, the name then « Son · Collecti'FROG · Rennes · × 2 » (guidelines 5.6). */
   .item-table tr {
     display: flex;
@@ -1943,6 +2055,31 @@ kbd {
   .item-table td + td.num::before {
     content: "· × ";
   }
+  .item-table td.strip-cell {
+    flex-basis: 100%;
+    width: 100%;
+  }
+  .item-table td + td.strip-cell::before {
+    content: none;
+  }
+  .item-table .free-strip {
+    height: 16px;
+  }
+}
+
+/* Members and a lot's contents: the menu or the number at the end of the row. */
+.cards + .index-results,
+section + .index-results,
+.members-table + .facts {
+  margin-top: var(--space-4);
+}
+.members-table .cell-actions {
+  width: 1%;
+  padding-right: 0;
+}
+.kit-form {
+  margin-bottom: var(--space-5);
+  scroll-margin-top: var(--space-16);
 }
 
 /* ------------------------------------------------------------------ Pieces of an item */
@@ -2031,8 +2168,90 @@ a.tag:hover {
   padding-top: var(--space-1);
   border-top: 1px solid var(--border-subtle);
 }
-.filter-options a.danger-link {
+.filter-options .danger-link {
   color: var(--danger-text);
+}
+.filter-options form {
+  margin: 0;
+}
+/* Asked to confirm, the entry gives way to what will be lost and the real button. */
+.menu-confirm[open] > summary {
+  display: none;
+}
+.menu-confirm p {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+.menu-confirm button.danger-link {
+  background: var(--danger-tonal);
+  font-weight: var(--weight-medium);
+}
+/* The page's own « ⋯ », at the end of the line of « Retour », the breadcrumb or the tabs. */
+.page-nav > .row-menu,
+.head-line > .row-menu {
+  flex: none;
+  margin-left: auto;
+}
+.head-line {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+.head-line > .tabs {
+  flex: 1;
+  min-width: 0;
+}
+/* A quiet action: a word in the accent colour, no fill. */
+.text-action,
+button.text-action {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  min-height: var(--control);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  list-style: none;
+  cursor: pointer;
+}
+.text-action:hover,
+button.text-action:hover {
+  background: transparent;
+  text-decoration: underline;
+}
+.text-action::-webkit-details-marker {
+  display: none;
+}
+.text-action.danger-link {
+  color: var(--danger-text);
+}
+/* A row that opens in place: the whole row is the control. */
+.open-row {
+  flex: 1;
+}
+.open-row > summary {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: var(--row-height);
+  list-style: none;
+  cursor: pointer;
+}
+.open-row > summary::-webkit-details-marker {
+  display: none;
+}
+.open-row > summary > svg {
+  flex: none;
+  color: var(--text-tertiary);
+}
+.open-row[open] > summary > svg {
+  transform: rotate(180deg);
 }
 .pieces-table .row-open {
   background: var(--bg-selected);
@@ -2172,6 +2391,9 @@ a.tag:hover {
   color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
+.setting-value:empty {
+  display: none;
+}
 .setting-value input {
   width: 100%;
 }
@@ -2179,6 +2401,13 @@ a.tag:hover {
   display: flex;
   gap: var(--space-1);
   margin-left: auto;
+}
+.setting-action > .inline-form {
+  flex-wrap: nowrap;
+}
+.setting-action:has(select),
+.setting-action:has(select) > .inline-form {
+  flex: 1;
 }
 .setting-action .sign-out {
   margin: 0;
@@ -2189,6 +2418,10 @@ a.tag:hover {
   margin: 0;
 }
 .setting-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  max-width: 40rem;
   margin: var(--space-6) 0 0;
   color: var(--text-tertiary);
   font-size: var(--text-xs);
@@ -2202,9 +2435,38 @@ a.tag:hover {
     flex-basis: 100%;
     order: 3;
   }
-  .setting-value:empty {
-    display: none;
+}
+
+.setting-note {
+  flex-basis: 100%;
+  order: 4;
+  margin: 0;
+}
+@media (min-width: 720px) {
+  .setting-note {
+    padding-left: calc(10rem + var(--space-4));
   }
+}
+.setting-more > summary {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  list-style: none;
+  cursor: pointer;
+}
+.setting-more > summary::-webkit-details-marker {
+  display: none;
+}
+.setting-more ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.setting-more[open] > summary svg {
+  transform: rotate(180deg);
+}
+.phone-only {
+  display: none;
 }
 
 /* Theme: three choices, one form, no JavaScript (ADR 0032). */
@@ -2265,6 +2527,7 @@ a.tag:hover {
 }
 .back-link {
   display: inline-flex;
+  gap: var(--space-1);
   align-items: center;
   min-height: var(--touch);
   color: var(--text-secondary);
@@ -2320,6 +2583,18 @@ a.tag:hover {
   display: grid;
   gap: var(--space-4);
 }
+/* What the keyboard reaches stops above the fixed bars, never under them (WCAG 2.4.11). */
+html:has(.form-footer) {
+  scroll-padding-bottom: 5rem;
+}
+@media (max-width: 719px) {
+  html:has(.has-nav) {
+    scroll-padding-bottom: 5rem;
+  }
+  html:has(.has-nav .form-footer) {
+    scroll-padding-bottom: 9.5rem;
+  }
+}
 /* Enregistrer / Annuler stay in reach at the foot of the window while the form scrolls. */
 .form-footer {
   position: sticky;
@@ -2332,7 +2607,13 @@ a.tag:hover {
 }
 @media (max-width: 719px) {
   .has-nav .form-footer {
-    bottom: calc(61px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px));
+  }
+}
+/* A low window (keyboard open, phone on its side) keeps its height for the fields. */
+@media (max-height: 500px) {
+  .form-footer {
+    position: static;
   }
 }
 
@@ -2672,6 +2953,440 @@ a.tag:hover {
 .piece-code {
   font-family: var(--font-mono);
   letter-spacing: 0.05em;
+}
+/* ------------------------------------------------------------------ Availability (US-1.4) */
+.free-all {
+  color: var(--status-reserved);
+}
+.free-some {
+  color: var(--status-lent);
+}
+.free-none {
+  color: var(--status-broken);
+}
+.free-some,
+.free-none {
+  font-weight: var(--weight-semibold);
+}
+/* A search with dates: « 0 / 7 », then two weeks as a thin line. */
+.stay-count {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.stay-count .free-all {
+  font-weight: var(--weight-semibold);
+}
+.free-unknown {
+  color: var(--text-tertiary);
+}
+.free-strip {
+  display: block;
+  width: 100%;
+  height: 32px;
+}
+.strip-stay {
+  fill: var(--accent-tonal);
+}
+.bar-unknown {
+  fill: var(--border-strong);
+}
+.data-table .strip-cell {
+  width: 40%;
+  padding: 0;
+}
+.strip-days {
+  display: flex;
+}
+.strip-days > span {
+  flex: 1;
+  line-height: 32px;
+  text-align: center;
+}
+.strip-days > .free-asked {
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+}
+.item-card-body:has(.free-strip) {
+  flex: 1;
+}
+.item-grid .free-strip {
+  height: 16px;
+  margin-top: var(--space-1);
+}
+.dates-form {
+  display: flex;
+  gap: var(--space-3);
+  align-items: end;
+  padding: var(--space-3);
+  overflow: visible;
+}
+.dates-form .field {
+  margin: 0;
+}
+/* « Disponibilité » on an item's page: a month or bars, then dates to check. */
+.free-days {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+  scroll-margin-top: var(--space-6);
+}
+.free-head {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+.free-head h2 {
+  margin: 0;
+}
+.free-period {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+.free-period strong {
+  font-weight: var(--weight-medium);
+}
+.free-month {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+.free-month th {
+  padding: 0 0 var(--space-1);
+  border: 0;
+  color: var(--text-tertiary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  text-align: center;
+}
+.free-month td {
+  height: 32px;
+  padding: 0;
+  border: 0;
+  font-size: var(--text-xs);
+  text-align: center;
+}
+.free-month a {
+  display: grid;
+  gap: 2px;
+  align-content: center;
+  height: 100%;
+  padding: 0 5px;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+.free-month a:hover {
+  background: var(--bg-hover);
+}
+.free-month a[aria-current] {
+  font-weight: var(--weight-semibold);
+}
+.free-month svg {
+  width: 100%;
+  height: 3px;
+}
+.free-month .free-past {
+  color: var(--text-tertiary);
+}
+.free-asked {
+  background: var(--accent-tonal);
+}
+.free-month .day-none {
+  color: var(--status-broken);
+  text-decoration: line-through;
+}
+.gauge {
+  fill: var(--border-strong);
+}
+.day-none .gauge {
+  fill: var(--free-none);
+}
+.day-all .gauge-free,
+.bar-all {
+  fill: var(--free-all);
+}
+.day-some .gauge-free,
+.bar-some {
+  fill: var(--free-some);
+}
+.bar-none {
+  fill: var(--free-none);
+}
+.bar-asked {
+  stroke: var(--text-primary);
+  stroke-dasharray: 3;
+  vector-effect: non-scaling-stroke;
+}
+.free-bars {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-tertiary);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+.free-bars li {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.free-bars svg {
+  display: block;
+  width: 100%;
+  height: 56px;
+  border-bottom: 1px solid var(--border);
+}
+.free-bars li > span:first-of-type {
+  display: block;
+  height: 1.5em;
+  white-space: nowrap;
+}
+.free-ask {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+.free-when {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.free-when .field {
+  flex: 1 1 7.5rem;
+  min-width: 0;
+}
+.free-when input {
+  width: 100%;
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+.free-when .free-count {
+  flex: 0 0 3.25rem;
+}
+.free-result {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+}
+.free-result p {
+  flex: 1;
+  margin: 0;
+  font-weight: var(--weight-semibold);
+}
+.agenda {
+  display: grid;
+  gap: var(--space-4);
+}
+.agenda-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: flex-start;
+}
+.agenda-panel {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+.agenda-panel > summary {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  min-height: var(--control);
+  color: var(--accent-text);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+.agenda-panel > summary::-webkit-details-marker {
+  display: none;
+}
+.agenda-panel > form {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  padding: var(--space-3) 0;
+}
+.agenda-when {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.agenda-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.agenda-choices legend {
+  padding: 0;
+  color: var(--text-tertiary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+.agenda-choices input[type="number"] {
+  width: 4rem;
+}
+/* The table scrolls in its own frame, between the fixed bars: the dates and the names stay. */
+.agenda-scroll {
+  max-height: max(16rem, calc(100dvh - 9rem));
+  overflow: auto;
+}
+.agenda-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg-canvas);
+}
+.agenda-table {
+  width: 100%;
+  min-width: calc(var(--agenda-name) + 28 * var(--agenda-day));
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+.agenda-table th,
+.agenda-table td {
+  height: 28px;
+  padding: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+.agenda-table thead th {
+  height: 20px;
+  border: 0;
+  color: var(--text-tertiary);
+  font-weight: var(--weight-regular);
+  white-space: nowrap;
+}
+.agenda-table thead td {
+  border: 0;
+}
+.agenda-table thead th[scope="colgroup"] {
+  text-align: left;
+}
+.agenda-table thead th[aria-current] {
+  color: var(--accent-text);
+  font-weight: var(--weight-semibold);
+}
+.agenda-table .free-today {
+  background: var(--accent-subtle);
+}
+.agenda-table thead td:first-child,
+.agenda-table th[scope="row"] {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: var(--agenda-name);
+  background: var(--bg-canvas);
+  box-shadow: inset 0 -1px var(--border-subtle);
+}
+.agenda-table th[scope="row"] {
+  overflow: hidden;
+  padding-right: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agenda-table th a {
+  color: var(--text-primary);
+  text-decoration: none;
+}
+.agenda-table th a:hover {
+  text-decoration: underline;
+}
+.agenda-table .count {
+  margin-left: var(--space-1);
+}
+/* « Lots et sorties »: one box for every line under the items, no script. */
+.agenda-lines {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: var(--control);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+.agenda:has(.agenda-lines input:not(:checked)) .agenda-line {
+  display: none;
+}
+.agenda-line th[scope="row"] {
+  padding-left: var(--space-3);
+  color: var(--text-secondary);
+  font-weight: var(--weight-regular);
+}
+.agenda-table .agenda-line th a {
+  color: inherit;
+}
+.agenda-bar {
+  display: block;
+  overflow: hidden;
+  margin: 0 1px;
+  padding: 0 var(--space-1);
+  border-radius: 3px;
+  background: var(--accent-tonal);
+  color: var(--text-primary);
+  line-height: 18px;
+  text-align: left;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agenda-bar:hover {
+  background: var(--accent-tonal-hover);
+}
+.agenda-outings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.agenda-outings li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-height: var(--row-height);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.agenda-outings li:target {
+  background: var(--accent-subtle);
+}
+.agenda-outings strong {
+  font-weight: var(--weight-medium);
+}
+.agenda-outings span {
+  color: var(--text-secondary);
+}
+.agenda-outings form {
+  margin: 0;
+}
+.outing-line {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  align-items: center;
+}
+@media (pointer: coarse), (max-width: 719px) {
+  :root {
+    --agenda-name: 9.5rem;
+  }
+  .agenda-table tbody th,
+  .agenda-table tbody td {
+    height: 44px;
+  }
+  .agenda-table tbody th[scope="row"] {
+    line-height: 1.25;
+    white-space: normal;
+  }
 }
 @media print {
   /* The L7160 sheet's own margins: @page cannot read custom properties. */

@@ -7,6 +7,7 @@ import {
   CsrfField,
   ErrorSummary,
   type FieldErrors,
+  hasErrors,
   SelectField,
   type SelectOption,
   TextArea,
@@ -21,23 +22,17 @@ export interface CataloguePageProps {
   viewer: Viewer
   models: CatalogueModel[]
   query: string
-  notice?: string
 }
 
 /** Administration › Catalogue: models to validate first, then the validated ones (US-1.2.3). */
 export function CataloguePage(handle: Handle<CataloguePageProps>) {
   return () => {
-    const { viewer, models, query, notice } = handle.props
+    const { viewer, models, query } = handle.props
     const proposed = models.filter((model) => model.status === 'proposed').length
     return (
       <Layout title="Catalogue" viewer={viewer} section="admin">
         <h1 class="visually-hidden">Catalogue</h1>
         <AdminTabs current="catalogue" viewer={viewer} />
-        {notice ? (
-          <p class="notice notice-success" role="status">
-            {notice}
-          </p>
-        ) : null}
         <p>
           Chaque marque et modèle saisis sur un objet entrent au catalogue, « proposés ». Validez la
           fiche, corrigez-la, ou fusionnez les doublons : les objets suivent.
@@ -56,36 +51,40 @@ export function CataloguePage(handle: Handle<CataloguePageProps>) {
         {models.length === 0 ? (
           <p>Aucun modèle.</p>
         ) : (
-          <table class="data-table">
-            <caption class="visually-hidden">Modèles du catalogue</caption>
-            <thead>
-              <tr>
-                <th scope="col">Modèle</th>
-                <th scope="col">Catégorie</th>
-                <th scope="col">Valeur à neuf</th>
-                <th scope="col">Objets</th>
-                <th scope="col">État</th>
-              </tr>
-            </thead>
-            <tbody>
-              {models.map((model) => (
-                <tr key={model.id}>
-                  <td>
-                    <a href={routes.admin.catalogue.show.href({ modelId: model.id })}>
-                      {modelName(model)}
-                    </a>
-                    {model.productLine ? <span class="status"> · {model.productLine}</span> : null}
-                  </td>
-                  <td>{model.categoryName}</td>
-                  <td>
-                    {model.replacementValue === null ? '—' : formatEuros(model.replacementValue)}
-                  </td>
-                  <td>{model.itemCount}</td>
-                  <td>{modelStatusLabels[model.status]}</td>
+          <div class="index-results">
+            <table class="data-table">
+              <caption class="visually-hidden">Modèles du catalogue</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Modèle</th>
+                  <th scope="col">Catégorie</th>
+                  <th scope="col">Valeur à neuf</th>
+                  <th scope="col">Objets</th>
+                  <th scope="col">État</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {models.map((model) => (
+                  <tr key={model.id}>
+                    <td data-label="Modèle" class="cell-name">
+                      <a href={routes.admin.catalogue.show.href({ modelId: model.id })}>
+                        {modelName(model)}
+                      </a>
+                      {model.productLine ? (
+                        <span class="status"> · {model.productLine}</span>
+                      ) : null}
+                    </td>
+                    <td data-label="Catégorie">{model.categoryName}</td>
+                    <td data-label="Valeur à neuf">
+                      {model.replacementValue === null ? '—' : formatEuros(model.replacementValue)}
+                    </td>
+                    <td data-label="Objets">{model.itemCount}</td>
+                    <td data-label="État">{modelStatusLabels[model.status]}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </Layout>
     )
@@ -101,7 +100,6 @@ export interface ModelEditPageProps {
   mergeTargets: { id: string; name: string }[]
   values: Record<string, string>
   errors: FieldErrors
-  notice?: string
 }
 
 /** The values a model's form starts from. */
@@ -123,11 +121,11 @@ export function modelFormValues(model: CatalogueModel): Record<string, string> {
 /** Correct and validate a model, or merge it into another (US-1.2.3, US-1.2.4). */
 export function ModelEditPage(handle: Handle<ModelEditPageProps>) {
   return () => {
-    const { viewer, csrfToken, model, categories, mergeTargets, values, errors, notice } =
-      handle.props
+    const { viewer, csrfToken, model, categories, mergeTargets, values, errors } = handle.props
     const name = modelName(model)
     return (
       <Layout
+        invalid={hasErrors(errors)}
         title={`Catalogue · ${name}`}
         viewer={viewer}
         section="admin"
@@ -139,11 +137,6 @@ export function ModelEditPage(handle: Handle<ModelEditPageProps>) {
           {model.itemCount > 1 ? 's' : ''} ·{' '}
           <a href={routes.models.show.href({ modelId: model.id })}>voir la fiche</a>
         </p>
-        {notice ? (
-          <p class="notice notice-success" role="status">
-            {notice}
-          </p>
-        ) : null}
         <ErrorSummary errors={errors} />
         <form
           method="post"

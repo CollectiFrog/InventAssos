@@ -3,6 +3,7 @@ import { getCsrfToken } from 'remix/middleware/csrf'
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 import { logAction } from '../../data/audit-log.ts'
+import { setItemTracking } from '../../data/availability.ts'
 import { requestItemDeletion } from '../../data/deletion-requests.ts'
 import {
   findItemDetails,
@@ -19,6 +20,7 @@ import type { CurrentUser } from '../../middleware/current-user.ts'
 import type { AppContext } from '../../middleware/index.ts'
 import {
   canEditItem,
+  canManageAvailability,
   canRequestItemDeletion,
   canSeeItem,
   canSeeSharedItem,
@@ -29,7 +31,11 @@ import {
 import { signedPhotoUrl } from '../../photos/store.ts'
 import { hitContact } from '../../rate-limits.ts'
 import { routes } from '../../routes.ts'
+import { parseItemView } from '../../ui/item-table.tsx'
 import { formValue, optionalText, parseForm } from '../../validation.ts'
+import { loadAgenda } from '../availability/agenda.ts'
+import { askMessage, loadFreeDays } from '../availability/free-days.ts'
+import { backHref } from '../back-link.ts'
 import { forbidden, notFound, requireUser, tooManyRequests } from '../guards.tsx'
 import { traceStaffView } from '../staff-trace.ts'
 import { viewerOf } from '../viewer.ts'
@@ -47,15 +53,20 @@ function ownsItem(actor: CurrentUser, item: ItemDetails): boolean {
   )
 }
 
-/** A shared item's card (US-1.3.4): photo unless hidden, contact form, report link. */
-async function renderSharedItem(context: AppContext, item: ItemDetails) {
+/**
+ * A shared item's card (US-1.3.4): photo unless hidden, free days, contact form, report link. Its
+ * owner's phone stays with those who see the full page.
+ */
+async function renderSharedItem(context: AppContext, actor: CurrentUser, item: ItemDetails) {
   const store = context.photos
   const stored = store ? await findItemPhoto(context.db, item.id) : null
-  const notice = context.session.get('notice')
+  const freeDays = await loadFreeDays(context, actor, item)
   return context.render(
     <SharedItemPage
       viewer={viewerOf(context)}
-      item={item}
+      item={{ ...item, ownerUserId: null, contactPhone: null }}
+      back={backHref(context, routes.inventory.index.href())}
+      freeDays={freeDays}
       photo={
         store && stored && !stored.hidden
           ? {
@@ -69,9 +80,9 @@ async function renderSharedItem(context: AppContext, item: ItemDetails) {
         csrfToken: getCsrfToken(context),
         sent: context.session.get('contactSent') === true,
         error: stringOrUndefined(context.session.get('contactError')),
+        message: askMessage(item.name, freeDays?.asked),
       }}
       reportHref={routes.items.report.index.href({ itemId: item.id })}
-      notice={typeof notice === 'string' ? notice : undefined}
     />,
   )
 }
@@ -88,7 +99,7 @@ export default createController(routes.items, {
       const held = await listItemsStoredAtHomeOf(context.db, actor.id)
       const ofMyCollectifs = (item: ItemSummary) =>
         item.ownerCollectifId !== null && actor.memberCollectifIds.has(item.ownerCollectifId)
-      const notice = context.session.get('notice')
+      const view = parseItemView(context.url.searchParams.get('vue'), true)
       return context.render(
         <MyItemsPage
           viewer={viewerOf(context)}
@@ -96,7 +107,16 @@ export default createController(routes.items, {
           mine={held.filter((item) => item.ownerUserId === actor.id)}
           collectifs={held.filter(ofMyCollectifs)}
           borrowed={held.filter((item) => item.ownerUserId !== actor.id && !ofMyCollectifs(item))}
-          notice={typeof notice === 'string' ? notice : undefined}
+          agenda={
+            view === 'agenda'
+              ? await loadAgenda(context, actor, {
+                  id: actor.id,
+                  slug: null,
+                  ownerCollectifId: null,
+                  ownerUserId: actor.id,
+                })
+              : undefined
+          }
         />,
       )
     },
@@ -114,7 +134,7 @@ export default createController(routes.items, {
       if (!canSeeItem(actor, item)) {
         // A shared item (US-1.3.4): its card, never the full page; else nothing leaks.
         if (item.archived_at || !canSeeSharedItem(actor, item)) return notFound(context)
-        return renderSharedItem(context, item)
+        return renderSharedItem(context, actor, item)
       }
       if (item.archived_at && !canEditItem(actor, item) && !isActiveStaff(actor)) {
         return notFound(context)
@@ -147,6 +167,36 @@ export default createController(routes.items, {
         })
       })
       session.flash('notice', 'Visibilité de l’objet enregistrée.')
+      return redirect(routes.items.show.href({ itemId: item.id }), 303)
+    },
+
+    // US-1.4.1: the item shows when it is free, or stops.
+    async availability(context) {
+      const actor = requireUser(context)
+      if (actor instanceof Response) return actor
+      if (!isValidatedUser(actor)) return forbidden(context)
+      const { db, session } = context
+      const item = await findItemDetails(db, context.params.itemId)
+      if (item === null || !canSeeItem(actor, item)) return notFound(context)
+      const owner = { ownerCollectifId: item.owner_collectif_id, ownerUserId: item.owner_user_id }
+      if (item.archived_at || !canManageAvailability(actor, owner)) return forbidden(context)
+      const tracked = formValue(context.formData, 'suivi') === 'oui'
+      await db.transaction(async (tx) => {
+        if (!(await setItemTracking(tx, item.id, tracked))) return
+        await logAction(tx, {
+          actorId: actor.id,
+          action: 'item.availability_changed',
+          entity: 'item',
+          entityId: item.id,
+          payload: { shown: tracked },
+        })
+      })
+      session.flash(
+        'notice',
+        tracked
+          ? 'La disponibilité de cet objet s’affiche.'
+          : 'La disponibilité de cet objet ne s’affiche plus.',
+      )
       return redirect(routes.items.show.href({ itemId: item.id }), 303)
     },
 

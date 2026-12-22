@@ -20,7 +20,7 @@ import { canChangeItem, canSeeItem, canSetItemRef } from '../../../permissions.t
 import { removePhotoFiles, signedPhotoUrl } from '../../../photos/store.ts'
 import { hitPhotoUpload } from '../../../rate-limits.ts'
 import { routes } from '../../../routes.ts'
-import { CsrfField, ErrorSummary, type FieldErrors } from '../../../ui/form.tsx'
+import { CsrfField, ErrorSummary, type FieldErrors, hasErrors } from '../../../ui/form.tsx'
 import { Layout, type Viewer } from '../../../ui/layout.tsx'
 import { formValue, parseForm } from '../../../validation.ts'
 import { forbidden, notFound, requireUser, tooManyRequests } from '../../guards.tsx'
@@ -109,7 +109,7 @@ function EditItemPage(
       photo,
     } = handle.props
     return (
-      <Layout title={`Modifier ${item.name}`} viewer={viewer}>
+      <Layout invalid={hasErrors(errors)} title={`Modifier ${item.name}`} viewer={viewer}>
         <h1>Modifier « {item.name} »</h1>
         <ErrorSummary errors={errors} />
         <form

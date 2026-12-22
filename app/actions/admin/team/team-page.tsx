@@ -6,6 +6,7 @@ import {
   CsrfField,
   ErrorSummary,
   type FieldErrors,
+  hasErrors,
   SelectField,
   TextField,
 } from '../../../ui/form.tsx'
@@ -39,7 +40,6 @@ export interface TeamPageProps {
   moderators: TeamRow[]
   values: Record<string, string>
   errors: FieldErrors
-  notice?: string
 }
 
 /** A list of people of the team, each with « Retirer » when the viewer may take the role back. */
@@ -78,17 +78,12 @@ function TeamList(handle: Handle<{ rows: TeamRow[]; csrfToken: string; empty: st
  */
 export function TeamPage(handle: Handle<TeamPageProps>) {
   return () => {
-    const { viewer, csrfToken, listedAdmins, namedAdmins, moderators, values, errors, notice } =
+    const { viewer, csrfToken, listedAdmins, namedAdmins, moderators, values, errors } =
       handle.props
     return (
-      <Layout title="Équipe" viewer={viewer} section="admin">
+      <Layout invalid={hasErrors(errors)} title="Équipe" viewer={viewer} section="admin">
         <h1 class="visually-hidden">Administration</h1>
         <AdminTabs current="team" viewer={viewer} />
-        {notice ? (
-          <p class="notice notice-success" role="status">
-            {notice}
-          </p>
-        ) : null}
         <ErrorSummary errors={errors} />
         <h2 id="administrateurs">Administrateurs</h2>
         <p>

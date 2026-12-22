@@ -14,6 +14,7 @@ import { createTestItem, itemFormFields } from '../test/items.ts'
 import { createTestLocation } from '../test/locations.ts'
 import { phonePhoto } from '../test/photos.ts'
 import { createActiveUser } from '../test/users.ts'
+import { createOuting, listOutings, setItemTracking } from './data/availability.ts'
 import { findCategory, listCategories } from './data/categories.ts'
 import { findCollectifById } from './data/collectifs.ts'
 import { hasDeletionRequest, requestItemDeletion } from './data/deletion-requests.ts'
@@ -204,7 +205,19 @@ async function seed(db: Database) {
     name: 'Projecteur D',
   })
   await db.exec(sql`update items set visibility = 'public' where id = ${sharedItem.id}`)
+  // US-1.4: C follows its projector, out for « Bal de C » next year.
+  await setItemTracking(db, item.id, true)
+  const outing = await createOuting(db, {
+    ownerId: c.id,
+    label: 'Bal de C',
+    first: '2090-04-10',
+    last: '2090-04-12',
+    kitIds: [],
+    items: [{ id: item.id, quantity: 1 }],
+    by: rita.id,
+  })
   return {
+    outing: 'id' in outing ? outing.id : '',
     sharedItem,
     catalogueModel,
     itemCode,
@@ -717,13 +730,24 @@ const rules: Rule[] = [
     },
   },
   {
+    // US-1.4.4: numbers only, and never the item itself to those who do not see it.
+    row: "See an item's free days",
+    allowed: ['admin', 'moderator', 'responsibleOfC', 'memberOfC'],
+    denial: 'hidden',
+    act: (c, w) => c.get(routes.items.show.href({ itemId: w.item.id })),
+    happened: async (_db, _w, response) =>
+      response.status === 200 && /id="disponibilite"/.test(response.text),
+  },
+  {
     // US-1.3.4: the card is for those who do not see the item through its collectifs.
     row: "See a shared item's card",
     allowed: ['responsibleOfC', 'validated', 'memberOfC'],
     denial: 'hidden',
     act: (c, w) => c.get(routes.items.show.href({ itemId: w.sharedItem.id })),
     happened: async (_db, _w, response) =>
-      response.status === 200 && /Partagé par/.test(response.text),
+      response.status === 200 &&
+      /Projecteur D/.test(response.text) &&
+      !/id="exemplaires"/.test(response.text),
   },
   {
     // US-1.2.2: the catalogue names no one; every validated user reads it.
@@ -921,6 +945,56 @@ const rules: Rule[] = [
       }),
     happened: async (db) =>
       ((await db.exec(sql`select 1 from kits where label = 'Valise de C'`)).rows?.length ?? 0) > 0,
+  },
+  {
+    // US-1.4.1: the owner's people decide, not whoever keeps the place where it is stored.
+    row: 'Show when an item is free, or stop',
+    allowed: ['admin', 'responsibleOfC', 'memberOfC'],
+    act: (c, w) =>
+      c.post(routes.items.availability.href({ itemId: w.reported.id }), { suivi: 'oui' }),
+    happened: async (db, w) => (await findItemById(db, w.reported.id))?.shows_availability === true,
+  },
+  {
+    // Rita keeps Val's amplifier at C; only Val shows when it is free.
+    row: "Show when an item is free, or stop (Val's item stored at C)",
+    allowed: ['validated'],
+    act: (c, w) =>
+      c.post(routes.items.availability.href({ itemId: w.valAtC.id }), { suivi: 'oui' }),
+    happened: async (db, w) => (await findItemById(db, w.valAtC.id))?.shows_availability === true,
+  },
+  {
+    row: "Note or remove an outing of C's equipment (note)",
+    allowed: ['admin', 'responsibleOfC', 'memberOfC'],
+    act: (c, w) =>
+      c.post(routes.availability.add.href({ ownerId: w.c.id }), {
+        nom: 'Fête',
+        du: '2090-05-01',
+        au: '2090-05-01',
+        [`combien:${w.item.id}`]: '1',
+      }),
+    happened: async (db, w) =>
+      (await listOutings(db, w.c.id, '2090-05-01', '2090-05-01')).length === 1,
+  },
+  {
+    row: "Note or remove an outing of C's equipment (remove)",
+    allowed: ['admin', 'responsibleOfC', 'memberOfC'],
+    act: (c, w) => c.post(routes.availability.remove.href({ ownerId: w.c.id, outingId: w.outing })),
+    happened: async (db, w) =>
+      (await listOutings(db, w.c.id, '2090-04-10', '2090-04-10')).length === 0,
+  },
+  {
+    row: "Choose which of C's items show their availability",
+    allowed: ['admin', 'responsibleOfC', 'memberOfC'],
+    act: (c, w) => c.post(routes.availability.track.href({ ownerId: w.c.id })),
+    happened: async (db, w) => (await findItemById(db, w.item.id))?.shows_availability === false,
+  },
+  {
+    row: "See C's agenda, with what each outing is for",
+    allowed: ['admin', 'moderator', 'responsibleOfC', 'memberOfC'],
+    act: (c, w) =>
+      c.get(`${routes.collectifs.show.href({ slug: w.c.slug })}?vue=agenda&debut=2090-04-10`),
+    denial: 'hidden',
+    happened: async (_db, _w, response) => response.text.includes('Bal de C'),
   },
   {
     // US-0.5.5: an archived item has left the inventory; nobody changes it any more (review F6).

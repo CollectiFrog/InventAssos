@@ -34,7 +34,6 @@ async function renderPage(
   context: AppContext,
   form?: { values: Record<string, string>; errors: FieldErrors },
 ) {
-  const notice = context.session.get('notice')
   return context.render(
     <CategoriesPage
       viewer={viewerOf(context)}
@@ -44,7 +43,6 @@ async function renderPage(
       view={parseItemView(context.url.searchParams.get('vue'))}
       values={form?.values ?? {}}
       errors={form?.errors ?? {}}
-      notice={typeof notice === 'string' ? notice : undefined}
     />,
     { status: form ? 400 : 200 },
   )

@@ -15,10 +15,12 @@ import { openTestDatabase, resetDatabase } from '../test/database.ts'
 import { createTestItem } from '../test/items.ts'
 import { createTestLocation } from '../test/locations.ts'
 import { createActiveUser } from '../test/users.ts'
+import { createOuting, setItemTracking } from './data/availability.ts'
 import { createImport } from './data/imports.ts'
 import { createKit } from './data/kits.ts'
 import { createReport } from './data/reports.ts'
 import { labelPiece, putPiecesInKit, reportSomePieces } from './data/units.ts'
+import { addDays, today } from './days.ts'
 
 const widths = [
   { width: 390, height: 844 },
@@ -47,29 +49,74 @@ async function violations(page: Page): Promise<string[]> {
 }
 
 /**
- * Controls smaller than 44 px on a phone (US-0.7.9): buttons, fields, menus and navigation links.
- * Links inside running text are exempt, as in WCAG 2.5.8. A checkbox or radio inside its label is
- * measured by the label, which toggles it wherever it is touched (`label.check` is 44 px high).
+ * Controls whose tap area is too small on a phone, or crosses another's (US-0.7.9, ADR 0045):
+ * 44 px for buttons, menus and navigation links, 40 px for fields. The area is the control and its
+ * `::after`, which reaches past it. Links inside running text are exempt, as in WCAG 2.5.8. A
+ * checkbox or radio inside its label is measured by the label, which toggles it.
  */
-async function smallTargets(page: Page): Promise<string[]> {
+async function tapAreaFaults(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const selector =
-      'button, input:not([type=hidden]), select, textarea, summary, nav a, a.button, a.chip'
-    return [...document.querySelectorAll<HTMLElement>(selector)]
+      'button, input:not([type=hidden]), select, textarea, summary, nav a, a.button, a.chip, a.text-action'
+    const fixedAncestor = (element: Element): Element | null => {
+      for (let one: Element | null = element; one; one = one.parentElement) {
+        if (['fixed', 'sticky'].includes(getComputedStyle(one).position)) return one
+      }
+      return null
+    }
+    const targets = [...document.querySelectorAll<HTMLElement>(selector)]
       .filter((element) => element.offsetParent !== null)
-      .filter((element) => {
+      .map((element) => {
         const toggled =
           element instanceof HTMLInputElement && ['checkbox', 'radio'].includes(element.type)
         const target = (toggled && element.closest('label')) || element
-        const box = target.getBoundingClientRect()
-        // Half a pixel of slack: layout rounding gives 43.99 px for a 44 px control.
-        return box.width > 0 && Math.min(box.height, box.width) < 43.5
-      })
-      .map((element) => {
+        const { left, top, right, bottom, width } = target.getBoundingClientRect()
+        const area = { left, top, right, bottom }
+        const after = getComputedStyle(target, '::after')
+        if (
+          after.content !== 'none' &&
+          after.position === 'absolute' &&
+          getComputedStyle(target).position !== 'static'
+        ) {
+          area.left += Math.min(0, Number.parseFloat(after.left))
+          area.top += Math.min(0, Number.parseFloat(after.top))
+          area.right -= Math.min(0, Number.parseFloat(after.right))
+          area.bottom -= Math.min(0, Number.parseFloat(after.bottom))
+        }
         const text = (element.textContent ?? '').trim().slice(0, 30)
-        const box = element.getBoundingClientRect()
-        return `target-size-44: <${element.tagName.toLowerCase()} class="${element.className}"> « ${text} » ${Math.round(box.width)}×${Math.round(box.height)}`
+        const name = `<${element.tagName.toLowerCase()} class="${element.className}" name="${element.getAttribute('name') ?? ''}"> « ${text} »`
+        const field = !toggled && element.matches('input, select, textarea')
+        return { target, area, name, shown: width > 0, least: field ? 40 : 44 }
       })
+      .filter((one) => one.shown)
+    const faults: string[] = []
+    // Half a pixel of slack: layout rounding gives 43.99 px for a 44 px control.
+    for (const { area, name, least } of targets) {
+      const width = area.right - area.left
+      const height = area.bottom - area.top
+      if (Math.min(width, height) < least - 0.5) {
+        faults.push(`tap-area-${least}: ${name} ${Math.round(width)}×${Math.round(height)}`)
+      }
+    }
+    const visible = targets.filter((one) => one.target.checkVisibility())
+    visible.forEach((one, index) => {
+      for (const other of visible.slice(index + 1)) {
+        if (one.target.contains(other.target) || other.target.contains(one.target)) continue
+        // The magnifier sits inside its field, which keeps clear of it (padding).
+        if (one.target.closest('.search-bar') && other.target.closest('.search-bar')) continue
+        if (fixedAncestor(one.target) !== fixedAncestor(other.target)) continue
+        const across =
+          Math.min(one.area.right, other.area.right) - Math.max(one.area.left, other.area.left)
+        const down =
+          Math.min(one.area.bottom, other.area.bottom) - Math.max(one.area.top, other.area.top)
+        if (Math.min(across, down) > 1) {
+          faults.push(
+            `tap-areas-cross: ${one.name} and ${other.name} by ${Math.round(across)}×${Math.round(down)}`,
+          )
+        }
+      }
+    })
+    return [...new Set(faults)]
   })
 }
 
@@ -80,7 +127,12 @@ async function audit(page: Page, paths: string[]): Promise<void> {
     await page.goto(path)
     for (const line of await violations(page)) found.push(`${path} → ${line}`)
     if ((page.viewportSize()?.width ?? 0) < 720) {
-      for (const line of await smallTargets(page)) found.push(`${path} → ${line}`)
+      for (const line of await tapAreaFaults(page)) found.push(`${path} → ${line}`)
+      // One top bar for the whole phone site: 44 px of account link, 8 around, 1 of border.
+      const bar = await page.evaluate(
+        () => document.querySelector('.top-bar')?.getBoundingClientRect().height ?? null,
+      )
+      if (bar !== null && bar !== 61) found.push(`${path} → top bar of ${bar} px, not 61`)
     }
   }
   assert.equal(found.length, 0, `\n${found.join('\n')}`)
@@ -139,6 +191,17 @@ describe('accessibility of the key pages (US-0.7.9)', () => {
       locationId: local.id,
     })
     await putPiecesInKit(db, bulk, 2, kitId)
+    // Followed, with its kit out today (US-1.4.2).
+    await setItemTracking(db, lyre.id, true)
+    await createOuting(db, {
+      ownerId: frog.id,
+      label: 'Bal de printemps',
+      first: today(),
+      last: addDays(today(), 2),
+      kitIds: [kitId],
+      items: [{ id: lyre.id, quantity: 1 }],
+      by: rita.id,
+    })
     lyrePath = `/materiel/${lyre.id}`
     lyreForm = `${lyrePath}?exemplaire=${local.id}..${kitId}&action=sortir`
     // An import in progress, with a column left « à vérifier » (US-0.10.1).
@@ -176,11 +239,16 @@ describe('accessibility of the key pages (US-0.7.9)', () => {
         '/',
         '/inventaire',
         '/inventaire?vue=grille',
+        `/inventaire?du=${today()}&au=${today()}`,
+        `/inventaire?vue=grille&du=${today()}&au=${today()}`,
+        '/inventaire?du=2020-01-01',
         '/materiel',
+        '/materiel?vue=agenda',
         '/lieux',
         '/materiel/nouveau',
         itemPath,
         lyrePath,
+        `${lyrePath}?vue=barres&combien=2&du=${today()}&au=${today()}`,
         lyreForm,
         lyreForm.replace('sortir', 'etat'),
         `${itemPath}/modifier`,
@@ -190,6 +258,8 @@ describe('accessibility of the key pages (US-0.7.9)', () => {
         `${piecePath}?action=deplacer`,
         '/collectifs',
         '/collectifs/collecti-frog',
+        '/collectifs/collecti-frog?vue=agenda',
+        `/collectifs/collecti-frog?vue=agenda&du=${today()}&au=${today()}`,
         '/collectifs/collecti-frog/lieux',
         '/collectifs/collecti-frog/membres',
         '/collectifs/collecti-frog/partage',
@@ -225,6 +295,13 @@ describe('accessibility of the key pages (US-0.7.9)', () => {
     const page = await t.serve(server)
     await page.emulateMedia({ colorScheme: 'dark' })
     await signInWithBrowser(page, app, 'rita@example.org')
-    await audit(page, ['/', '/inventaire', itemPath, '/collectifs/collecti-frog', '/compte/profil'])
+    await audit(page, [
+      '/',
+      '/inventaire',
+      itemPath,
+      '/collectifs/collecti-frog',
+      '/collectifs/collecti-frog?vue=agenda',
+      '/compte/profil',
+    ])
   })
 })

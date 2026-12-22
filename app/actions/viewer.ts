@@ -5,6 +5,12 @@ import { isActiveAdmin, isActiveStaff } from '../permissions.ts'
 import { themeFromCookieHeader } from '../theme.ts'
 import type { Viewer } from '../ui/layout.tsx'
 
+/** A flashed message of the session, when it is one. */
+function flashed(context: AppContext, key: 'notice' | 'refusal'): string | undefined {
+  const message = context.session.get(key)
+  return typeof message === 'string' ? message : undefined
+}
+
 /** Shell data for the current request. Visitors get null, so no session is created for them. */
 export function viewerOf(context: AppContext): Viewer {
   const user = context.currentUser
@@ -16,6 +22,8 @@ export function viewerOf(context: AppContext): Viewer {
     isActive: user.status === 'active',
     csrfToken: getCsrfToken(context),
     collectifs: user.collectifs.map(({ name, slug }) => ({ name, slug })),
+    notice: flashed(context, 'notice'),
+    refusal: flashed(context, 'refusal'),
     theme: themeFromCookieHeader(context.request.headers.get('Cookie')),
   }
 }

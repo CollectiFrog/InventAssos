@@ -2,9 +2,9 @@ import type { Handle } from 'remix/component'
 
 import type { LocationWithOwner } from '../../data/locations.ts'
 import { routes } from '../../routes.ts'
-import type { FieldErrors } from '../../ui/form.tsx'
-import { CsrfField } from '../../ui/form.tsx'
-import { IconButton, IconLink } from '../../ui/icons.tsx'
+import { Confirm } from '../../ui/confirm.tsx'
+import { type FieldErrors, hasErrors } from '../../ui/form.tsx'
+import { IconLink } from '../../ui/icons.tsx'
 import { Layout, type Viewer } from '../../ui/layout.tsx'
 import { MyStuffTabs } from '../items/items-pages.tsx'
 import { LocationForm, type LocationFormValues, type OwnerOption } from './location-form.tsx'
@@ -14,20 +14,17 @@ export interface LocationsPageProps {
   viewer: Viewer
   csrfToken: string
   locations: LocationWithOwner[]
-  notice?: string
 }
 
 /** The Lieux tab of Mon matériel: the viewer's own locations (US-0.7.3). */
 export function LocationsPage(handle: Handle<LocationsPageProps>) {
   return () => {
-    const { viewer, csrfToken, locations, notice } = handle.props
+    const { viewer, csrfToken, locations } = handle.props
     return (
       <Layout title="Mes lieux" viewer={viewer} section="mine">
-        <div class="page-head">
-          <div>
-            <h1 class="visually-hidden">Mon matériel</h1>
-            <p class="status">Vos lieux de stockage : garage, cave, local personnel…</p>
-          </div>
+        <h1 class="visually-hidden">Mes lieux</h1>
+        <MyStuffTabs current="locations" />
+        <div class="results-bar">
           <IconLink
             icon="add"
             label="Ajouter un lieu"
@@ -35,12 +32,6 @@ export function LocationsPage(handle: Handle<LocationsPageProps>) {
             href={`${routes.locations.create.index.href()}?pour=me`}
           />
         </div>
-        <MyStuffTabs current="locations" />
-        {notice ? (
-          <p class="notice notice-success" role="status">
-            {notice}
-          </p>
-        ) : null}
         {locations.length === 0 ? (
           <div class="card empty-state">
             <p>Aucun lieu pour l’instant. Déclarez où vous rangez du matériel.</p>
@@ -55,8 +46,6 @@ export function LocationsPage(handle: Handle<LocationsPageProps>) {
                 <div class="row-main">
                   <p>
                     <strong>{location.name}</strong> · {location.city}
-                    <br />
-                    <span class="status">{location.ownerName}</span>
                   </p>
                   {location.address ? <p>{location.address}</p> : null}
                   {location.notes ? <p class="prose">{location.notes}</p> : null}
@@ -67,13 +56,15 @@ export function LocationsPage(handle: Handle<LocationsPageProps>) {
                     label={`Modifier ${location.name}`}
                     href={routes.locations.edit.index.href({ locationId: location.id })}
                   />
-                  <form
-                    method="post"
+                  <Confirm
+                    icon
+                    label={`Supprimer ${location.name}…`}
                     action={routes.locations.remove.href({ locationId: location.id })}
+                    csrfToken={csrfToken}
+                    submit={`Supprimer « ${location.name} »`}
                   >
-                    <CsrfField token={csrfToken} />
-                    <IconButton icon="remove" label={`Supprimer ${location.name}`} danger />
-                  </form>
+                    Le lieu, son adresse et ses notes seront effacés.
+                  </Confirm>
                 </div>
               </li>
             ))}
@@ -101,7 +92,7 @@ export function LocationEditorPage(handle: Handle<LocationEditorPageProps>) {
   return () => {
     const { viewer, title, ...form } = handle.props
     return (
-      <Layout title={title} viewer={viewer} section="mine">
+      <Layout invalid={hasErrors(form.errors)} title={title} viewer={viewer} section="mine">
         <h1>{title}</h1>
         <LocationForm {...form} />
       </Layout>

@@ -85,7 +85,7 @@ describe('Rechercher and a collectif’s equipment as dense tables (US-0.7.13)',
     )
     assert.match(html, /<a href="\/inventaire\?q=o&amp;tri=-nom"[^>]*class="chip">Catégorie : Son/)
     assert.match(html, /<a href="\/inventaire\?tri=-nom">Tout effacer<\/a>/)
-    assert.match(html, /<input type="hidden" name="tri" value="-nom"/)
+    assert.match(html, /<option value="-nom" selected>/)
   })
 
   it('shows how many visible items each category and city holds', async () => {
@@ -104,13 +104,23 @@ describe('Rechercher and a collectif’s equipment as dense tables (US-0.7.13)',
     assert.match(html, /<a href="\/inventaire\?q=o&amp;categorie=lighting">Lumière/)
     assert.match(html, /<a href="\/inventaire\?q=o">Toutes les catégories<\/a>/)
     assert.match(html, /<a href="\/inventaire\?q=o&amp;categorie=sound" aria-current="true">/)
-    assert.doesNotMatch(html, /Appliquer/)
+  })
+
+  it('offers a phone every choice as closed lists, applied together (ADR 0045)', async () => {
+    const html = await search('?q=o&categorie=sound&tri=quantite')
+    const panel = /<details class="search-panel">(.*?)<\/details>/s.exec(html)?.[1] ?? ''
+    assert.match(panel, /Filtrer et trier \(1\)/)
+    assert.deepEqual(
+      [...panel.matchAll(/name="([^"]+)" form="recherche"/g)].map((list) => list[1]),
+      ['du', 'au', 'categorie', 'collectif', 'ville', 'tri', 'vue'],
+    )
+    assert.match(panel, /<option value="quantite" selected>Quantité, croissante</)
   })
 
   it('switches to cards with ?vue=grille and keeps it when filtering', async () => {
     const html = await search('?vue=grille')
     assert.match(html, /<ul class="cards item-grid">/)
-    assert.match(html, /<input type="hidden" name="vue" value="grille"/)
+    assert.match(html, /<option value="grille" selected>/)
     assert.match(
       html,
       /<a href="\/inventaire\?vue=grille" aria-current="page"><svg[^>]*>.*?<\/svg>Grille<\/a>/,

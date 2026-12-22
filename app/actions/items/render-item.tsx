@@ -14,6 +14,7 @@ import {
   canChangeItem,
   canDeleteItem,
   canEditItem,
+  canManageAvailability,
   canModerateItem,
   canReportItem,
   canRequestItemDeletion,
@@ -25,6 +26,7 @@ import {
 import { signedPhotoUrl } from '../../photos/store.ts'
 import { routes } from '../../routes.ts'
 import { itemOwnerAccount } from '../account-target.ts'
+import { askMessage, loadFreeDays } from '../availability/free-days.ts'
 import { backHref } from '../back-link.ts'
 import { viewerOf } from '../viewer.ts'
 import { storableLocations } from './choices.ts'
@@ -110,21 +112,26 @@ export async function renderItemPage(
         }
       : null
   const editable = canEditItem(actor, item)
+  const freeDays = await loadFreeDays(context, actor, item)
   return context.render(
     <ItemPage
       viewer={viewerOf(context)}
       item={shownTo(actor, item)}
+      mine={item.owner_user_id === actor.id}
       back={backHref(
         context,
         item.ownerSlug
           ? routes.collectifs.show.href({ slug: item.ownerSlug })
-          : routes.inventory.index.href(),
+          : item.owner_user_id === actor.id
+            ? routes.items.index.href()
+            : routes.inventory.index.href(),
       )}
       canEdit={editable}
       model={item.model_id ? await findModel(db, item.model_id) : null}
       photo={photo}
       photoUnderReview={stored?.hidden === true && !seesPhoto && canChangeItem(actor, item)}
       pieces={item.archived_at ? undefined : await piecesFor(context, actor, item, submitted)}
+      sharing={context.url.searchParams.get('regler') === 'partage'}
       visibilityForm={
         canSetItemVisibility(actor, item)
           ? {
@@ -135,6 +142,19 @@ export async function renderItemPage(
             }
           : undefined
       }
+      availabilityForm={
+        !item.archived_at &&
+        canManageAvailability(actor, {
+          ownerCollectifId: item.owner_collectif_id,
+          ownerUserId: item.owner_user_id,
+        })
+          ? {
+              csrfToken: getCsrfToken(context),
+              shown: item.shows_availability,
+            }
+          : undefined
+      }
+      freeDays={freeDays}
       reportHref={
         !editable && canReportItem(actor, item)
           ? routes.items.report.index.href({ itemId: item.id })
@@ -162,10 +182,10 @@ export async function renderItemPage(
               csrfToken: getCsrfToken(context),
               sent: session.get('contactSent') === true,
               error: stringOrUndefined(session.get('contactError')),
+              message: askMessage(item.name, freeDays?.asked),
             }
       }
       history={<ItemHistory entries={await readHistory(db, 'item', item.id, itemHistoryActions)} />}
-      notice={stringOrUndefined(session.get('notice'))}
     />,
     { status: submitted ? 400 : 200 },
   )

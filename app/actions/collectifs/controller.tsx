@@ -43,6 +43,7 @@ import { signedThumbnails } from '../../photos/store.ts'
 import { hitUserRequest, notifyAdmins } from '../../rate-limits.ts'
 import { routes } from '../../routes.ts'
 import { parseItemSort, parseItemView } from '../../ui/item-table.tsx'
+import { loadAgenda } from '../availability/agenda.ts'
 import { backHref } from '../back-link.ts'
 import { forbidden, notFound, requireUser, tooManyRequests } from '../guards.tsx'
 import { traceStaffView } from '../staff-trace.ts'
@@ -70,7 +71,6 @@ async function renderCollectif(context: AppContext, slug: string, tab: Collectif
           : 'pendingResponsible'
         : 'none'
   const managesMembers = canManageMembers(actor, collectif.id)
-  const notice = context.session.get('notice')
   // Outsiders get the directory entry only: no equipment, locations or people (ADR 0021).
   const inside = canSeeCollectifInventory(actor, collectif.id)
   if (inside) {
@@ -83,7 +83,7 @@ async function renderCollectif(context: AppContext, slug: string, tab: Collectif
   const sort = parseItemSort(params.get('tri'))
   const owner = { collectifId: collectif.id }
   const items = inside ? await listItemsOwnedBy(db, owner, scope, sort) : []
-  const view = parseItemView(params.get('vue'))
+  const view = parseItemView(params.get('vue'), inside && tab === 'items')
   // Only insiders get items, so only they get photos (ADR 0021).
   const thumbnails =
     view === 'grille' && context.photos
@@ -127,6 +127,16 @@ async function renderCollectif(context: AppContext, slug: string, tab: Collectif
       sort={sort}
       view={view}
       thumbnails={thumbnails}
+      agenda={
+        view === 'agenda'
+          ? await loadAgenda(context, actor, {
+              id: collectif.id,
+              slug: collectif.slug,
+              ownerCollectifId: collectif.id,
+              ownerUserId: null,
+            })
+          : undefined
+      }
       hrefWith={hrefWith}
       deposits={
         inside && tab === 'items' ? await listItemsDepositedAt(db, collectif.id, scope) : []
@@ -146,7 +156,6 @@ async function renderCollectif(context: AppContext, slug: string, tab: Collectif
           ? await listDeletionRequests(db, collectif.id)
           : []
       }
-      notice={typeof notice === 'string' ? notice : undefined}
     />,
   )
 }
@@ -163,16 +172,17 @@ export default createController(routes.collectifs, {
       const query = context.url.searchParams.get('q')?.trim().slice(0, 100) ?? ''
       const all = await searchActiveCollectifs(db)
       const matching = query ? await searchActiveCollectifs(db, query) : all
-      const isMine = (c: { id: string }) => actor.memberCollectifIds.has(c.id)
-      const notice = context.session.get('notice')
+      const roles = new Map(actor.collectifs.map((c) => [c.id, c.role]))
       return context.render(
         <CollectifsPage
           viewer={viewerOf(context)}
-          mine={all.filter(isMine)}
-          others={matching.filter((c) => !isMine(c))}
+          mine={all.flatMap((c) => {
+            const role = roles.get(c.id)
+            return role ? [{ ...c, role }] : []
+          })}
+          others={matching.filter((c) => !roles.has(c.id))}
           query={query}
           myRequests={await listPendingRequestsBy(db, actor.id)}
-          notice={typeof notice === 'string' ? notice : undefined}
         />,
       )
     },
@@ -196,7 +206,7 @@ export default createController(routes.collectifs, {
       const showUrl = routes.collectifs.show.href({ slug: collectif.slug })
       const existing = await findMembership(db, actor.id, collectif.id)
       if (existing?.status === 'pending') {
-        session.flash('notice', 'Vous avez déjà une demande en cours pour ce collectif.')
+        session.flash('refusal', 'Vous avez déjà une demande en cours pour ce collectif.')
         return redirect(showUrl, 303)
       }
 
@@ -225,7 +235,7 @@ export default createController(routes.collectifs, {
       const showUrl = routes.collectifs.show.href({ slug: collectif.slug })
       const existing = await findMembership(db, actor.id, collectif.id)
       if (existing?.status === 'pending') {
-        session.flash('notice', 'Vous avez déjà une demande en cours pour ce collectif.')
+        session.flash('refusal', 'Vous avez déjà une demande en cours pour ce collectif.')
         return redirect(showUrl, 303)
       }
 

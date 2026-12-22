@@ -17,6 +17,7 @@ import {
   canExportInventoryOf,
   canImportInto,
   canLeaveCollectif,
+  canManageAvailability,
   canManageCategories,
   canManageCollectifLocations,
   canManageKit,
@@ -34,7 +35,9 @@ import {
   canRequestResponsibility,
   canReviewAccounts,
   canReviewCollectifs,
+  canSeeAgenda,
   canSeeCollectifInventory,
+  canSeeFreeDays,
   canSeeFullAddress,
   canSeeItem,
   canSeeKit,
@@ -625,5 +628,48 @@ describe('permissions: kits (US-0.11.5)', () => {
     assert.equal(canSeeKit(moderator(), ofC), true)
     assert.equal(canSeeKit(user({ memberCollectifIds: new Set(['c1']) }), ofC), true)
     assert.equal(canSeeKit(user(), ofC), false)
+  })
+})
+
+describe('availability (US-1.4.1, US-1.4.2)', () => {
+  const ofC = { ownerCollectifId: 'c1', ownerUserId: null }
+  const ofU1 = { ownerCollectifId: null, ownerUserId: 'u1' }
+
+  it('is managed by the people of the collectif and the admins, or by the person', () => {
+    assert.equal(canManageAvailability(user({ memberCollectifIds: new Set(['c1']) }), ofC), true)
+    assert.equal(canManageAvailability(user({ isAdmin: true }), ofC), true)
+    assert.equal(canManageAvailability(user(), ofC), false)
+    assert.equal(canManageAvailability(moderator(), ofC), false)
+    assert.equal(canManageAvailability(user(), ofU1), true)
+    assert.equal(canManageAvailability(user({ id: 'u2' }), ofU1), false)
+    assert.equal(canManageAvailability(null, ofC), false)
+  })
+
+  it('shows the free days to whoever sees the item or its card, once turned on', () => {
+    const shown = {
+      owner_collectif_id: 'c1',
+      owner_user_id: null,
+      locationCollectifId: 'c1',
+      locationUserId: null,
+      ownerCollectifIds: [],
+      shows_availability: true,
+      archived_at: null,
+    }
+    const member = user({ memberCollectifIds: new Set(['c1']) })
+    assert.equal(canSeeFreeDays(member, shown), true)
+    assert.equal(canSeeFreeDays(moderator(), shown), true)
+    assert.equal(canSeeFreeDays(user(), shown), false)
+    assert.equal(canSeeFreeDays(user(), { ...shown, effectiveVisibility: 'public' }), true)
+    assert.equal(canSeeFreeDays(null, { ...shown, effectiveVisibility: 'public' }), false)
+    assert.equal(canSeeFreeDays(member, { ...shown, shows_availability: false }), false)
+    assert.equal(canSeeFreeDays(member, { ...shown, archived_at: new Date() }), false)
+  })
+
+  it('shows the agenda, names of outings included, to its managers and the staff only', () => {
+    assert.equal(canSeeAgenda(user({ memberCollectifIds: new Set(['c1']) }), ofC), true)
+    assert.equal(canSeeAgenda(moderator(), ofC), true)
+    assert.equal(canSeeAgenda(user(), ofC), false)
+    assert.equal(canSeeAgenda(user({ id: 'u2' }), ofU1), false)
+    assert.equal(canSeeAgenda(null, ofU1), false)
   })
 })

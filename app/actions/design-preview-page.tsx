@@ -1,15 +1,44 @@
 import type { Handle } from 'remix/component'
 
+import { daysFrom } from '../days.ts'
 import { routes } from '../routes.ts'
 import type { Theme } from '../theme.ts'
+import { ActionMenu } from '../ui/action-menu.tsx'
+import { FreeCell } from '../ui/availability.tsx'
 import { SelectField, TextArea, TextField } from '../ui/form.tsx'
 import { Icon, IconLink } from '../ui/icons.tsx'
 import { ActiveFilters, ViewSwitch } from '../ui/item-table.tsx'
 import { Layout, ThemeSwitch, type Viewer } from '../ui/layout.tsx'
 import { StatusBadge } from '../ui/status-badge.tsx'
 import { Tabs } from '../ui/tabs.tsx'
+import type { FreeDays, FreeDaysView } from './availability/free-days.ts'
+import { FreeDaysSection } from './availability/free-days-view.tsx'
 import { PiecesList } from './items/pieces/pieces-list.tsx'
 import { piecePlacesOf } from './items/pieces/rows.ts'
+
+/** April 2027 with every level of availability, three days gone by and three chosen. */
+function freeDaysSample(view: FreeDaysView): FreeDays {
+  const month = '2027-04-01'
+  return {
+    itemId: 'exemple',
+    view,
+    month,
+    today: '2027-04-04',
+    total: 6,
+    days: daysFrom(month, 30).map((day, index) => ({
+      day,
+      free: index < 3 ? null : ([6, 6, 4, 0, 2][index % 5] ?? 6),
+    })),
+    asked: { quantity: 2, first: '2027-04-10', last: '2027-04-12', free: 4 },
+    form: { quantity: '2', first: '2027-04-10', last: '2027-04-12' },
+    previousHref: null,
+    nextHref: '#',
+    viewHref: () => '#',
+    dayHref: () => '#',
+    noteHref: null,
+    agendaHref: null,
+  }
+}
 
 /** Colour tokens shown as swatches, by group. */
 const colourGroups: { title: string; tokens: string[] }[] = [
@@ -236,6 +265,20 @@ export function DesignPreviewPage(handle: Handle<{ viewer: Viewer; theme?: Theme
           <IconLink icon="remove" label="Supprimer" danger href={here} />
           <IconLink icon="add" label="Ajouter du matériel" primary href={here} />
         </div>
+        <div class="preview-row">
+          <a class="text-action" href={here}>
+            <Icon name="add" />
+            Action discrète
+          </a>
+          <ActionMenu
+            label="Autres actions sur cet exemple"
+            entries={[
+              { label: 'Modifier', href: here },
+              { label: 'Archiver…', href: here },
+              { label: 'Supprimer…', href: here, danger: true },
+            ]}
+          />
+        </div>
         <p class="status">Survol, appui et focus clavier : passez la souris ou tabulez.</p>
 
         <h2>Champs</h2>
@@ -293,6 +336,26 @@ export function DesignPreviewPage(handle: Handle<{ viewer: Viewer; theme?: Theme
           <kbd>⌘K</kbd>
         </div>
 
+        <h2>Disponibilité</h2>
+        <div class="agenda-scroll">
+          <table class="agenda-table">
+            <caption class="visually-hidden">Exemplaires libres</caption>
+            <tbody>
+              <tr>
+                <th scope="row">Lyre</th>
+                {[6, 6, 4, 0, 0, 2, 6].map((free, index) => (
+                  <FreeCell free={free} total={6} current={index === 1} />
+                ))}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="detail">
+          <FreeDaysSection data={freeDaysSample('mois')} askHref="#" />
+          <FreeDaysSection data={freeDaysSample('barres')} askHref="#" />
+        </div>
+
         <h2>Liste</h2>
         <div class="index-results">
           <div class="results-bar">
@@ -316,7 +379,7 @@ export function DesignPreviewPage(handle: Handle<{ viewer: Viewer; theme?: Theme
                   </a>
                 </th>
                 <th scope="col">Catégorie</th>
-                <th scope="col">Propriétaire</th>
+                <th scope="col">Appartient à</th>
                 <th scope="col">Ville</th>
                 <th scope="col">Statut</th>
                 <th scope="col" class="num">
@@ -331,7 +394,7 @@ export function DesignPreviewPage(handle: Handle<{ viewer: Viewer; theme?: Theme
                     <a href={here}>{row.name}</a>
                   </td>
                   <td data-label="Catégorie">{row.category}</td>
-                  <td data-label="Propriétaire">{row.owner}</td>
+                  <td data-label="Appartient à">{row.owner}</td>
                   <td data-label="Ville">{row.city}</td>
                   <td data-label="Statut">
                     {row.status ? <StatusBadge status={row.status} /> : null}
@@ -397,7 +460,7 @@ export function DesignPreviewPage(handle: Handle<{ viewer: Viewer; theme?: Theme
             <dl class="facts">
               <dt>Appartient à</dt>
               <dd>Collecti’FROG</dd>
-              <dt>Rangé à</dt>
+              <dt>Lieu</dt>
               <dd>Local du Blosne · Rennes</dd>
               <dt>Quantité</dt>
               <dd>12</dd>

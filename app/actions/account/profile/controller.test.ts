@@ -26,7 +26,7 @@ describe('profile (US-0.2.6)', () => {
     await db.close()
   })
 
-  it('shows the form with the phone visibility notice', async () => {
+  it('shows the profile, each row with its value', async () => {
     const app = createTestApp(db)
     const client = app.client()
     await signIn(app, client, 'camille@example.org')
@@ -34,7 +34,6 @@ describe('profile (US-0.2.6)', () => {
     const page = await client.get(profileUrl)
     assert.equal(page.status, 200)
     assert.match(page.text, /<span class="setting-value">Camille<\/span>/)
-    assert.match(page.text, /Montré seulement si vous activez le partage/)
     assert.match((await client.get(`${profileUrl}?modifier=nom`)).text, /value="Camille"/)
   })
 

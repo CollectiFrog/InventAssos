@@ -18,23 +18,16 @@ export interface QueuePageProps {
   pending: User[]
   pendingCollectifs: PendingCollectif[]
   pendingResponsibles: PendingResponsible[]
-  notice?: string
 }
 
 /** Administration › Demandes: every pending request in one place (US-0.3.7). */
 export function QueuePage(handle: Handle<QueuePageProps>) {
   return () => {
-    const { viewer, csrfToken, pending, pendingCollectifs, pendingResponsibles, notice } =
-      handle.props
+    const { viewer, csrfToken, pending, pendingCollectifs, pendingResponsibles } = handle.props
     return (
       <Layout title="Administration" viewer={viewer} section="admin">
         <h1 class="visually-hidden">Administration</h1>
         <AdminTabs current="requests" viewer={viewer} />
-        {notice ? (
-          <p class="notice notice-success" role="status">
-            {notice}
-          </p>
-        ) : null}
         <ul class="summary" aria-label="Demandes en attente">
           <li>
             <a href="#comptes">{plural(pending.length, 'compte', 'comptes')}</a>
@@ -188,22 +181,16 @@ export interface AccountsPageProps {
   disabled: AccountRow[]
   /** Accounts inactive for 2 years whose deletion an obstacle blocks (US-1.0.6). */
   blockedInactive?: BlockedInactiveAccount[]
-  notice?: string
 }
 
 /** Administration › Comptes: active accounts to disable, disabled ones to re-enable. */
 export function AccountsPage(handle: Handle<AccountsPageProps>) {
   return () => {
-    const { viewer, csrfToken, active, disabled, blockedInactive = [], notice } = handle.props
+    const { viewer, csrfToken, active, disabled, blockedInactive = [] } = handle.props
     return (
       <Layout title="Comptes" viewer={viewer} section="admin">
         <h1 class="visually-hidden">Administration</h1>
         <AdminTabs current="accounts" viewer={viewer} />
-        {notice ? (
-          <p class="notice notice-success" role="status">
-            {notice}
-          </p>
-        ) : null}
         {blockedInactive.length > 0 ? (
           <>
             <h2 id="comptes-inactifs">Comptes inactifs à régler</h2>

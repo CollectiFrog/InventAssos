@@ -96,7 +96,7 @@ describe('sharing beyond one’s collectifs (US-1.3)', () => {
     assert.equal(saved.status, 303)
     const card = await zoec.get(itemPage())
     assert.equal(card.status, 200)
-    assert.match(card.text, /Partagé par/)
+    assert.match(card.text, /Contacter le propriétaire/)
     assert.match(card.text, /Écrire à Frog/)
     assert.doesNotMatch(card.text, /Local secret|Historique|exemplaires|12 rue Secrète/)
     assert.match(await searchNames(zoec), /Enceinte/)
@@ -143,7 +143,7 @@ describe('sharing beyond one’s collectifs (US-1.3)', () => {
     assert.equal((await monac.get(sharingForm())).status, 403)
     assert.match(
       (await rital.get(routes.collectifs.show.href({ slug: frog.slug }))).text,
-      /Partage/,
+      /Qui voit le matériel/,
     )
   })
 
@@ -189,8 +189,8 @@ describe('sharing beyond one’s collectifs (US-1.3)', () => {
     assert.equal(card.status, 200)
     assert.doesNotMatch(card.text, /Chez Mia/)
     const settings = (await miac.get(routes.account.profile.index.href())).text
-    assert.match(settings, /Mon matériel perso/)
-    assert.match(settings, /avec\s+votre nom/)
+    assert.match(settings, /Mon matériel visible par/)
+    assert.match(settings, /selected>Tous les membres \(mon nom, photos, ville\)/)
     // The home page announces the change while it is new.
     assert.match((await zoec.get(routes.home.href())).text, /Nouveau : vous pouvez partager/)
     // Mia's data copy says what she chose.

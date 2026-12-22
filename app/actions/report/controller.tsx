@@ -25,7 +25,8 @@ export default createController(routes.report, {
           csrfToken={getCsrfToken(context)}
           values={{}}
           errors={{}}
-          notice={typeof notice === 'string' ? notice : undefined}
+          // The layout shows it to signed-in people; a visitor has no shell.
+          notice={context.currentUser === null && typeof notice === 'string' ? notice : undefined}
         />,
       )
     },

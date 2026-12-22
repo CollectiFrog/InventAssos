@@ -2,13 +2,18 @@ import type { Handle } from 'remix/component'
 
 import { type ItemSort, type ItemSummary, itemSortColumns } from '../data/items.ts'
 import { routes } from '../routes.ts'
+import { FreeInStayCount, FreeStrip, type StayResults, StripDays } from './availability.tsx'
 import { Icon } from './icons.tsx'
 
-/** How a list of items shows: a dense table (default on computers) or cards (ADR 0022). */
-export type ItemView = 'liste' | 'grille'
+/**
+ * How a list of items shows: a dense table (default on computers), cards (ADR 0022), or, for an
+ * owner's own list, the agenda of what is free each day (US-1.4.2).
+ */
+export type ItemView = 'liste' | 'grille' | 'agenda'
 
-/** Reads `?vue=`; anything but "grille" is the table. */
-export function parseItemView(value: string | null): ItemView {
+/** Reads `?vue=`; the table for anything unknown, or for an agenda where there is none. */
+export function parseItemView(value: string | null, hasAgenda = false): ItemView {
+  if (value === 'agenda' && hasAgenda) return 'agenda'
   return value === 'grille' ? 'grille' : 'liste'
 }
 
@@ -29,7 +34,7 @@ export function sortParam(sort: ItemSort): string {
 const headers: { column: ItemSort['column']; label: string; numeric?: boolean }[] = [
   { column: 'nom', label: 'Nom' },
   { column: 'categorie', label: 'Catégorie' },
-  { column: 'proprietaire', label: 'Propriétaire' },
+  { column: 'proprietaire', label: 'Appartient à' },
   { column: 'ville', label: 'Ville' },
   { column: 'quantite', label: 'Qté', numeric: true },
 ]
@@ -41,6 +46,15 @@ export interface ItemTableProps {
   sort: ItemSort
   /** URL of the same list sorted otherwise. */
   sortHref: (sort: ItemSort) => string
+  /** What is free over chosen dates (US-1.4.6): two columns in place of the category and quantity. */
+  free?: StayResults
+}
+
+/** The item's page, with the dates searched when it shows its availability. */
+export function itemHref(itemId: string, results?: StayResults): string {
+  const path = routes.items.show.href({ itemId })
+  if (!results?.byItem.has(itemId)) return path
+  return `${path}?${new URLSearchParams({ du: results.stay.first, au: results.stay.last })}`
 }
 
 /**
@@ -49,13 +63,16 @@ export interface ItemTableProps {
  */
 export function ItemTable(handle: Handle<ItemTableProps>) {
   return () => {
-    const { items, caption, sort, sortHref } = handle.props
+    const { items, caption, sort, sortHref, free } = handle.props
+    const shown = free
+      ? headers.filter(({ column }) => column !== 'categorie' && column !== 'quantite')
+      : headers
     return (
       <table class="data-table item-table">
         <caption class="visually-hidden">{caption}</caption>
         <thead>
           <tr>
-            {headers.map((header) => {
+            {shown.map((header) => {
               const current = sort.column === header.column
               const next = { column: header.column, descending: current && !sort.descending }
               return (
@@ -71,22 +88,42 @@ export function ItemTable(handle: Handle<ItemTableProps>) {
                 </th>
               )
             })}
+            {free ? (
+              <>
+                <th scope="col">Libres</th>
+                <th scope="col" class="strip-cell">
+                  <span class="visually-hidden">Libres par jour</span>
+                  <StripDays results={free} />
+                </th>
+              </>
+            ) : null}
           </tr>
         </thead>
         <tbody>
           {items.map((item) => (
             <tr key={item.id}>
               <td data-label="Nom" class="cell-name">
-                <a href={routes.items.show.href({ itemId: item.id })}>
+                <a href={itemHref(item.id, free)}>
                   <strong>{item.name}</strong>
                 </a>
               </td>
-              <td data-label="Catégorie">{item.categoryName}</td>
-              <td data-label="Propriétaire">{item.ownerName}</td>
+              {free ? null : <td data-label="Catégorie">{item.categoryName}</td>}
+              <td data-label="Appartient à">{item.ownerName}</td>
               <td data-label="Ville">{item.city}</td>
-              <td data-label="Quantité" class="num">
-                {item.quantity}
-              </td>
+              {free ? (
+                <>
+                  <td data-label="Libres" class="stay-count">
+                    <FreeInStayCount free={free.byItem.get(item.id)} quantity={item.quantity} />
+                  </td>
+                  <td class="strip-cell">
+                    <FreeStrip results={free} free={free.byItem.get(item.id)} />
+                  </td>
+                </>
+              ) : (
+                <td data-label="Quantité" class="num">
+                  {item.quantity}
+                </td>
+              )}
             </tr>
           ))}
         </tbody>
@@ -95,22 +132,31 @@ export function ItemTable(handle: Handle<ItemTableProps>) {
   }
 }
 
-/** « Liste | Grille », as two links keeping the rest of the URL. */
+const viewLabels = {
+  liste: { icon: 'list', label: 'Liste' },
+  grille: { icon: 'grid', label: 'Grille' },
+  agenda: { icon: 'calendar', label: 'Agenda' },
+} as const
+
+/** « Liste | Grille | Agenda », as links keeping the rest of the URL. */
 export function ViewSwitch(
-  handle: Handle<{ view: ItemView; hrefFor: (view: ItemView) => string }>,
+  handle: Handle<{
+    view: ItemView
+    /** The views offered; « Agenda » only on an owner's own list. */
+    views?: readonly ItemView[]
+    hrefFor: (view: ItemView) => string
+  }>,
 ) {
   return () => {
-    const { view, hrefFor } = handle.props
+    const { view, views = ['liste', 'grille'], hrefFor } = handle.props
     return (
       <nav aria-label="Affichage" class="view-switch">
-        <a href={hrefFor('liste')} aria-current={view === 'liste' ? 'page' : undefined}>
-          <Icon name="list" />
-          Liste
-        </a>
-        <a href={hrefFor('grille')} aria-current={view === 'grille' ? 'page' : undefined}>
-          <Icon name="grid" />
-          Grille
-        </a>
+        {views.map((one) => (
+          <a href={hrefFor(one)} aria-current={view === one ? 'page' : undefined}>
+            <Icon name={viewLabels[one].icon} />
+            {viewLabels[one].label}
+          </a>
+        ))}
       </nav>
     )
   }

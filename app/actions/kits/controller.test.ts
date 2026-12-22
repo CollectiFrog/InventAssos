@@ -68,7 +68,7 @@ describe('kits, « lots » (US-0.11.5)', () => {
     const list = (await rita.get(routes.kits.index.href())).text
     assert.match(
       list,
-      /LOT-A valise rouge<\/a><\/td><td>Frog<\/td><td>Local · Rennes<\/td><td>8<\/td>/,
+      /LOT-A valise rouge<\/a><\/td><td[^>]*>Frog<\/td><td[^>]*>Local · Rennes<\/td><td[^>]*>8<\/td>/,
     )
   })
 
@@ -104,6 +104,31 @@ describe('kits, « lots » (US-0.11.5)', () => {
     await assert.rejects(
       db.exec(sql`update item_units set location_id = ${local.id} where kit_id = ${kitId}`),
     )
+  })
+
+  it('says whose it is and where, and opens each form from « ⋯ » (ADR 0045)', async () => {
+    const kitId = await createKit()
+    await rita.post(routes.kits.add.href({ kitId }), { itemId: strips.id, count: '2' })
+    const show = routes.kits.show.href({ kitId })
+    const html = (await rita.get(show)).text
+    assert.match(html, /<dt>Appartient à<\/dt><dd>Frog<\/dd><dt>Lieu<\/dt><dd><a [^>]*>Local<\/a>/)
+    assert.doesNotMatch(html, /id="formulaire"/)
+    assert.match(html, /<summary class="danger-link">Défaire le lot…<\/summary>/)
+    for (const [action, field] of [
+      ['deplacer', 'locationId'],
+      ['sortir', 'takeItemId'],
+      ['renommer', 'label'],
+      ['ajouter', 'itemId'],
+    ]) {
+      assert.match(html, new RegExp(`href="${show}\\?action=${action}#formulaire"`))
+      const open = (await rita.get(`${show}?action=${action}`)).text
+      assert.match(open, new RegExp(`<form[^>]*id="formulaire"[^>]*>.*name="${field}"`, 's'))
+    }
+    assert.doesNotMatch((await rita.get(`${show}?action=nimporte`)).text, /id="formulaire"/)
+    // A refused form stays open with its error.
+    const refused = await rita.post(routes.kits.rename.href({ kitId }), { label: '' })
+    assert.equal(refused.status, 400)
+    assert.match(refused.text, /id="formulaire".*Un nom de 1 à 60 caractères/s)
   })
 
   it('takes pieces out, renames, then dissolves the kit, whose name becomes free', async () => {

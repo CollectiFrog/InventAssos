@@ -50,7 +50,7 @@ export default createController(routes.admin.responsibles, {
         user?.status !== 'active' ||
         collectif?.status !== 'active'
       ) {
-        session.flash('notice', 'Cette demande a déjà été traitée.')
+        session.flash('refusal', 'Cette demande a déjà été traitée.')
         return redirect(queueUrl, 303)
       }
       // A moderator never approves their own request (security review of V0.8).
@@ -86,7 +86,7 @@ export default createController(routes.admin.responsibles, {
       const user = await findUserById(db, params.userId)
       const collectif = await findCollectifById(db, params.collectifId)
       if (request?.status !== 'pending' || user === null || collectif === null) {
-        session.flash('notice', 'Cette demande a déjà été traitée.')
+        session.flash('refusal', 'Cette demande a déjà été traitée.')
         return redirect(queueUrl, 303)
       }
 
@@ -121,7 +121,7 @@ export default createController(routes.admin.responsibles, {
       const user = await findUserById(db, params.userId)
       const link = await findResponsible(db, params.userId, params.collectifId)
       if (collectif === null || user === null || link?.status !== 'active') {
-        session.flash('notice', 'Cette personne n’est pas responsable de ce collectif.')
+        session.flash('refusal', 'Cette personne n’est pas responsable de ce collectif.')
         return redirect(queueUrl, 303)
       }
       // A moderator never takes the role from an admin or another moderator.
@@ -137,7 +137,7 @@ export default createController(routes.admin.responsibles, {
       const replacementEmail = parsed.ok ? parsed.value.replacementEmail : null
       const replacement = replacementEmail ? await findUserByEmail(db, replacementEmail) : null
       if (replacementEmail && (replacement?.status !== 'active' || replacement.id === user.id)) {
-        session.flash('notice', 'Le remplaçant doit être un autre utilisateur validé.')
+        session.flash('refusal', 'Le remplaçant doit être un autre utilisateur validé.')
         return redirect(backUrl, 303)
       }
       // Nor names themselves as the replacement.
@@ -176,7 +176,7 @@ export default createController(routes.admin.responsibles, {
       } catch (error) {
         if (!(error instanceof RemovalRefused)) throw error
         session.flash(
-          'notice',
+          'refusal',
           'C’est le dernier responsable : indiquez un remplaçant pour pouvoir le retirer.',
         )
         return redirect(backUrl, 303)

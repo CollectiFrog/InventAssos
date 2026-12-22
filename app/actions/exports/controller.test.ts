@@ -201,14 +201,11 @@ describe('export equipment as CSV (US-0.10.4)', () => {
 
   it('offers the export button to responsibles only', async () => {
     const page = (await rita.get(routes.collectifs.show.href({ slug: frog.slug }))).text
-    assert.match(page, /Exporter \(CSV\)/)
+    assert.match(page, /Exporter le matériel \(CSV\)/)
     const sami = app.client()
     await signIn(app, sami, 'sami@example.org')
     const memberPage = (await sami.get(routes.collectifs.show.href({ slug: frog.slug }))).text
-    assert.doesNotMatch(memberPage, /Exporter \(CSV\)/)
-    assert.match(
-      (await sami.get(routes.items.index.href())).text,
-      /Exporter le matériel qui m’appartient/,
-    )
+    assert.doesNotMatch(memberPage, /Exporter le matériel \(CSV\)/)
+    assert.match((await sami.get(routes.items.index.href())).text, /Exporter ce qui m’appartient/)
   })
 })

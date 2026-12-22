@@ -85,6 +85,12 @@
   --status-broken: light-dark(#b42318, #f47067);
   --status-reserved: light-dark(#0b5cb5, #6cb6ff);
   --status-archived: light-dark(#5c6067, #9a9fa8);
+  /* Availability (ADR 0044): all free, part of it, nothing. Fills; numbers use the status colours. */
+  --free-all: light-dark(#0b5cb5, #6cb6ff);
+  --free-some: light-dark(#c98a1a, #d9a531);
+  --free-none: light-dark(#b42318, #f47067);
+  --agenda-name: 13rem;
+  --agenda-day: 1.7rem;
   --tint: 12%;
   /* A QR code scans as dark modules on light paper only: the same in both themes (US-1.1.2). */
   --qr-ink: #000000;
@@ -189,6 +195,15 @@
     --control: var(--touch);
     --button: var(--touch);
     --row-height: var(--touch);
+  }
+}
+
+/* Phones (ADR 0045): what is seen shrinks, what the finger hits keeps --touch (phone.css). */
+@media (max-width: 719px) {
+  :root {
+    --control: 40px;
+    --button: 32px;
+    --tap: 6px; /* (--touch - --button) / 2, on every side of a button */
   }
 }
 

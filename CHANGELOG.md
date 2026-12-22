@@ -6,6 +6,45 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-22
+
+### Added
+
+- **Agenda**: a new view of a collectif's equipment, and of yours in **Mon matériel**: how many of each item are free each day over four weeks, which lots are out and for what. **+ Sortie** notes lots or a number of pieces as taken between two dates; a lot already taken is refused.
+- **Availability is your choice**: no item shows it until you turn it on, from its page or for several at once under the agenda.
+- **Free days on an item's page**, once its owner shows them, as a month or as bars: numbers only, never what an outing is for.
+- **Search with dates**, or without as before: each result then says how many are free over the whole period, with two weeks as a coloured line; « ? » when its owner does not show it.
+- **Ask with dates**: choose a quantity and dates, see how many are free over the whole stay, and write to the owner with the message already filled in; your own equipment leads to **+ Sortie** instead.
+
+### Changed
+
+- The page of an item shared with you has the same layout and the same contact panel as any other item.
+- **On a phone, far more fits on a screen**: smaller buttons, still as easy to touch, two-line rows, and the photo beside an item's facts.
+- **One « ⋯ » menu** holds what you do to an item, a lot, a collectif or a member (edit, archive, export, labels, sharing…); what deletes is last, in red, and asks first.
+- On a phone, the search has one **Filtrer et trier** button: lists for the category, collectif, city, sort and view, applied together.
+- A lot is moved, renamed, emptied or dissolved from its « ⋯ » menu; **Lots** is now a tab of **Mon matériel**.
+- **Mon compte** says each setting in a few words instead of paragraphs; on a phone it also holds the legal pages, no longer at the foot of every screen.
+- The same words everywhere: « Appartient à » and « Lieu », for items, pieces, lots and places.
+- A lot noted as out today or later cannot be dissolved until those outings are deleted.
+- Accepting a deletion request, dissolving a lot, leaving a collectif and deleting a place now ask first, and say what will be lost.
+- The search also finds a piece's label and serial number, and a code typed from a QR label opens its piece.
+- A form with errors lists them at the top, each a link to its field; the tab's title says « Erreur ».
+- A phone number is always a link to call or send an SMS.
+- The browser tab says which view is open: « Lieux · Les Grenouilles », « Agenda · Mon matériel ».
+
+### Fixed
+
+- **Retour** on an item shared with you goes back to your search with its filters, instead of an empty one.
+- **Retour** goes to the list you came from or to the parent page: it no longer reopens the form you just left, nor sends you back and forth between an item and its collectif.
+- Every action now shows its result, on lots too, and a refusal looks like an error instead of a success.
+- An unknown address shows « Page introuvable » in French, with the menu.
+- On a phone, no page is wider than the screen any more: members, lots and the administration tables show one block per row.
+- On a phone, the whole row opens an item or a lot.
+- On a phone, the keyboard no longer reaches a field hidden under the bottom bars, and « Enregistrer » leaves the room to the form when the screen is low.
+- Lists ignore accents when sorting: « Écran » comes before « Enceinte ».
+- « Annuler » is a button beside « Archiver », « Déplacer » and « Créer le lot », no longer a link touching them.
+- The directory shows whether you are a member or a responsible of each of your collectifs.
+
 ## [1.3.0] - 2026-12-21
 
 Includes the catalogue of models planned for V1.2, which has no release of its own.
@@ -261,7 +300,8 @@ Includes the catalogue of models planned for V1.2, which has no release of its o
 [X.Y.Z]: https://github.com/CollectiFrog/InventAssos/compare/vX.Y.(Z-1)...vX.Y.Z
 -->
 
-[Unreleased]: https://github.com/CollectiFrog/InventAssos/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/CollectiFrog/InventAssos/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/CollectiFrog/InventAssos/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/CollectiFrog/InventAssos/compare/v1.1.0...v1.3.0
 [1.1.0]: https://github.com/CollectiFrog/InventAssos/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/CollectiFrog/InventAssos/compare/v0.13.0...v1.0.0

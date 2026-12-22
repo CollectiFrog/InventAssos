@@ -112,14 +112,13 @@ interface PreviewPageProps {
   plan: ImportPlan
   view: View
   page: number
-  notice?: string
   error?: string
 }
 
 /** Step 4 (US-0.10.2): what the import will do, counts first, then the rows; nothing written yet. */
 function PreviewPage(handle: Handle<PreviewPageProps>) {
   return () => {
-    const { viewer, csrfToken, pending, location, plan, view, page, notice, error } = handle.props
+    const { viewer, csrfToken, pending, location, plan, view, page, error } = handle.props
     const { counts } = plan
     const shown = rowsOf(plan, view)
     const pageCount = Math.max(1, Math.ceil(shown.length / pageSize))
@@ -138,11 +137,6 @@ function PreviewPage(handle: Handle<PreviewPageProps>) {
         location={location}
         steps={importSteps(4, pending.id)}
       >
-        {notice ? (
-          <p class="notice notice-success" role="status">
-            {notice}
-          </p>
-        ) : null}
         {error ? (
           <p class="notice notice-error" role="alert">
             {error}
@@ -441,7 +435,6 @@ async function render(
           ? 'avertissements'
           : 'toutes'
   const page = Math.max(1, Math.min(1000, Number.parseInt(params.get('page') ?? '1', 10) || 1))
-  const notice = context.session.get('notice')
   return context.render(
     <PreviewPage
       viewer={viewerOf(context)}
@@ -451,7 +444,6 @@ async function render(
       plan={plan}
       view={view}
       page={page}
-      notice={typeof notice === 'string' ? notice : undefined}
       error={options.error}
     />,
     { status: options.status ?? 200 },

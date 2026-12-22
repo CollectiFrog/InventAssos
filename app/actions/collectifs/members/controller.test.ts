@@ -132,7 +132,7 @@ describe('collectif members (US-0.8.3, US-0.8.4, US-0.8.7)', () => {
     assert.doesNotMatch(page, /Demander à rejoindre/)
     assert.doesNotMatch(page, /Ajouter un lieu/)
     const members = (await membersPage(ninaClient)).text
-    assert.match(members, /<td data-label="Rôle">Membre<\/td>/)
+    assert.match(members, /<td data-label="Rôle" class="cell-usual">Membre<\/td>/)
     assert.doesNotMatch(members, /Retirer Nina/)
     const search = (await ninaClient.get(routes.inventory.index.href())).text
     assert.match(search, /Console du FROG/)

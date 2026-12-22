@@ -6,7 +6,7 @@ import { saveTemplate } from '../../../data/import-templates.ts'
 import { type PendingImport, saveImportMapping } from '../../../data/imports.ts'
 import type { AppContext } from '../../../middleware/index.ts'
 import { routes } from '../../../routes.ts'
-import { CsrfField, ErrorSummary, type FieldErrors } from '../../../ui/form.tsx'
+import { CsrfField, ErrorSummary, type FieldErrors, hasErrors } from '../../../ui/form.tsx'
 import type { Viewer } from '../../../ui/layout.tsx'
 import { formValue } from '../../../validation.ts'
 import { viewerOf } from '../../viewer.ts'
@@ -63,26 +63,21 @@ interface ColumnsPageProps {
   /** The field chosen for each column, as submitted or saved. */
   choices: (string | null)[]
   errors: FieldErrors
-  notice?: string
 }
 
 /** Step 2 (US-0.10.1): the field each column of the file holds, guessed then the person's. */
 function ColumnsPage(handle: Handle<ColumnsPageProps>) {
   return () => {
-    const { viewer, csrfToken, pending, location, choices, errors, notice } = handle.props
+    const { viewer, csrfToken, pending, location, choices, errors } = handle.props
     const { header } = pending
     return (
       <ImportLayout
+        invalid={hasErrors(errors)}
         viewer={viewer}
         title="Colonnes du fichier"
         location={location}
         steps={importSteps(2, pending.id)}
       >
-        {notice ? (
-          <p class="notice notice-success" role="status">
-            {notice}
-          </p>
-        ) : null}
         <ErrorSummary errors={errors} />
         <p class="status">
           « {pending.fileName} » · {pending.rows.length.toLocaleString('fr-FR')}{' '}
@@ -227,7 +222,6 @@ async function render(
   errors: FieldErrors = {},
   status = Object.keys(errors).length > 0 ? 400 : 200,
 ) {
-  const notice = context.session.get('notice')
   return context.render(
     <ColumnsPage
       viewer={viewerOf(context)}
@@ -236,7 +230,6 @@ async function render(
       location={loaded.location}
       choices={choices}
       errors={errors}
-      notice={typeof notice === 'string' ? notice : undefined}
     />,
     { status },
   )

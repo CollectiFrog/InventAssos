@@ -54,14 +54,13 @@ async function render(
   { actor, piece, item }: { actor: CurrentUser; piece: ScannedPiece; item: ItemDetails },
   submitted?: PieceFormState & { action: PieceAction },
 ) {
-  const { db, session, url } = context
+  const { db, url } = context
   const manages = canChangeItem(actor, item) && piece.retiredAt === null
   const managesKits = manages && managesKitsOf(actor, item)
   const row = rowOfScanned(piece)
   const actions = manages ? scanActionsOf(row, managesKits) : []
   const asked = submitted?.action ?? url.searchParams.get('action')
   const action = actions.find((one) => one === asked)
-  const notice = session.get('notice')
   return context.render(
     <PiecePage
       viewer={viewerOf(context)}
@@ -82,7 +81,6 @@ async function render(
             }
           : undefined
       }
-      notice={typeof notice === 'string' ? notice : undefined}
     />,
     { status: submitted ? 400 : 200 },
   )

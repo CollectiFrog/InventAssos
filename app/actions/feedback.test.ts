@@ -5,7 +5,10 @@ import { after, before, beforeEach, describe, it } from 'remix/test'
 import { createTestApp, type TestApp } from '../../test/app.ts'
 import { signIn } from '../../test/auth.ts'
 import { openTestDatabase, resetDatabase } from '../../test/database.ts'
+import { createTestItem } from '../../test/items.ts'
+import { createTestLocation } from '../../test/locations.ts'
 import { createActiveUser } from '../../test/users.ts'
+import { createKit } from '../data/kits.ts'
 import { routes } from '../routes.ts'
 
 describe('clear feedback (US-0.7.7)', () => {
@@ -42,6 +45,59 @@ describe('clear feedback (US-0.7.7)', () => {
     assert.match(page, /« Son » descend d’une place\./)
   })
 
+  it('shows a refusal as an error, not as a success', async () => {
+    const camille = await createActiveUser(db, 'Camille B', 'b@example.org')
+    const garage = await createTestLocation(db, { userId: camille.id }, 'Garage')
+    await createTestItem(db, {
+      locationId: garage.id,
+      owner: { userId: camille.id },
+      createdBy: camille.id,
+    })
+    const client = app.client()
+    await signIn(app, client, 'b@example.org')
+    await client.post(routes.locations.remove.href({ locationId: garage.id }))
+    const page = (await client.get(routes.locations.index.href())).text
+    assert.match(page, /<p role="alert" class="notice notice-error">« Garage » contient du mat/)
+    assert.doesNotMatch(page, /notice-success/)
+  })
+
+  it('confirms on a page that has no message of its own, once', async () => {
+    const camille = await createActiveUser(db, 'Camille C', 'c@example.org')
+    const garage = await createTestLocation(db, { userId: camille.id }, 'Garage')
+    const owner = { userId: camille.id }
+    const kitId = await createKit(db, { owner, label: 'Valise', locationId: garage.id })
+    const client = app.client()
+    await signIn(app, client, 'c@example.org')
+    await client.post(routes.kits.rename.href({ kitId }), { label: 'Valise rouge' })
+    const url = routes.kits.show.href({ kitId })
+    const page = (await client.get(url)).text
+    assert.equal(page.match(/Lot renommé « Valise rouge »\./g)?.length, 1)
+    assert.doesNotMatch((await client.get(url)).text, /Lot renommé/)
+  })
+
+  it('asks before erasing a place, saying what is lost', async () => {
+    const camille = await createActiveUser(db, 'Camille D', 'd@example.org')
+    await createTestLocation(db, { userId: camille.id }, 'Garage')
+    const client = app.client()
+    await signIn(app, client, 'd@example.org')
+    const page = (await client.get(routes.locations.index.href())).text
+    const confirm = /<details class="confirm">(.*?)<\/details>/s.exec(page)?.[1] ?? ''
+    assert.match(confirm, /^<summary[^>]*title="Supprimer Garage…"/)
+    assert.match(confirm, /Le lieu, son adresse et ses notes seront effacés\./)
+    assert.match(confirm, /<button type="submit" class="danger">Supprimer « Garage »<\/button>/)
+  })
+
+  it('answers an unknown address with a page of the site, in French', async () => {
+    const client = app.client()
+    await signIn(app, client, 'camille@example.org')
+    for (const visitor of [client, app.client()]) {
+      const response = await visitor.get('/nexistepas')
+      assert.equal(response.status, 404)
+      assert.match(response.text, /<h1>Page introuvable<\/h1>/)
+      assert.match(response.text, /<a href="\/">Retour à l’accueil<\/a>/)
+    }
+  })
+
   it('proposes the next action when Rechercher has nothing, and a way out of a dead-end search', async () => {
     const client = app.client()
     await signIn(app, client, 'camille@example.org')
@@ -62,5 +118,20 @@ describe('clear feedback (US-0.7.7)', () => {
     assert.ok(form.indexOf('name="locationId"') > recap)
     assert.ok(form.indexOf('name="owner"') > recap)
     assert.ok(form.indexOf('<button type="submit">Ajouter</button>') > form.indexOf('name="owner"'))
+  })
+
+  it('lists the errors of a form as links to its fields, and says so in the title', async () => {
+    const client = app.client()
+    await signIn(app, client, 'camille@example.org')
+    const page = (
+      await client.post(routes.locations.create.action.href(), { owner: 'me', name: '', city: '' })
+    ).text
+    assert.match(page, /<title>Erreur : /)
+    assert.match(page, /<a href="#field-name">Nom : Ce champ est obligatoire\.<\/a>/)
+    const targets = [...page.matchAll(/href="#(field-[^"]+)"/g)].map((match) => match[1])
+    assert.equal(targets.length, 2)
+    for (const id of targets) assert.match(page, new RegExp(`id="${id}"`))
+    const blank = (await client.get(routes.locations.create.index.href())).text
+    assert.doesNotMatch(blank, /Erreur : /)
   })
 })

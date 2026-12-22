@@ -3,6 +3,7 @@ import type { Handle } from 'remix/component'
 import type { ScannedPiece } from '../../data/piece-codes.ts'
 import { formatPieceCode } from '../../qr/qr.ts'
 import { routes } from '../../routes.ts'
+import { hasErrors } from '../../ui/form.tsx'
 import { archiveReasonLabels, conditionLabels } from '../../ui/labels.ts'
 import { Layout, type Viewer } from '../../ui/layout.tsx'
 import { type PieceChoices, PieceForm, type PieceFormState } from '../items/pieces/piece-form.tsx'
@@ -20,7 +21,6 @@ export interface PiecePageProps {
   actions: PieceAction[]
   /** The form asked for. */
   open?: PieceFormState & { action: PieceAction; choices: PieceChoices }
-  notice?: string
 }
 
 /**
@@ -29,21 +29,21 @@ export interface PiecePageProps {
  */
 export function PiecePage(handle: Handle<PiecePageProps>) {
   return () => {
-    const { viewer, piece, item, row, actions, open, notice } = handle.props
+    const { viewer, piece, item, row, actions, open } = handle.props
     const here = routes.pieces.show.href({ code: piece.code })
     const itemHref = routes.items.show.href({ itemId: item.id })
     const reason = piece.retireReason as keyof typeof archiveReasonLabels | null
     return (
-      <Layout title={piece.label ?? item.name} viewer={viewer} back={itemHref}>
+      <Layout
+        invalid={hasErrors(open?.errors)}
+        title={piece.label ?? item.name}
+        viewer={viewer}
+        back={itemHref}
+      >
         <p class="status">Exemplaire de</p>
         <h1>
           <a href={itemHref}>{item.name}</a>
         </h1>
-        {notice ? (
-          <p class="notice notice-success" role="status">
-            {notice}
-          </p>
-        ) : null}
         {piece.retiredAt ? (
           <p class="notice">
             Retiré le {dateFormat.format(piece.retiredAt)}
@@ -70,7 +70,7 @@ export function PiecePage(handle: Handle<PiecePageProps>) {
               <dd>{piece.serialNumber}</dd>
             </>
           ) : null}
-          <dt>Rangé à</dt>
+          <dt>Lieu</dt>
           <dd>
             <a href={routes.locations.show.href({ locationId: piece.location.id })}>
               {piece.location.name}

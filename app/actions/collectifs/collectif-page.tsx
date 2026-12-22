@@ -4,11 +4,16 @@ import type { ItemSort, ItemSummary } from '../../data/items.ts'
 import type { CollectifPerson, MembershipRequest } from '../../data/members.ts'
 import type { Collectif, Location } from '../../data/tables.ts'
 import { routes } from '../../routes.ts'
+import { ActionMenu } from '../../ui/action-menu.tsx'
+import { Confirm } from '../../ui/confirm.tsx'
 import { CsrfField } from '../../ui/form.tsx'
-import { IconButton, IconLink } from '../../ui/icons.tsx'
+import { IconLink } from '../../ui/icons.tsx'
 import { ItemTable, type ItemView, ViewSwitch } from '../../ui/item-table.tsx'
 import { Layout, type Viewer } from '../../ui/layout.tsx'
+import { PhoneLinks } from '../../ui/phone.tsx'
 import { Tabs } from '../../ui/tabs.tsx'
+import type { AgendaData } from '../availability/agenda.ts'
+import { AgendaView } from '../availability/agenda-view.tsx'
 import { ItemList } from '../items/items-pages.tsx'
 
 /** The viewer's relation to the collectif, which decides the call to action. */
@@ -54,6 +59,8 @@ export interface CollectifPageProps {
   view: ItemView
   /** Grid view: signed small photos by item ID; absent when photos are off. */
   thumbnails?: ReadonlyMap<string, string>
+  /** Agenda view (US-1.4.2): what is free each day. */
+  agenda?: AgendaData
   /** This tab's URL with some parameters changed. */
   hrefWith: (changes: Record<string, string>) => string
   /** Items stored in its locations that belong to someone else (Matériel tab only). */
@@ -68,7 +75,6 @@ export interface CollectifPageProps {
   deletionRequests: DeletionRequest[]
   /** « Retour » on phones (`backHref`). */
   back: string
-  notice?: string
 }
 
 /** A collectif's page: header, then tabs Matériel, Lieux, Membres for its people. */
@@ -82,9 +88,11 @@ export function CollectifPage(handle: Handle<CollectifPageProps>) {
       collectif.city,
       inside ? `${p.items.length} ${p.items.length > 1 ? 'objets' : 'objet'}` : '',
     ].filter(Boolean)
+    const tabTitle =
+      p.tab === 'places' ? 'Lieux' : p.tab === 'people' ? 'Membres' : p.agenda ? 'Agenda' : null
     return (
       <Layout
-        title={collectif.name}
+        title={inside && tabTitle ? `${tabTitle} · ${collectif.name}` : collectif.name}
         viewer={p.viewer}
         section="collectifs"
         back={p.back}
@@ -92,6 +100,7 @@ export function CollectifPage(handle: Handle<CollectifPageProps>) {
           { label: 'Collectifs', href: routes.collectifs.index.href() },
           { label: collectif.name },
         ]}
+        actions={inside ? <CollectifMenu {...p} /> : null}
       >
         <div class="page-head">
           <div>
@@ -107,37 +116,7 @@ export function CollectifPage(handle: Handle<CollectifPageProps>) {
               </p>
             ) : null}
           </div>
-          {inside && (p.canEdit || p.canManageLocations || p.canShare) ? (
-            <div class="icon-toolbar">
-              {p.canShare ? (
-                <IconLink
-                  icon="people"
-                  label="Partage : qui voit le matériel"
-                  href={routes.collectifs.sharing.index.href({ slug })}
-                />
-              ) : null}
-              {p.canEdit ? (
-                <IconLink
-                  icon="edit"
-                  label="Modifier la présentation"
-                  href={routes.collectifs.edit.index.href({ slug })}
-                />
-              ) : null}
-              {p.canManageLocations ? (
-                <IconLink
-                  icon="upload"
-                  label="Importer un fichier"
-                  href={`${routes.imports.start.index.href()}?pour=collectif:${collectif.id}`}
-                />
-              ) : null}
-            </div>
-          ) : null}
         </div>
-        {p.notice ? (
-          <p class="notice notice-success" role="status">
-            {p.notice}
-          </p>
-        ) : null}
         {collectif.description ? <p class="prose">{collectif.description}</p> : null}
         {inside ? (
           <>
@@ -159,8 +138,8 @@ export function CollectifPage(handle: Handle<CollectifPageProps>) {
           </>
         ) : (
           <p class="status">
-            Le matériel, les lieux et les membres de ce collectif ne sont visibles que par ses
-            membres. Une fois votre demande acceptée par un responsable, vous verrez son inventaire.
+            Ses lieux, ses membres et le matériel qu’il ne partage pas sont visibles par ses membres
+            seulement.
           </p>
         )}
         {membership === 'pendingMember' ? (
@@ -192,6 +171,38 @@ export function CollectifPage(handle: Handle<CollectifPageProps>) {
   }
 }
 
+/** « ⋯ »: what its people do to the collectif itself. */
+function CollectifMenu(handle: Handle<CollectifPageProps>) {
+  return () => {
+    const { collectif, canShare, canEdit, canManageLocations, canExport, csrfToken } = handle.props
+    const { slug } = collectif
+    return (
+      <ActionMenu
+        label="Autres actions sur ce collectif"
+        entries={[
+          canShare && {
+            label: 'Qui voit le matériel',
+            href: routes.collectifs.sharing.index.href({ slug }),
+          },
+          canEdit && {
+            label: 'Modifier la présentation',
+            href: routes.collectifs.edit.index.href({ slug }),
+          },
+          canManageLocations && {
+            label: 'Importer un fichier',
+            href: `${routes.imports.start.index.href()}?pour=collectif:${collectif.id}`,
+          },
+          canExport && {
+            label: 'Exporter le matériel (CSV)',
+            action: routes.exports.collectif.href({ slug }),
+            csrfToken,
+          },
+        ]}
+      />
+    )
+  }
+}
+
 /**
  * « 3 objets »: the count under a tab, whose label already names the list (US-0.10.23).
  */
@@ -202,18 +213,8 @@ function countOf(count: number, one: string, many: string): string {
 /** Matériel: what the collectif owns, then what others deposited in its locations. */
 function ItemsTab(handle: Handle<CollectifPageProps>) {
   return () => {
-    const {
-      items,
-      deposits,
-      canAddItems,
-      canExport,
-      collectif,
-      csrfToken,
-      sort,
-      view,
-      thumbnails,
-      hrefWith,
-    } = handle.props
+    const { items, deposits, canAddItems, collectif, sort, view, thumbnails, agenda, hrefWith } =
+      handle.props
     return (
       <>
         <section aria-labelledby="materiel-collectif" class="index-results">
@@ -221,11 +222,11 @@ function ItemsTab(handle: Handle<CollectifPageProps>) {
             <h2 id="materiel-collectif" class="visually-hidden">
               Matériel du collectif
             </h2>
-            <p class="status">{countOf(items.length, 'objet', 'objets')}</p>
             {items.length > 0 ? (
               <ViewSwitch
                 view={view}
-                hrefFor={(next) => hrefWith({ vue: next === 'grille' ? 'grille' : '' })}
+                views={['liste', 'grille', 'agenda']}
+                hrefFor={(next) => hrefWith({ vue: next === 'liste' ? '' : next, debut: '' })}
               />
             ) : null}
             {canAddItems ? (
@@ -236,14 +237,10 @@ function ItemsTab(handle: Handle<CollectifPageProps>) {
                 href={`${routes.items.create.index.href()}?pour=collectif:${collectif.id}`}
               />
             ) : null}
-            {canExport ? (
-              <form method="post" action={routes.exports.collectif.href({ slug: collectif.slug })}>
-                <CsrfField token={csrfToken} />
-                <IconButton icon="download" label="Exporter (CSV)" />
-              </form>
-            ) : null}
           </div>
-          {items.length > 0 && view === 'grille' ? (
+          {items.length > 0 && agenda ? (
+            <AgendaView data={agenda} />
+          ) : items.length > 0 && view === 'grille' ? (
             <ItemList items={items} grid thumbnails={thumbnails} />
           ) : items.length > 0 ? (
             <ItemTable
@@ -266,10 +263,9 @@ function ItemsTab(handle: Handle<CollectifPageProps>) {
             </div>
           )}
         </section>
-        {deposits.length > 0 ? (
+        {deposits.length > 0 && !agenda ? (
           <section aria-labelledby="depots">
             <h2 id="depots">Déposé dans nos lieux · {deposits.length}</h2>
-            <p class="status">Du matériel rangé chez le collectif qui appartient à d’autres.</p>
             <ItemList items={deposits} />
           </section>
         ) : null}
@@ -305,7 +301,10 @@ function PlacesTab(handle: Handle<CollectifPageProps>) {
             {locations.map((location) => (
               <li key={location.id} class="card row">
                 <span>
-                  <a href={routes.locations.show.href({ locationId: location.id })}>
+                  <a
+                    class="card-link"
+                    href={routes.locations.show.href({ locationId: location.id })}
+                  >
                     {location.name}
                   </a>{' '}
                   · {location.city}
@@ -363,9 +362,7 @@ function PeopleTab(handle: Handle<CollectifPageProps>) {
                 <li key={request.userId} class="card row">
                   <span>
                     <strong>{request.name}</strong>{' '}
-                    <span class="status">
-                      demande à rejoindre le collectif · {dateFormat.format(request.requestedAt)}
-                    </span>
+                    <span class="status">{dateFormat.format(request.requestedAt)}</span>
                   </span>
                   <span class="actions">
                     <form
@@ -399,10 +396,7 @@ function PeopleTab(handle: Handle<CollectifPageProps>) {
         {deletionRequests.length > 0 ? (
           <section aria-labelledby="suppressions">
             <h2 id="suppressions">Demandes de suppression · {deletionRequests.length}</h2>
-            <p class="status">
-              Accepter supprime l’objet et son historique, définitivement. Pour du matériel vendu,
-              perdu ou cassé, refusez et archivez-le plutôt.
-            </p>
+            <p class="status">Vendu, perdu ou cassé ? Refusez et archivez-le plutôt.</p>
             <ul class="cards">
               {deletionRequests.map((request) => (
                 <li key={request.itemId} class="card row">
@@ -415,18 +409,17 @@ function PeopleTab(handle: Handle<CollectifPageProps>) {
                     </span>
                   </span>
                   <span class="actions">
-                    <form
-                      method="post"
+                    <Confirm
+                      label={`Supprimer ${request.itemName}…`}
                       action={routes.collectifs.deletions.approve.href({
                         slug,
                         itemId: request.itemId,
                       })}
+                      csrfToken={csrfToken}
+                      submit="Supprimer définitivement"
                     >
-                      <CsrfField token={csrfToken} />
-                      <button type="submit" class="danger">
-                        Supprimer {request.itemName}
-                      </button>
-                    </form>
+                      L’objet, ses exemplaires et son historique seront effacés.
+                    </Confirm>
                     <form
                       method="post"
                       action={routes.collectifs.deletions.reject.href({
@@ -445,12 +438,12 @@ function PeopleTab(handle: Handle<CollectifPageProps>) {
             </ul>
           </section>
         ) : null}
-        <section aria-labelledby="membres">
+        <section aria-labelledby="membres" class="index-results">
           <h2 id="membres" class="visually-hidden">
             Membres
           </h2>
           <p class="status">{countOf(people.length, 'membre', 'membres')}</p>
-          <table class="data-table">
+          <table class="data-table members-table">
             <caption class="visually-hidden">Membres de {collectif.name}</caption>
             <thead>
               <tr>
@@ -466,58 +459,49 @@ function PeopleTab(handle: Handle<CollectifPageProps>) {
             <tbody>
               {people.map((person) => (
                 <tr key={person.id}>
-                  <td data-label="Nom">
+                  <td data-label="Nom" class="cell-name">
                     <a href={routes.people.show.href({ userId: person.id })}>{person.name}</a>
                   </td>
-                  <td data-label="Rôle">{roleLabels[person.role]}</td>
+                  <td data-label="Rôle" class={person.role === 'member' ? 'cell-usual' : undefined}>
+                    {roleLabels[person.role]}
+                  </td>
                   {hasActions ? (
-                    <td data-label="Actions">
-                      <span class="actions">
-                        {canNameResponsibles && person.role === 'member' ? (
-                          <form
-                            method="post"
-                            action={routes.collectifs.members.promote.href({
-                              slug,
-                              userId: person.id,
-                            })}
-                          >
-                            <CsrfField token={csrfToken} />
-                            <button type="submit" class="secondary">
-                              Nommer {person.name} responsable
-                            </button>
-                          </form>
-                        ) : null}
-                        {canNameResponsibles &&
-                        person.role === 'responsible' &&
-                        person.id !== lastResponsible ? (
-                          <form
-                            method="post"
-                            action={routes.collectifs.members.demote.href({
-                              slug,
-                              userId: person.id,
-                            })}
-                          >
-                            <CsrfField token={csrfToken} />
-                            <button type="submit" class="secondary">
-                              Retirer le rôle de responsable à {person.name}
-                            </button>
-                          </form>
-                        ) : null}
-                        {canManageMembers && person.role === 'member' ? (
-                          <form
-                            method="post"
-                            action={routes.collectifs.members.remove.href({
-                              slug,
-                              userId: person.id,
-                            })}
-                          >
-                            <CsrfField token={csrfToken} />
-                            <button type="submit" class="secondary">
-                              Retirer {person.name}
-                            </button>
-                          </form>
-                        ) : null}
-                      </span>
+                    <td data-label="Actions" class="cell-actions">
+                      <ActionMenu
+                        label={`Actions : ${person.name}`}
+                        entries={[
+                          canNameResponsibles &&
+                            person.role === 'member' && {
+                              label: 'Nommer responsable',
+                              action: routes.collectifs.members.promote.href({
+                                slug,
+                                userId: person.id,
+                              }),
+                              csrfToken,
+                            },
+                          canNameResponsibles &&
+                            person.role === 'responsible' &&
+                            person.id !== lastResponsible && {
+                              label: 'Retirer le rôle de responsable',
+                              action: routes.collectifs.members.demote.href({
+                                slug,
+                                userId: person.id,
+                              }),
+                              csrfToken,
+                            },
+                          canManageMembers &&
+                            person.role === 'member' && {
+                              label: 'Retirer du collectif…',
+                              action: routes.collectifs.members.remove.href({
+                                slug,
+                                userId: person.id,
+                              }),
+                              csrfToken,
+                              confirm: { submit: `Retirer ${person.name}` },
+                              danger: true,
+                            },
+                        ]}
+                      />
                     </td>
                   ) : null}
                 </tr>
@@ -527,11 +511,13 @@ function PeopleTab(handle: Handle<CollectifPageProps>) {
           <dl class="facts">
             <dt>Téléphone de contact</dt>
             <dd>
-              {collectif.contact_phone === null
-                ? 'non renseigné'
-                : collectif.contact_phone_shared_at === null
-                  ? 'non partagé'
-                  : collectif.contact_phone}
+              {collectif.contact_phone === null ? (
+                'non renseigné'
+              ) : collectif.contact_phone_shared_at === null ? (
+                'non partagé'
+              ) : (
+                <PhoneLinks phone={collectif.contact_phone} />
+              )}
             </dd>
           </dl>
         </section>
@@ -544,16 +530,15 @@ function PeopleTab(handle: Handle<CollectifPageProps>) {
                 partir.
               </p>
             ) : (
-              <form method="post" action={routes.collectifs.members.leave.href({ slug })}>
-                <CsrfField token={csrfToken} />
-                <p class="status">
-                  Vous ne verrez plus son matériel, ses lieux ni ses membres. Votre propre matériel
-                  reste à vous.
-                </p>
-                <button type="submit" class="danger">
-                  Quitter « {collectif.name} »
-                </button>
-              </form>
+              <Confirm
+                label={`Quitter « ${collectif.name} »…`}
+                action={routes.collectifs.members.leave.href({ slug })}
+                csrfToken={csrfToken}
+                submit="Quitter le collectif"
+              >
+                Vous ne verrez plus son matériel, ses lieux ni ses membres. Votre propre matériel
+                reste à vous. Pour revenir, il faudra une nouvelle demande.
+              </Confirm>
             )}
           </section>
         ) : null}

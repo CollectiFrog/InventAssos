@@ -1,3 +1,4 @@
+import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 
 import { listCategories } from '../../data/categories.ts'
@@ -5,15 +6,20 @@ import { listCollectifs } from '../../data/collectifs.ts'
 import { isUuid } from '../../data/ids.ts'
 import {
   countVisibleItems,
+  findItemDetails,
   type InventoryFilters,
   listInventory,
   listInventoryCities,
 } from '../../data/items.ts'
 import { photoKeysOf } from '../../data/photos.ts'
-import { isActiveStaff, isValidatedUser, itemScopeOf } from '../../permissions.ts'
+import { findPieceByCode } from '../../data/piece-codes.ts'
+import { formatDays, today } from '../../days.ts'
+import { canSeeItem, isActiveStaff, isValidatedUser, itemScopeOf } from '../../permissions.ts'
 import { signedThumbnails } from '../../photos/store.ts'
+import { normalizePieceCode } from '../../qr/qr.ts'
 import { routes } from '../../routes.ts'
 import { type ActiveFilter, parseItemSort, parseItemView, sortParam } from '../../ui/item-table.tsx'
+import { loadStayResults, readStay } from '../availability/stay.ts'
 import { forbidden, requireUser } from '../guards.tsx'
 import { viewerOf } from '../viewer.ts'
 import { InventoryPage } from './inventory-page.tsx'
@@ -42,6 +48,18 @@ export default createController(routes.inventory, {
         collectifId: isUuid(read('collectif') ?? '') ? read('collectif') : undefined,
         city: read('ville'),
       }
+      // A code typed from a label opens its piece, if the person may see the item.
+      const code = normalizePieceCode(filters.query ?? '')
+      const piece = code === null ? null : await findPieceByCode(context.db, code)
+      const pieceItem = piece === null ? null : await findItemDetails(context.db, piece.itemId)
+      if (piece && pieceItem && !pieceItem.archived_at && canSeeItem(actor, pieceItem)) {
+        return redirect(routes.pieces.show.href({ code: piece.code }))
+      }
+      // Dates are optional (US-1.4.6): they hide nothing, they say what is free then.
+      const now = today()
+      const typed = { first: read('du') ?? '', last: read('au') ?? '' }
+      const dates = readStay(typed.first, typed.last, now)
+      const stay = typeof dates === 'string' ? null : dates
       const sort = parseItemSort(params.get('tri'))
       const view = parseItemView(params.get('vue'))
       const { db } = context
@@ -98,6 +116,10 @@ export default createController(routes.inventory, {
           removeHref: hrefWith({ collectif: '' }),
         },
         filters.city && { label: `Ville : ${filters.city}`, removeHref: hrefWith({ ville: '' }) },
+        stay && {
+          label: `Dates : ${formatDays(stay.first, stay.last)}`,
+          removeHref: hrefWith({ du: '', au: '' }),
+        },
       ].filter((filter): filter is ActiveFilter => Boolean(filter))
 
       return context.render(
@@ -108,6 +130,14 @@ export default createController(routes.inventory, {
           page={Math.min(page, pageCount)}
           pageCount={pageCount}
           filters={filters}
+          dates={{
+            ...typed,
+            earliest: now,
+            stay,
+            error: typeof dates === 'string' ? dates : undefined,
+          }}
+          free={stay && items.length > 0 ? await loadStayResults(db, items, stay, now) : undefined}
+          params={params}
           sort={sort}
           sortValue={sortParam(sort)}
           view={view}
