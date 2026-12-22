@@ -24,7 +24,7 @@ Pages and copy are in French; this page uses their French names.
 6. **My collectifs first**: every list shows only what the user may see — their collectifs'
    equipment and what they hold — and the search adds what others shared with them, as a card
    without the place ([ADR 0043](../../adr/0043-sharing-beyond-collectifs/)).
-7. **Plain French**, the words of the field ("Mon matériel", "Rangé à", "Appartient à").
+7. **Plain French**, the words of the field ("Mon matériel", "Appartient à", "Lieu"), the same on every page.
 8. **No client JavaScript, accessible**: plain links and forms (ADR 0015), WCAG AA.
 
 ## Site map
@@ -62,12 +62,13 @@ flowchart TB
 |--------------|----------------------------|------------------------------------------------------------------------------------|
 | Accueil      | `/`                        | search field, pending requests (admins, moderators), my collectifs, recent in them |
 | Rechercher   | `/inventaire`              | search field, then filter menus (category, my collectifs, city) over the results   |
-| Mon matériel | `/materiel`, tab `/lieux`  | what is stored in my locations: mine, my collectifs', borrowed; tab Lieux          |
+| Mon matériel | `/materiel`, tabs `/lots`, `/lieux` | what is stored in my locations: mine, my collectifs', borrowed; Lots; Lieux |
 | Collectifs   | `/collectifs`              | my collectifs, then the directory of all (name, city); request a new one           |
 | Administration | `/admin`                 | admins and moderators only: requests, accounts, collectifs, team, categories       |
 | *Top bar*    | `/compte/profil`           | phones only: the brand and the account (initials)                                  |
 
-- **Phone (< 720 px):** a tab bar fixed at the bottom with the four entries, icon and label.
+- **Phone (< 720 px):** a tab bar fixed at the bottom with the four entries, icon and label. No
+  footer once signed in: the legal pages end Mon compte (`siteLinks` in `app/ui/layout.tsx`).
 - **Computer (≥ 720 px):** the same `<nav>` becomes a left rail of 84 px (icon and label) up to
   1099 px, then a sidebar of 240 px with "Mes collectifs" shortcuts (5 at most, then "Tous").
   Computers have no top bar: search is the Rechercher entry, adding is in the pages, Mon compte is
@@ -79,14 +80,16 @@ flowchart TB
   current entry already says where one is. Other pages (a collectif, an item, a form) show theirs.
 - **Administration** is a fifth navigation entry for admins and moderators only, in the sidebar,
   the rail and the phone's tab bar ([ADR 0033](../../adr/0033-administration-in-the-navigation/)).
-- **Actions on an object** are square icon buttons (`IconLink`, `IconButton` in `app/ui/icons.tsx`),
-  one icon per kind of action, grouped in an `icon-toolbar` beside the title, or on the « Retour »
-  row (`actions` of `Layout`) for an item; their names stay
-  hidden for assistive technology and in `title`. Form submissions, empty-state invitations, contact
-  and settings actions stay text buttons, except a field edited in its own settings row: pencil,
-  then ✓ and ✕ (ADR 0034). A page adds with a labelled `IconLink` (`text`) where the list is:
-  « + Matériel » in Mon matériel and a collectif's Matériel tab (preset to that owner), « + Lieu »
-  in the Lieux tabs (ADR 0037). Text field hints show on hover behind an « i ».
+- **Actions on an object** are in one « ⋯ » (`ActionMenu`, `app/ui/action-menu.tsx`) on the
+  « Retour » or breadcrumb row (`actions` of `Layout`): links and one-button forms, only those the
+  viewer may use, the destructive one last, in red and confirmed in place. A rarely used form opens
+  from it by URL: `?action=deplacer|sortir|renommer` on a lot (and `ajouter`, from its contents),
+  `?regler=partage` on an item ([ADR 0045](../../adr/0045-compact-phone-and-action-menu/)).
+  Places keep icon buttons (`IconLink`, `IconButton` in `app/ui/icons.tsx`), as does a field edited
+  in its own settings row: pencil, then ✓ and ✕ (ADR 0034). A page adds with a labelled `IconLink`
+  (`text`) where the list is: « + Matériel » in Mon matériel and a collectif's Matériel tab (preset
+  to that owner), « + Lieu » in the Lieux tabs (ADR 0037). Text field hints show on hover behind an
+  « i ».
   Cards keep a frame only in grids; lists, panels and settings sections are flat
   ([ADR 0031](../../adr/0031-icon-actions-and-fewer-frames/)).
 - **Content is fluid**: no page-wide `max-width`, only running text (`68ch`) and form fields are
@@ -102,13 +105,14 @@ flowchart TB
   rejected accounts have no navigation, only « Se déconnecter » in the top bar.
 - **Rechercher**: the search field first, then one menu per filter (`FilterMenu`, a `<details>`
   of links: one click applies a filter, no script), the active filters as chips, then the results.
-  A new search keeps the filters, the view and the sort (US-0.10.21).
+  A new search keeps the filters, the view and the sort (US-0.10.21). On a phone the menus give way
+  to one closed « Filtrer et trier »: native lists, applied together (ADR 0045).
 - **Item page**: its photo beside its facts, then its pieces by place, then « Avancé »
   (`<details class="more">`) folds the history. The side panel is only for people the item does not
   belong to: its owner, their phone and « Écrire à… » (before the pieces on a phone). Each fact shows
   once. Web addresses in a description show as « site ↗ » links
   (US-0.10.22).
-- **Actions on a row** (an item's pieces): a « … » menu, a `<details>` of links listing only what
+- **Actions on a row** (a member, an item's pieces): the same « ⋯ » at its end. For pieces, links listing only what
   applies to the row, the destructive one last and in red. A choice reloads the page with its form
   open under the row (`?exemplaire=…&action=…`); a refused form comes back open, as typed. No script
   (ADR 0015). The rules are in `app/actions/items/pieces/rows.ts`, shared with a piece's QR page.
@@ -129,7 +133,7 @@ flowchart TB
 - **Destructive actions** without a page of their own use `Confirm` (`app/ui/confirm.tsx`): a first
   tap opens a sentence saying what will be lost and the real button.
 - An unknown address gets the same « Page introuvable » as a hidden one.
-- Tabs inside a page (Mon matériel: Matériel, Lieux; collectif: Matériel, Lieux, Membres) are
+- Tabs inside a page (Mon matériel: Matériel, Lots, Lieux; collectif: Matériel, Lieux, Membres) are
   links to distinct URLs, so they work without JavaScript and can be shared. Membres
   (`/collectifs/:slug/membres`, which replaced Responsables in V0.8) lists everyone with their
   role, the pending requests first for its responsibles, and counts them in the tab's label.
@@ -189,7 +193,7 @@ From V0.8, a request to join a collectif is approved by its responsibles, not by
 | Import      | `/import` (file), `/import/:importId/colonnes`, `/valeurs`, `/apercu` (preview, force an archived row, confirm), POST `/abandonner`; wizard steps, one import per person (US-0.10.1) |
 | Collectifs   | `/collectifs`, `/collectifs/nouveau`, `/collectifs/:slug` (+ `/lieux`, `/responsables`, `/modifier`, `/devenir-responsable`) |
 | People       | `/personnes/:userId`                                                                                                         |
-| Account      | `/compte/profil` (rows: e-mail, nom, téléphone, apparence, collectifs, mot de passe, session, supprimer), `/compte/supprimer`, `/deconnexion`, POST `/apparence` |
+| Account      | `/compte/profil` (rows: e-mail, nom, téléphone, visibilité, apparence, collectifs, mot de passe, dernière connexion, données, session, supprimer), `/compte/supprimer`, `/deconnexion`, POST `/apparence` |
 | Design       | `/dev/ui`: tokens and components, outside production only (ADR 0032)                                                         |
 | Admin        | `/admin` (= `/admin/demandes`), `/admin/comptes`, `/collectifs`, `/equipe`, `/categories`, `/instance`                       |
 
@@ -226,7 +230,8 @@ the same DOM order.
   photos may change the default later. Below 720 px they are cards. When photos are on, a grid
   card shows the item's small photo (signed URL, ADR 0041) or a placeholder; the table shows none.
 - Equipment owned by one collectif or person has a third view, `?vue=agenda` ([ADR 0044](../../adr/0044-availability-and-outings/)):
-  one line per item, 28 days from a Monday (`debut`), lots folded under it. It scrolls sideways on a
+  one line per item, 28 days from a Monday (`debut`), lots under it, shown or hidden
+  by one « Lots et sorties » box. It scrolls sideways on a
   phone, names fixed.
 - No modal window: a confirmation is a page or a `<details>` in place.
 
@@ -239,10 +244,11 @@ and `/dev/ui` shows them all outside production:
 
 | Piece       | Rule                                                                                                                          |
 |-------------|-------------------------------------------------------------------------------------------------------------------------------|
-| Button      | a pill; one primary per screen; a verb ("Enregistrer"); 30 px with a mouse, 44 px on phones and touch screens (ADR 0032)      |
+| Button      | a pill; one primary per screen; a verb ("Enregistrer"); 30 px with a mouse, 44 px on touch screens, 32 px seen and 44 px tapped on phones (ADR 0045)      |
 | Field       | underlined; visible label above, hint under it, error in French under it, `aria-describedby`                                  |
 | Item card   | name, quantity, category, owner · city; the whole card is the link                                                            |
 | Collectif card | name, city, description; the whole card is the link (the name's `card-link` stretches over the card)                     |
+| Action menu | « ⋯ », one per object, one open at a time (`ActionMenu`)                                                                       |
 | Tabs        | links to distinct URLs, current one marked                                                                                    |
 | Data table  | dense rows, sortable headers as links (`?tri=`), columns hidden by container query as space shrinks; cards below 720 px       |
 | Side panel  | sticky on computers, after the content in the DOM, so it comes after it on phones                                             |

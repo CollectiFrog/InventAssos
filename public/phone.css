@@ -1,0 +1,582 @@
+/*
+ * Phones only, loaded under 720 px (ADR 0045): what is seen shrinks, what the finger hits keeps
+ * --touch (44 px), fields (40) and the agenda (32) excepted. Text sizes do not change.
+ */
+
+/* ------------------------------------------------------------------ Shell */
+main {
+  padding: var(--space-2) var(--space-4) var(--space-6);
+}
+.has-nav main {
+  padding-bottom: calc(var(--nav-height) + var(--space-6) + env(safe-area-inset-bottom, 0px));
+}
+/* Signed in, the site's own pages are in Mon compte. */
+.has-nav .site-foot {
+  display: none;
+}
+.phone-only {
+  display: inline;
+}
+.top-bar {
+  min-height: var(--touch);
+  padding-block: 0;
+}
+.header-links .avatar {
+  position: relative;
+  width: var(--button);
+  height: var(--button);
+}
+.page-nav {
+  min-height: 36px;
+  margin-bottom: 0;
+}
+.back-link {
+  margin-block: calc(-1 * var(--space-1));
+  padding-right: var(--space-4);
+}
+/* The dots line up with the right edge of the page. */
+.page-nav > .row-menu,
+.head-line > .row-menu {
+  margin-right: calc(-1 * var(--space-3));
+}
+.page-nav > .row-menu {
+  margin-block: calc(-1 * var(--space-1));
+}
+
+/* ------------------------------------------------------------------ Tap areas */
+/* Beyond what is seen, up to --touch; the gaps below keep two areas from crossing. */
+button,
+.button,
+.chip,
+.chips a:not(.chip),
+.filter-button,
+.view-switch a,
+.header-links .avatar {
+  position: relative;
+}
+button::after,
+.button::after,
+.chip::after,
+.chips a:not(.chip)::after,
+.header-links .avatar::after {
+  position: absolute;
+  inset: calc(-1 * var(--tap));
+  border-radius: inherit;
+  content: "";
+}
+.chip::after,
+.chips a:not(.chip)::after {
+  inset-inline: 0;
+}
+.view-switch a::after,
+.theme-choice button::after {
+  position: absolute;
+  inset: -8px 0;
+  content: "";
+}
+.filter-options button::after,
+button.text-action::after,
+.search-bar button::after {
+  content: none;
+}
+.icon-toolbar,
+.actions,
+.inline-form,
+.setting-action,
+.category-row-actions {
+  gap: 12px;
+}
+button,
+.button {
+  padding-inline: var(--space-3);
+}
+button.small,
+.button.small {
+  min-height: var(--button);
+}
+.text-action,
+button.text-action {
+  min-height: var(--touch);
+  padding: 0;
+}
+.chip,
+.chips a:not(.chip) {
+  min-height: var(--button);
+}
+.chips {
+  row-gap: 12px;
+}
+.step-link {
+  min-height: var(--touch);
+}
+.label-row > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+.view-switch,
+.theme-choice {
+  padding: 1px;
+}
+.view-switch a,
+.theme-choice button {
+  min-width: var(--touch);
+  min-height: 28px;
+}
+.view-switch svg {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ Headings and gaps */
+h1 {
+  margin-bottom: var(--space-2);
+}
+h2 {
+  margin: var(--space-4) 0 var(--space-1);
+}
+.item-title {
+  margin-bottom: var(--space-2);
+  font-size: var(--text-xl);
+  line-height: var(--leading-xl);
+}
+.page-head {
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-2);
+}
+.page-head h1 {
+  margin-bottom: 0;
+}
+.notice {
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+}
+.prose {
+  margin-bottom: var(--space-2);
+}
+.panel + .panel {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+}
+.stack {
+  gap: var(--space-3);
+}
+.pieces {
+  margin-top: var(--space-4);
+}
+.more {
+  margin-top: var(--space-2);
+}
+.join-panel {
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+}
+.facts {
+  gap: var(--space-1) var(--space-4);
+  margin-bottom: var(--space-3);
+}
+.facts dd a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+.section-head {
+  margin-bottom: 0;
+}
+.pagination {
+  margin-top: var(--space-1);
+}
+.pagination a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+}
+.tabs {
+  margin-bottom: var(--space-2);
+}
+.head-line {
+  gap: 0;
+}
+
+/* ------------------------------------------------------------------ Search and lists */
+/* The magnifier sits in the field; the keyboard's own « Rechercher » key does the same. */
+.search-bar {
+  position: relative;
+  margin-bottom: 2px;
+}
+.search-bar input {
+  padding-right: var(--touch);
+}
+.search-bar button {
+  position: absolute;
+  right: calc(-1 * var(--space-3));
+  width: var(--touch);
+  min-height: var(--touch);
+  padding: 0;
+  background: transparent;
+  color: var(--text-secondary);
+}
+.search-bar button > span {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+.filter-bar,
+.search-panel ~ .results-bar > .view-switch {
+  display: none;
+}
+.search-panel {
+  display: block;
+}
+.search-panel > summary {
+  float: right;
+}
+.search-panel ~ .results-bar > p {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+}
+/* Open: the lists two by two under the word, which stays where it was tapped. */
+.search-lists {
+  display: grid;
+  clear: both;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-4);
+  align-items: end;
+  padding-bottom: var(--space-2);
+}
+.search-lists .field {
+  gap: 0;
+}
+.search-lists button {
+  justify-self: end;
+  margin-bottom: var(--tap);
+}
+.search-lists :nth-child(odd):last-child {
+  grid-column: 1 / -1;
+}
+.results-bar {
+  gap: var(--space-2) 12px;
+  margin-bottom: var(--space-1);
+}
+.results-bar > .view-switch {
+  margin: 0 auto 0 0;
+}
+.results-bar > .icon-button {
+  margin-left: auto;
+}
+.cards:not(.directory, .item-grid, .category-grid) > .card {
+  position: relative;
+  padding: 5px var(--space-1);
+}
+/* A list of items reads like the items table. */
+.cards:not(.item-grid) > .card:has(> .card-link) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-1);
+  align-content: center;
+  min-height: var(--touch);
+  line-height: 18px;
+}
+.card > .card-link {
+  color: var(--text-primary);
+  text-decoration: none;
+}
+.card:has(> .card-link) > br {
+  display: none;
+}
+.card:has(> .card-link) > .count {
+  margin-left: auto;
+  font-size: var(--text-sm);
+}
+.card:has(> .card-link) > .status {
+  flex-basis: 100%;
+  font-size: var(--text-xs);
+  line-height: 14px;
+}
+.card {
+  padding: var(--space-3);
+}
+.card.row {
+  gap: 12px;
+}
+.card.row > span:first-child:not(.actions) {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+.card.row-top:not(:has(.confirm[open])) {
+  flex-wrap: nowrap;
+}
+.card.row > .row-main > p {
+  margin-bottom: 0;
+}
+.item-table tr {
+  align-content: center;
+  padding: 5px var(--space-1);
+}
+.item-table .cell-name,
+.item-table .cell-name a {
+  line-height: 18px;
+}
+.item-table td:not(.cell-name) {
+  line-height: 14px;
+}
+/* The number ends the first line; the rest makes the second one. */
+.item-table tr::after {
+  flex-basis: 100%;
+  order: 1;
+  content: "";
+}
+.item-table td.cell-name {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.item-table td:not(.cell-name, .num) {
+  order: 2;
+}
+.item-table td.num {
+  font-size: var(--text-sm);
+  line-height: 18px;
+}
+.item-table td.num::before,
+.item-table td + td.num::before,
+.kit-table td.num::before {
+  content: "× ";
+}
+/* Members, a lot's contents: one line, what is done or counted at its end. */
+.members-table tr:has(.cell-name),
+.kit-table tr:has(.cell-name) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  align-items: center;
+  min-height: var(--touch);
+  padding: 0;
+}
+.members-table td,
+.kit-table td {
+  color: var(--text-tertiary);
+  font-size: var(--text-xs);
+}
+.members-table td.cell-name,
+.kit-table td.cell-name {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-primary);
+  font-size: var(--text-md);
+}
+.members-table .cell-usual {
+  display: none;
+}
+.members-table td:not(.cell-name)::before,
+.kit-table td:empty::before {
+  content: none;
+}
+.kit-table td:empty {
+  display: none;
+}
+.members-table .cell-actions {
+  width: var(--touch);
+  margin-right: calc(-1 * var(--space-3));
+}
+.kit-table td.num {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+.kit-table td:not(.cell-name, .num) {
+  order: 1;
+  flex-basis: 100%;
+  margin-top: calc(-1 * var(--space-2));
+  padding-bottom: var(--space-2);
+}
+.pieces-table td {
+  line-height: 18px;
+}
+.pieces-table .place-row th {
+  padding-block: 0;
+}
+.pieces-table .place-row a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--button);
+}
+.pieces-table .cell-actions .row-menu {
+  margin-right: calc(-1 * var(--space-3));
+}
+
+/* ------------------------------------------------------------------ Item sheet */
+/* The photo beside the facts; a tap opens it large. */
+.item-sheet.with-photo {
+  display: flow-root;
+}
+.item-sheet.with-photo .photo-frame {
+  float: left;
+  width: 8rem;
+  margin: 0 var(--space-3) var(--space-2) 0;
+}
+.item-sheet.with-photo .facts {
+  row-gap: 2px;
+}
+.item-sheet.with-photo .facts-columns > div {
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: var(--space-2);
+}
+.item-sheet.with-photo :is(.prose, .item-settings) {
+  clear: left;
+}
+.visibility-form > label {
+  flex-basis: 100%;
+}
+.visibility-form > select {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* ------------------------------------------------------------------ Forms */
+textarea {
+  min-height: 0;
+  padding-block: var(--space-1);
+}
+.field {
+  gap: 0;
+}
+.field-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
+}
+.field-grid > .field:first-child,
+.field-grid > .field:has(textarea) {
+  grid-column: 1 / -1;
+}
+.field-grid textarea {
+  height: 72px;
+}
+.recap,
+.new-location {
+  gap: var(--space-3);
+  padding-inline: var(--space-3);
+}
+
+label.check,
+.new-location summary,
+.confirm summary {
+  min-height: var(--touch);
+}
+
+/* ------------------------------------------------------------------ Mon compte */
+/* The name and its value on one line, the action at its end. */
+.setting-row {
+  gap: 0 12px;
+  min-height: var(--touch);
+  padding: var(--space-1) 0;
+}
+.setting-rows + .setting-rows {
+  margin-top: 0;
+  border-top: 1px solid var(--border-subtle);
+}
+.setting-row > .setting-label {
+  flex: 0 1 auto;
+}
+.setting-row > .setting-value {
+  flex: 1 1 0;
+  order: 0;
+  text-align: right;
+}
+.setting-value .plain-list {
+  margin: 0;
+}
+.setting-value:has(> .setting-more[open]) {
+  flex-basis: 100%;
+}
+.setting-more > summary {
+  min-height: var(--touch);
+}
+#visibilite > .setting-action,
+#visibilite .inline-form {
+  flex: 1 1 100%;
+  flex-wrap: nowrap;
+}
+#visibilite select {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.setting-foot {
+  gap: 0 var(--space-4);
+  margin-top: var(--space-4);
+}
+.setting-foot > * {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+}
+
+/* ------------------------------------------------------------------ Agenda */
+/* Denser still, by choice: 32 px a row, its bars and names filling the whole of it. */
+.results-bar + .agenda {
+  margin-top: 6px;
+}
+.agenda {
+  gap: var(--space-1);
+}
+.agenda-tools {
+  gap: 0 12px;
+  align-items: center;
+}
+.agenda-tools > .icon-toolbar {
+  gap: 12px;
+}
+.agenda-lines {
+  min-height: var(--touch);
+}
+.agenda-panel:not([open]) {
+  flex: 0 1 auto;
+}
+.agenda-tools > .agenda-panel:not([open]) {
+  margin-left: auto;
+}
+.agenda-panel[open] {
+  flex-basis: 100%;
+}
+.agenda-panel > summary {
+  min-height: var(--touch);
+}
+.agenda-table tbody th,
+.agenda-table tbody td {
+  height: 32px;
+}
+.agenda-table tbody th[scope="row"] {
+  line-height: 15px;
+}
+.agenda-table th[scope="row"] a::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+.agenda-bar {
+  border-block: 7px solid transparent;
+  border-radius: 3px / 10px;
+  background-clip: padding-box;
+}
+.outing-line {
+  gap: 0 var(--space-3);
+}
+.outing-line > .agenda-what {
+  flex-basis: 100%;
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+}
+
+/* ------------------------------------------------------------------ 320 px */
+@media (max-width: 359px) {
+  .results-bar .button.icon-button.with-text {
+    width: var(--button);
+    padding: 0;
+  }
+  .results-bar .with-text > [aria-hidden="true"]:not(svg) {
+    display: none;
+  }
+  .item-sheet.with-photo .photo-frame {
+    width: 6rem;
+  }
+}

@@ -1464,6 +1464,11 @@ kbd {
 .row:has(.confirm[open]) {
   flex-wrap: wrap;
 }
+/* A row's icons stay on one line, at its end. */
+.row > .icon-toolbar:not(:has(.confirm[open])) {
+  flex: none;
+  margin-left: auto;
+}
 .icon-toolbar:has(.confirm[open]),
 .actions:has(.confirm[open]) {
   flex-basis: 100%;
@@ -1745,44 +1750,55 @@ kbd {
   box-shadow: var(--shadow-2);
   list-style: none;
 }
-.filter-options a {
-  display: block;
+.filter-options button,
+.menu-confirm > summary {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 0;
+  line-height: var(--leading-sm);
+  background: transparent;
+  font-weight: var(--weight-regular);
+  text-align: left;
+  white-space: normal;
+  list-style: none;
+  cursor: pointer;
+}
+.menu-confirm > summary::-webkit-details-marker {
+  display: none;
+}
+.filter-options a,
+.filter-options button,
+.menu-confirm > summary {
+  display: flex;
+  align-items: center;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
   color: var(--text-primary);
   font-size: var(--text-sm);
   text-decoration: none;
 }
-.filter-options a:hover {
+.filter-options a:hover,
+.filter-options button:hover,
+.menu-confirm > summary:hover {
   background: var(--bg-hover);
 }
 .filter-options a[aria-current="true"] {
   background: var(--bg-selected);
   font-weight: var(--weight-medium);
 }
-/* On a phone the choices open under the whole bar, as wide as it, whichever menu is tapped. */
-@media (max-width: 719px) {
-  .filter-bar {
-    position: relative;
-  }
-  .filter-bar .filter-menu {
-    position: static;
-  }
-  .filter-bar .filter-options {
-    right: 0;
-    left: 0;
-    max-height: 60dvh;
-  }
-}
 @media (pointer: coarse), (max-width: 719px) {
   .filter-button {
     min-height: var(--touch);
   }
-  .filter-options a {
-    display: flex;
-    align-items: center;
+  .filter-options a,
+  .filter-options button,
+  .menu-confirm > summary {
     min-height: var(--touch);
   }
+}
+/* « Filtrer et trier »: what a phone shows instead of the filter menus (phone.css). */
+.search-panel {
+  display: none;
 }
 .index-results {
   min-width: 0;
@@ -2032,6 +2048,21 @@ kbd {
   }
 }
 
+/* Members and a lot's contents: the menu or the number at the end of the row. */
+.cards + .index-results,
+section + .index-results,
+.members-table + .facts {
+  margin-top: var(--space-4);
+}
+.members-table .cell-actions {
+  width: 1%;
+  padding-right: 0;
+}
+.kit-form {
+  margin-bottom: var(--space-5);
+  scroll-margin-top: var(--space-16);
+}
+
 /* ------------------------------------------------------------------ Pieces of an item */
 /* By place, one row per bulk or labelled piece, its actions in a « … » menu (US-0.11.2). */
 .pieces {
@@ -2118,8 +2149,90 @@ a.tag:hover {
   padding-top: var(--space-1);
   border-top: 1px solid var(--border-subtle);
 }
-.filter-options a.danger-link {
+.filter-options .danger-link {
   color: var(--danger-text);
+}
+.filter-options form {
+  margin: 0;
+}
+/* Asked to confirm, the entry gives way to what will be lost and the real button. */
+.menu-confirm[open] > summary {
+  display: none;
+}
+.menu-confirm p {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+.menu-confirm button.danger-link {
+  background: var(--danger-tonal);
+  font-weight: var(--weight-medium);
+}
+/* The page's own « ⋯ », at the end of the line of « Retour », the breadcrumb or the tabs. */
+.page-nav > .row-menu,
+.head-line > .row-menu {
+  flex: none;
+  margin-left: auto;
+}
+.head-line {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+.head-line > .tabs {
+  flex: 1;
+  min-width: 0;
+}
+/* A quiet action: a word in the accent colour, no fill. */
+.text-action,
+button.text-action {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  min-height: var(--control);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  list-style: none;
+  cursor: pointer;
+}
+.text-action:hover,
+button.text-action:hover {
+  background: transparent;
+  text-decoration: underline;
+}
+.text-action::-webkit-details-marker {
+  display: none;
+}
+.text-action.danger-link {
+  color: var(--danger-text);
+}
+/* A row that opens in place: the whole row is the control. */
+.open-row {
+  flex: 1;
+}
+.open-row > summary {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: var(--row-height);
+  list-style: none;
+  cursor: pointer;
+}
+.open-row > summary::-webkit-details-marker {
+  display: none;
+}
+.open-row > summary > svg {
+  flex: none;
+  color: var(--text-tertiary);
+}
+.open-row[open] > summary > svg {
+  transform: rotate(180deg);
 }
 .pieces-table .row-open {
   background: var(--bg-selected);
@@ -2259,6 +2372,9 @@ a.tag:hover {
   color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
+.setting-value:empty {
+  display: none;
+}
 .setting-value input {
   width: 100%;
 }
@@ -2266,6 +2382,13 @@ a.tag:hover {
   display: flex;
   gap: var(--space-1);
   margin-left: auto;
+}
+.setting-action > .inline-form {
+  flex-wrap: nowrap;
+}
+.setting-action:has(select),
+.setting-action:has(select) > .inline-form {
+  flex: 1;
 }
 .setting-action .sign-out {
   margin: 0;
@@ -2276,6 +2399,10 @@ a.tag:hover {
   margin: 0;
 }
 .setting-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  max-width: 40rem;
   margin: var(--space-6) 0 0;
   color: var(--text-tertiary);
   font-size: var(--text-xs);
@@ -2289,9 +2416,33 @@ a.tag:hover {
     flex-basis: 100%;
     order: 3;
   }
-  .setting-value:empty {
-    display: none;
+}
+
+.setting-note {
+  flex-basis: 100%;
+  order: 4;
+  margin: 0;
+}
+@media (min-width: 720px) {
+  .setting-note {
+    padding-left: calc(10rem + var(--space-4));
   }
+}
+.setting-more > summary {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  list-style: none;
+  cursor: pointer;
+}
+.setting-more > summary::-webkit-details-marker {
+  display: none;
+}
+.setting-more[open] > summary svg {
+  transform: rotate(180deg);
+}
+.phone-only {
+  display: none;
 }
 
 /* Theme: three choices, one form, no JavaScript (ADR 0032). */
@@ -2352,6 +2503,7 @@ a.tag:hover {
 }
 .back-link {
   display: inline-flex;
+  gap: var(--space-1);
   align-items: center;
   min-height: var(--touch);
   color: var(--text-secondary);
@@ -2920,37 +3072,20 @@ html:has(.form-footer) {
 .agenda-table .count {
   margin-left: var(--space-1);
 }
-/* The fold opens the rows under it: no script, and the browser says « expanded » by itself. */
-.agenda-fold {
-  display: inline-block;
-  vertical-align: middle;
-}
-.agenda-fold:not(details) {
-  width: 20px;
-}
-.agenda-fold > summary {
+/* « Lots et sorties »: one box for every line under the items, no script. */
+.agenda-lines {
   display: inline-flex;
+  gap: var(--space-2);
   align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  color: var(--text-tertiary);
-  cursor: pointer;
+  min-height: var(--control);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
 }
-.agenda-fold > summary::-webkit-details-marker {
+.agenda:has(.agenda-lines input:not(:checked)) .agenda-line {
   display: none;
-}
-.agenda-fold:not([open]) > summary svg {
-  transform: rotate(-90deg);
-}
-.agenda-line {
-  display: none;
-}
-tbody:has(.agenda-fold[open]) > .agenda-line {
-  display: table-row;
 }
 .agenda-line th[scope="row"] {
-  padding-left: 22px;
+  padding-left: var(--space-3);
   color: var(--text-secondary);
   font-weight: var(--weight-regular);
 }
@@ -2982,7 +3117,6 @@ tbody:has(.agenda-fold[open]) > .agenda-line {
 .agenda-outings li {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 var(--space-4);
   align-items: center;
   min-height: var(--row-height);
   border-bottom: 1px solid var(--border-subtle);
@@ -2997,7 +3131,14 @@ tbody:has(.agenda-fold[open]) > .agenda-line {
   color: var(--text-secondary);
 }
 .agenda-outings form {
-  margin: 0 0 0 auto;
+  margin: 0;
+}
+.outing-line {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  align-items: center;
 }
 @media (pointer: coarse), (max-width: 719px) {
   :root {
@@ -3007,34 +3148,9 @@ tbody:has(.agenda-fold[open]) > .agenda-line {
   .agenda-table tbody td {
     height: 44px;
   }
-  .agenda-fold > summary {
-    width: 44px;
-    height: 44px;
-    margin-left: -12px;
-  }
-  .agenda-fold:not(details) {
-    width: 32px;
-  }
   .agenda-table tbody th[scope="row"] {
     line-height: 1.25;
     white-space: normal;
-  }
-  .agenda-table tbody tr:not(.agenda-line) th {
-    display: table-cell;
-    padding-left: 32px;
-  }
-  .agenda-table tbody .agenda-fold {
-    position: absolute;
-    top: 0;
-    left: 0;
-  }
-  .agenda-outings li {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    padding: var(--space-1) 0;
-  }
-  .agenda-outings form {
-    grid-area: 1 / 2 / span 3;
   }
 }
 @media print {

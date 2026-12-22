@@ -39,7 +39,7 @@ export function LocationForm(handle: Handle<LocationFormProps>) {
           <CsrfField token={csrfToken} />
           {ownerOptions ? (
             <div class={errors.owner ? 'field field-invalid' : 'field'}>
-              <label for="field-owner">Ce lieu appartient à</label>
+              <label for="field-owner">Appartient à</label>
               <select id="field-owner" name="owner" defaultValue={values.owner}>
                 {ownerOptions.map((option) => (
                   <option key={option.value} value={option.value}>

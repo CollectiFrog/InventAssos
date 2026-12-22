@@ -3,6 +3,7 @@ import type { Handle } from 'remix/component'
 import type { InventoryFilters, ItemSort, ItemSummary } from '../../data/items.ts'
 import { routes } from '../../routes.ts'
 import type { SelectOption } from '../../ui/form.tsx'
+import { Icon } from '../../ui/icons.tsx'
 import {
   type ActiveFilter,
   ActiveFilters,
@@ -55,7 +56,12 @@ export function InventoryPage(handle: Handle<InventoryPageProps>) {
         {/* The navigation already names the page: its title is for screen readers (US-0.10.20). */}
         <h1 class="visually-hidden">Rechercher</h1>
         <search>
-          <form method="get" action={routes.inventory.index.href()} class="search-bar">
+          <form
+            method="get"
+            action={routes.inventory.index.href()}
+            class="search-bar"
+            id="recherche"
+          >
             <label for="field-q" class="visually-hidden">
               Rechercher dans le matériel
             </label>
@@ -67,20 +73,14 @@ export function InventoryPage(handle: Handle<InventoryPageProps>) {
               placeholder="Nom, marque, modèle ou description…"
               maxLength={100}
             />
-            {/* A new search keeps the filters, the view and the sort already chosen. */}
-            {filters.categoryId ? (
-              <input type="hidden" name="categorie" value={filters.categoryId} />
-            ) : null}
-            {filters.collectifId ? (
-              <input type="hidden" name="collectif" value={filters.collectifId} />
-            ) : null}
-            {filters.city ? <input type="hidden" name="ville" value={filters.city} /> : null}
-            {p.view === 'grille' ? <input type="hidden" name="vue" value="grille" /> : null}
-            {p.sortValue ? <input type="hidden" name="tri" value={p.sortValue} /> : null}
-            <button type="submit">Rechercher</button>
+            <button type="submit">
+              <Icon name="search" />
+              <span>Rechercher</span>
+            </button>
           </form>
         </search>
         <div class="index-results">
+          <SearchPanel {...p} />
           <nav class="filter-bar" aria-label="Filtres">
             <FilterMenu
               label="Catégorie"
@@ -156,6 +156,72 @@ export function InventoryPage(handle: Handle<InventoryPageProps>) {
           />
         </div>
       </Layout>
+    )
+  }
+}
+
+/** The sorts offered in the list; the table's headers give the others. */
+const sortOptions: SelectOption[] = [
+  { value: '', label: 'Nom, A à Z' },
+  { value: '-nom', label: 'Nom, Z à A' },
+  { value: 'categorie', label: 'Catégorie' },
+  { value: 'proprietaire', label: 'Appartient à' },
+  { value: 'ville', label: 'Ville' },
+  { value: 'quantite', label: 'Quantité, croissante' },
+  { value: '-quantite', label: 'Quantité, décroissante' },
+]
+
+/**
+ * « Filtrer et trier »: every choice as a list, applied together; what a phone shows instead of the
+ * filter menus. On every width these lists belong to the search field's form, so that a new search
+ * keeps the filters, the sort and the view (ADR 0045).
+ */
+function SearchPanel(handle: Handle<InventoryPageProps>) {
+  return () => {
+    const { filters, view, sortValue, categories, collectifs, cities, activeFilters } = handle.props
+    const list = (name: string, label: string, options: SelectOption[], value = '') => (
+      <div class="field">
+        <label for={`field-${name}`}>{label}</label>
+        <select id={`field-${name}`} name={name} form="recherche" defaultValue={value}>
+          {/* What the address asks for stays, even when the list does not offer it. */}
+          {options.some((option) => option.value === value) ? null : (
+            <option value={value}>{value.replace(/^-/, '')}</option>
+          )}
+          {options.map((option) => (
+            <option value={option.value}>{option.label}</option>
+          ))}
+        </select>
+      </div>
+    )
+    const all = (label: string) => ({ value: '', label })
+    const set = activeFilters.length - (filters.query ? 1 : 0)
+    return (
+      <details class="search-panel">
+        <summary class="text-action">
+          <Icon name="filter" size={14} />
+          Filtrer et trier{set > 0 ? ` (${set})` : ''}
+        </summary>
+        <div class="search-lists">
+          {list('categorie', 'Catégorie', [all('Toutes'), ...categories], filters.categoryId)}
+          {collectifs.length > 0 || filters.collectifId
+            ? list('collectif', 'Collectif', [all('Tous'), ...collectifs], filters.collectifId)
+            : null}
+          {list('ville', 'Ville', [all('Toutes'), ...cities], filters.city)}
+          {list('tri', 'Trier par', sortOptions, sortValue)}
+          {list(
+            'vue',
+            'Affichage',
+            [
+              { value: '', label: 'Liste' },
+              { value: 'grille', label: 'Grille' },
+            ],
+            view === 'grille' ? 'grille' : '',
+          )}
+          <button type="submit" form="recherche">
+            Appliquer
+          </button>
+        </div>
+      </details>
     )
   }
 }

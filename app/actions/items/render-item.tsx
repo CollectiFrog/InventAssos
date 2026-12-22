@@ -130,6 +130,7 @@ export async function renderItemPage(
       photo={photo}
       photoUnderReview={stored?.hidden === true && !seesPhoto && canChangeItem(actor, item)}
       pieces={item.archived_at ? undefined : await piecesFor(context, actor, item, submitted)}
+      sharing={context.url.searchParams.get('regler') === 'partage'}
       visibilityForm={
         canSetItemVisibility(actor, item)
           ? {

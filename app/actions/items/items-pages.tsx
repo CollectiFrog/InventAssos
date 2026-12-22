@@ -2,6 +2,7 @@ import type { Handle } from 'remix/component'
 
 import type { ItemSummary } from '../../data/items.ts'
 import { routes } from '../../routes.ts'
+import { ActionMenu } from '../../ui/action-menu.tsx'
 import {
   CsrfField,
   ErrorSummary,
@@ -11,7 +12,7 @@ import {
   type SelectOption,
   TextField,
 } from '../../ui/form.tsx'
-import { Icon, IconButton, IconLink } from '../../ui/icons.tsx'
+import { Icon, IconLink } from '../../ui/icons.tsx'
 import { ViewSwitch } from '../../ui/item-table.tsx'
 import { Layout, type Viewer } from '../../ui/layout.tsx'
 import { Tabs } from '../../ui/tabs.tsx'
@@ -21,7 +22,7 @@ import { ItemFields } from './item-fields.tsx'
 import { type ItemFormValues, newLocationChoice } from './schema.ts'
 
 /** The two tabs of Mon matériel: what I hold, and my own locations (US-0.7.3). */
-export function MyStuffTabs(handle: Handle<{ current: 'items' | 'locations' }>) {
+export function MyStuffTabs(handle: Handle<{ current: 'items' | 'kits' | 'locations' }>) {
   return () => (
     <Tabs
       label="Mon matériel"
@@ -30,6 +31,11 @@ export function MyStuffTabs(handle: Handle<{ current: 'items' | 'locations' }>) 
           label: 'Matériel',
           href: routes.items.index.href(),
           current: handle.props.current === 'items',
+        },
+        {
+          label: 'Lots',
+          href: routes.kits.index.href(),
+          current: handle.props.current === 'kits',
         },
         {
           label: 'Lieux',
@@ -67,40 +73,21 @@ export function MyItemsPage(handle: Handle<MyItemsPageProps>) {
         viewer={viewer}
         section="mine"
       >
-        <div class="page-head">
-          <div>
-            <h1 class="visually-hidden">Mon matériel</h1>
-            <p class="status">
-              {agenda
-                ? 'Ce qui vous appartient, où qu’il soit rangé.'
-                : 'Ce qui est rangé chez vous en ce moment, et à qui il appartient.'}
-            </p>
-          </div>
-          <div class="icon-toolbar">
-            <IconLink
-              icon="add"
-              label="Ajouter du matériel"
-              text="Matériel"
-              href={routes.items.create.index.href()}
-            />
-            <a href={routes.kits.index.href()} class="button secondary">
-              Lots
-            </a>
-            <IconLink
-              icon="upload"
-              label="Importer un fichier"
-              href={routes.imports.start.index.href()}
-            />
-            <form method="post" action={routes.exports.mine.href()}>
-              <CsrfField token={csrfToken} />
-              <IconButton
-                icon="download"
-                label="Exporter le matériel qui m’appartient (CSV), où qu’il soit rangé"
-              />
-            </form>
-          </div>
+        <h1 class="visually-hidden">Mon matériel</h1>
+        <div class="head-line">
+          <MyStuffTabs current="items" />
+          <ActionMenu
+            label="Autres actions sur mon matériel"
+            entries={[
+              { label: 'Importer un fichier', href: routes.imports.start.index.href() },
+              {
+                label: 'Exporter ce qui m’appartient (CSV)',
+                action: routes.exports.mine.href(),
+                csrfToken,
+              },
+            ]}
+          />
         </div>
-        <MyStuffTabs current="items" />
         <div class="results-bar">
           <ViewSwitch
             view={agenda ? 'agenda' : 'liste'}
@@ -109,15 +96,18 @@ export function MyItemsPage(handle: Handle<MyItemsPageProps>) {
               view === 'agenda' ? agendaHref({ slug: null }) : routes.items.index.href()
             }
           />
+          <IconLink
+            icon="add"
+            label="Ajouter du matériel"
+            text="Matériel"
+            href={routes.items.create.index.href()}
+          />
         </div>
         {agenda ? (
           <AgendaView data={agenda} />
         ) : sections.length === 0 ? (
           <div class="card empty-state">
-            <p>
-              Rien n’est rangé chez vous pour l’instant. Ajoutez du matériel : vous pourrez créer le
-              lieu où il est rangé dans le même formulaire.
-            </p>
+            <p>Rien n’est rangé chez vous pour l’instant.</p>
             <a class="button" href={routes.items.create.index.href()}>
               Ajouter du matériel
             </a>
@@ -132,9 +122,6 @@ export function MyItemsPage(handle: Handle<MyItemsPageProps>) {
             </section>
           ))
         )}
-        <p class="status">
-          Le matériel rangé au local d’un collectif est sur la page du collectif.
-        </p>
       </Layout>
     )
   }
@@ -165,7 +152,7 @@ export function ItemList(handle: Handle<ItemListProps>) {
               <a class="card-link" href={routes.items.show.href({ itemId: item.id })}>
                 <strong>{item.name}</strong>
               </a>
-              {item.quantity > 1 ? ` × ${item.quantity}` : null}
+              {item.quantity > 1 ? <span class="count"> × {item.quantity}</span> : null}
               <br />
               <span class="status">
                 {item.categoryName} · {item.city} · {item.ownerName}
@@ -260,7 +247,7 @@ export function AddItemPage(handle: Handle<AddItemPageProps>) {
             <legend>Vérifiez avant d’ajouter</legend>
             <SelectField
               name="locationId"
-              label="Rangé dans"
+              label="Lieu"
               options={locations}
               value={values.locationId}
               error={errors.locationId}

@@ -5,7 +5,7 @@ import { type Day, dayOfMonth, formatDay, formatDays, formatMonth } from '../../
 import { routes } from '../../routes.ts'
 import { FreeCell } from '../../ui/availability.tsx'
 import { CsrfField } from '../../ui/form.tsx'
-import { Icon, IconButton, IconLink } from '../../ui/icons.tsx'
+import { Icon, IconLink } from '../../ui/icons.tsx'
 import type { AgendaData } from './agenda.ts'
 
 /** A stretch of the shown days: an outing, or nothing. */
@@ -67,7 +67,7 @@ function LineRow(
   }
 }
 
-/** An item: how many are free each day, then its lots, folded unless something is out. */
+/** An item: how many are free each day, then its lots, hidden by the one « Lots et sorties » switch. */
 function ItemRows(handle: Handle<{ data: AgendaData; item: AgendaItem }>) {
   return () => {
     const { data, item } = handle.props
@@ -81,21 +81,11 @@ function ItemRows(handle: Handle<{ data: AgendaData; item: AgendaItem }>) {
       outings
         .filter((outing) => outing.kits.some((kit) => kit.id === kitId))
         .map((outing) => ({ outing, text: outing.label }))
-    const folds = item.kits.length > 0 || loose.length > 0
-    const busy = loose.length > 0 || item.kits.some((kit) => ofKit(kit.id).length > 0)
+    const hasLines = item.kits.length > 0 || loose.length > 0
     return (
       <tbody>
         <tr>
           <th scope="row">
-            {folds ? (
-              <details class="agenda-fold" open={busy}>
-                <summary aria-label={`Lots de ${item.name}`}>
-                  <Icon name="chevronDown" size={14} />
-                </summary>
-              </details>
-            ) : (
-              <span class="agenda-fold" />
-            )}
             <a href={routes.items.show.href({ itemId: item.id })}>{item.name}</a>
             <span class="count">{availability.total}</span>
           </th>
@@ -115,7 +105,7 @@ function ItemRows(handle: Handle<{ data: AgendaData; item: AgendaItem }>) {
             }
           />
         ))}
-        {folds && (item.loose > 0 || loose.length > 0)
+        {hasLines && (item.loose > 0 || loose.length > 0)
           ? lanesOf(loose).map((lane, index) => (
               <LineRow
                 days={days}
@@ -297,7 +287,24 @@ function TrackingForm(
   }
 }
 
-/** The outings of the days shown, each removable by those who manage them. */
+function OutingLine(handle: Handle<{ outing: Outing }>) {
+  return () => {
+    const { outing } = handle.props
+    return (
+      <span class="outing-line">
+        <strong>{outing.label}</strong> <span>{formatDays(outing.first, outing.last)}</span>{' '}
+        <span class="agenda-what">
+          {[
+            ...outing.kits.map((kit) => kit.label),
+            ...outing.items.map((item) => `${item.quantity} × ${item.name}`),
+          ].join(', ')}
+        </span>
+      </span>
+    )
+  }
+}
+
+/** The outings of the days shown; opened, each can be deleted by those who manage them. */
 function OutingList(handle: Handle<{ data: AgendaData }>) {
   return () => {
     const { data } = handle.props
@@ -307,27 +314,29 @@ function OutingList(handle: Handle<{ data: AgendaData }>) {
       <ul class="agenda-outings" aria-label="Sorties">
         {data.outings.map((outing) => (
           <li id={`sortie-${outing.id}`}>
-            <strong>{outing.label}</strong>
-            <span>{formatDays(outing.first, outing.last)}</span>
-            <span class="agenda-what">
-              {[
-                ...outing.kits.map((kit) => kit.label),
-                ...outing.items.map((item) => `${item.quantity} × ${item.name}`),
-              ].join(', ')}
-            </span>
             {manage ? (
-              <form
-                method="post"
-                action={routes.availability.remove.href({
-                  ownerId: data.ownerId,
-                  outingId: outing.id,
-                })}
-              >
-                <CsrfField token={manage.csrfToken} />
-                <input type="hidden" name="debut" value={data.days[0]} />
-                <IconButton icon="remove" label={`Supprimer : ${outing.label}`} danger />
-              </form>
-            ) : null}
+              <details name="sortie" class="open-row">
+                <summary>
+                  <OutingLine outing={outing} />
+                  <Icon name="chevronDown" size={14} />
+                </summary>
+                <form
+                  method="post"
+                  action={routes.availability.remove.href({
+                    ownerId: data.ownerId,
+                    outingId: outing.id,
+                  })}
+                >
+                  <CsrfField token={manage.csrfToken} />
+                  <input type="hidden" name="debut" value={data.days[0]} />
+                  <button type="submit" class="text-action danger-link">
+                    Supprimer « {outing.label} »
+                  </button>
+                </form>
+              </details>
+            ) : (
+              <OutingLine outing={outing} />
+            )}
           </li>
         ))}
       </ul>
@@ -360,11 +369,19 @@ export function AgendaView(handle: Handle<{ data: AgendaData }>) {
             <div class="agenda-tools">
               <nav class="icon-toolbar" aria-label="Période">
                 <IconLink icon="previous" label="4 semaines avant" href={data.previousHref} />
-                <a class="button secondary small" href={data.todayHref}>
-                  Aujourd’hui
-                </a>
+                {days.includes(data.today) ? null : (
+                  <a class="button secondary small" href={data.todayHref}>
+                    Aujourd’hui
+                  </a>
+                )}
                 <IconLink icon="next" label="4 semaines après" href={data.nextHref} />
               </nav>
+              {items.some((item) => item.kits.length > 0) || data.outings.length > 0 ? (
+                <label class="agenda-lines">
+                  <input type="checkbox" checked={data.outings.length > 0} />
+                  Lots et sorties
+                </label>
+              ) : null}
               {manage ? <OutingForm data={data} manage={manage} /> : null}
             </div>
             {/* biome-ignore lint/a11y/noNoninteractiveTabindex: scrolls sideways, so the keyboard must reach it. */}

@@ -33,7 +33,7 @@ export function sortParam(sort: ItemSort): string {
 const headers: { column: ItemSort['column']; label: string; numeric?: boolean }[] = [
   { column: 'nom', label: 'Nom' },
   { column: 'categorie', label: 'Catégorie' },
-  { column: 'proprietaire', label: 'Propriétaire' },
+  { column: 'proprietaire', label: 'Appartient à' },
   { column: 'ville', label: 'Ville' },
   { column: 'quantite', label: 'Qté', numeric: true },
 ]
@@ -86,7 +86,7 @@ export function ItemTable(handle: Handle<ItemTableProps>) {
                 </a>
               </td>
               <td data-label="Catégorie">{item.categoryName}</td>
-              <td data-label="Propriétaire">{item.ownerName}</td>
+              <td data-label="Appartient à">{item.ownerName}</td>
               <td data-label="Ville">{item.city}</td>
               <td data-label="Quantité" class="num">
                 {item.quantity}

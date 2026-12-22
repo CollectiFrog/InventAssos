@@ -106,6 +106,31 @@ describe('kits, « lots » (US-0.11.5)', () => {
     )
   })
 
+  it('says whose it is and where, and opens each form from « ⋯ » (ADR 0045)', async () => {
+    const kitId = await createKit()
+    await rita.post(routes.kits.add.href({ kitId }), { itemId: strips.id, count: '2' })
+    const show = routes.kits.show.href({ kitId })
+    const html = (await rita.get(show)).text
+    assert.match(html, /<dt>Appartient à<\/dt><dd>Frog<\/dd><dt>Lieu<\/dt><dd><a [^>]*>Local<\/a>/)
+    assert.doesNotMatch(html, /id="formulaire"/)
+    assert.match(html, /<summary class="danger-link">Défaire le lot…<\/summary>/)
+    for (const [action, field] of [
+      ['deplacer', 'locationId'],
+      ['sortir', 'takeItemId'],
+      ['renommer', 'label'],
+      ['ajouter', 'itemId'],
+    ]) {
+      assert.match(html, new RegExp(`href="${show}\\?action=${action}#formulaire"`))
+      const open = (await rita.get(`${show}?action=${action}`)).text
+      assert.match(open, new RegExp(`<form[^>]*id="formulaire"[^>]*>.*name="${field}"`, 's'))
+    }
+    assert.doesNotMatch((await rita.get(`${show}?action=nimporte`)).text, /id="formulaire"/)
+    // A refused form stays open with its error.
+    const refused = await rita.post(routes.kits.rename.href({ kitId }), { label: '' })
+    assert.equal(refused.status, 400)
+    assert.match(refused.text, /id="formulaire".*Un nom de 1 à 60 caractères/s)
+  })
+
   it('takes pieces out, renames, then dissolves the kit, whose name becomes free', async () => {
     const kitId = await createKit()
     await rita.post(routes.kits.add.href({ kitId }), { itemId: strips.id, count: '5' })

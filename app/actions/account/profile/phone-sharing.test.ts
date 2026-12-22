@@ -61,7 +61,10 @@ describe('phones shown by choice (US-1.0.3)', () => {
     await maxClient.post(profile, { phone: '06 11 22 33 44' })
     assert.doesNotMatch((await ritaClient.get(itemPage())).text, /06 11 22 33 44/)
     assert.doesNotMatch((await ritaClient.get(personPage())).text, /06 11 22 33 44/)
-    assert.match((await maxClient.get(routes.account.profile.index.href())).text, /Non montré/)
+    assert.match(
+      (await maxClient.get(routes.account.profile.index.href())).text,
+      /Montrer à mes collectifs/,
+    )
 
     await maxClient.post(profile, { intent: 'partage', partager: 'oui' })
     const sharedAt = (await findUserById(db, max.id))?.phone_shared_at
@@ -70,7 +73,7 @@ describe('phones shown by choice (US-1.0.3)', () => {
     assert.match((await ritaClient.get(personPage())).text, /06 11 22 33 44/)
     assert.match(
       (await maxClient.get(routes.account.profile.index.href())).text,
-      /Montré aux membres/,
+      /Par mes collectifs/,
     )
 
     await maxClient.post(profile, { intent: 'partage', partager: 'non' })

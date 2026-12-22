@@ -22,11 +22,9 @@ export function LocationsPage(handle: Handle<LocationsPageProps>) {
     const { viewer, csrfToken, locations } = handle.props
     return (
       <Layout title="Mes lieux" viewer={viewer} section="mine">
-        <div class="page-head">
-          <div>
-            <h1 class="visually-hidden">Mes lieux</h1>
-            <p class="status">Vos lieux de stockage : garage, cave, local personnel…</p>
-          </div>
+        <h1 class="visually-hidden">Mes lieux</h1>
+        <MyStuffTabs current="locations" />
+        <div class="results-bar">
           <IconLink
             icon="add"
             label="Ajouter un lieu"
@@ -34,7 +32,6 @@ export function LocationsPage(handle: Handle<LocationsPageProps>) {
             href={`${routes.locations.create.index.href()}?pour=me`}
           />
         </div>
-        <MyStuffTabs current="locations" />
         {locations.length === 0 ? (
           <div class="card empty-state">
             <p>Aucun lieu pour l’instant. Déclarez où vous rangez du matériel.</p>
@@ -49,8 +46,6 @@ export function LocationsPage(handle: Handle<LocationsPageProps>) {
                 <div class="row-main">
                   <p>
                     <strong>{location.name}</strong> · {location.city}
-                    <br />
-                    <span class="status">{location.ownerName}</span>
                   </p>
                   {location.address ? <p>{location.address}</p> : null}
                   {location.notes ? <p class="prose">{location.notes}</p> : null}

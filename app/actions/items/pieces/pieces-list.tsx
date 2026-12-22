@@ -1,7 +1,7 @@
 import type { Handle } from 'remix/component'
 
 import { routes } from '../../../routes.ts'
-import { Icon, IconLink } from '../../../ui/icons.tsx'
+import { Icon } from '../../../ui/icons.tsx'
 import { conditionLabels } from '../../../ui/labels.ts'
 import { itemStatusOf, StatusBadge } from '../../../ui/status-badge.tsx'
 import { type PieceChoices, PieceForm, type PieceFormState } from './piece-form.tsx'
@@ -70,23 +70,10 @@ export function PiecesList(handle: Handle<PiecesListProps>) {
           <h2 id="exemplaires-titre">
             Exemplaires <span class="count">{quantity}</span>
           </h2>
-          {choices ? (
-            <div class="icon-toolbar">
-              {loose.reduce((sum, row) => sum + row.count, 0) > 1 ? (
-                <IconLink
-                  icon="move"
-                  label="Tout déplacer"
-                  text="Tout déplacer"
-                  href={routes.items.move.index.href({ itemId })}
-                />
-              ) : null}
-              <IconLink
-                icon="qr"
-                label="Étiquettes QR"
-                text="Étiquettes QR"
-                href={routes.labels.item.href({ itemId })}
-              />
-            </div>
+          {choices && loose.reduce((sum, row) => sum + row.count, 0) > 1 ? (
+            <a class="text-action" href={routes.items.move.index.href({ itemId })}>
+              Tout déplacer
+            </a>
           ) : null}
         </div>
         <table class="data-table pieces-table">
@@ -131,7 +118,7 @@ export function PiecesList(handle: Handle<PiecesListProps>) {
                       <td class="cell-count num">{row.count}</td>
                       {choices ? (
                         <td class="cell-actions">
-                          <details class="filter-menu row-menu" name="exemplaire-menu">
+                          <details class="filter-menu row-menu" name="menu">
                             <summary
                               class="filter-button"
                               aria-label={`Actions : ${row.label ?? (row.kit ? `lot ${row.kit.label}` : 'en vrac')}, ${place.location.name}, ${condition.toLowerCase()}`}

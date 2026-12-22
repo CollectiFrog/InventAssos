@@ -181,7 +181,8 @@ describe('reports (US-1.0.8)', () => {
     assert.match(queue.text, /On me reconnaît sur la photo/)
     assert.match(queue.text, /moi sur la photo/)
     assert.match(queue.text, /Par un membre/)
-    assert.doesNotMatch(queue.text, /Mia|mia@example/)
+    // Whole words: a photo URL has a random signature that may contain « Mia ».
+    assert.doesNotMatch(queue.text, /\bMia\b|mia@example/)
 
     assert.equal((await decide(mona, reportId, { intent: 'hide' })).status, 303)
     assert.equal((await findItemPhoto(db, speaker.id))?.hidden, true)

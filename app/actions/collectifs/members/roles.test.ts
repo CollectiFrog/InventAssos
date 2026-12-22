@@ -56,7 +56,12 @@ describe('responsibles named by responsibles, and leaving (US-0.8.6, US-0.8.8)',
     client.get(routes.collectifs.people.href({ slug: frog.slug }))
 
   it('lets a responsible name a member responsible, e-mailed and logged', async () => {
-    assert.match((await members(rita_)).text, /Nommer Sami responsable/)
+    // Each member's actions sit in their row's « ⋯ » (ADR 0045); « Retirer » asks once more.
+    const page = (await members(rita_)).text
+    assert.match(page, /aria-label="Actions : Sami"/)
+    assert.match(page, /<button type="submit">Nommer responsable<\/button>/)
+    assert.match(page, /<summary class="danger-link">Retirer du collectif…<\/summary>/)
+    assert.doesNotMatch(page, /aria-label="Actions : Rita"/)
     await rita_.post(url('promote', sami))
     assert.deepEqual(roleOf(await findMembership(db, sami.id, frog.id)), ['responsible', 'active'])
     const mail = app.mailer.outbox.findLast((m) => m.to === 'sami@example.org')
@@ -64,7 +69,9 @@ describe('responsibles named by responsibles, and leaving (US-0.8.6, US-0.8.8)',
     const log = await db.exec(sql`select action from audit_log order by at desc limit 1`)
     assert.equal(log.rows?.[0]?.action, 'responsible.named')
     // Sami manages it from the next request on.
-    assert.match((await members(sami_)).text, /Retirer le rôle de responsable à Rita/)
+    const theirs = (await members(sami_)).text
+    assert.match(theirs, /aria-label="Actions : Rita"/)
+    assert.match(theirs, />Retirer le rôle de responsable</)
   })
 
   it('keeps a removed responsible as a member', async () => {
@@ -77,7 +84,7 @@ describe('responsibles named by responsibles, and leaving (US-0.8.6, US-0.8.8)',
 
   it('never removes the last responsible', async () => {
     const html = (await members(rita_)).text
-    assert.doesNotMatch(html, /Retirer le rôle de responsable à Rita/)
+    assert.doesNotMatch(html, /Retirer le rôle de responsable/)
     await rita_.post(url('demote', rita))
     assert.deepEqual(roleOf(await findMembership(db, rita.id, frog.id)), ['responsible', 'active'])
     assert.match((await members(rita_)).text, /C’est le dernier responsable/)

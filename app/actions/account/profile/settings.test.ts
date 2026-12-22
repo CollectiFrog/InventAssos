@@ -38,7 +38,6 @@ describe('Mon compte as a settings page (US-0.7.13)', () => {
         'e-mail',
         'nom',
         'telephone',
-        'partage-telephone',
         'visibilite',
         'apparence',
         'collectifs',
@@ -52,6 +51,25 @@ describe('Mon compte as a settings page (US-0.7.13)', () => {
     assert.match(html, /<a href="\/collectifs\/collecti-frog">Collecti'FROG<\/a>/)
     assert.match(html, /<a href="\/compte\/supprimer" class="button danger small">Supprimer…<\/a>/)
     assert.match(html, /<p id="a-propos" class="setting-foot">/)
+  })
+
+  it('says each setting in a few words, never in a paragraph (ADR 0045)', async () => {
+    await camille.post(routes.account.profile.action.href(), { phone: '06 11 22 33 44' })
+    const html = (await camille.get(routes.account.profile.index.href())).text
+    assert.match(html, /Téléphone visible/)
+    const texts = [...html.matchAll(/>([^<>]+)</g)].map((match) => match[1]?.trim() ?? '')
+    assert.deepEqual(
+      texts.filter((text) => text.length > 50),
+      [],
+    )
+  })
+
+  it('holds the site’s own pages, which a phone shows no footer for', async () => {
+    const html = (await camille.get(routes.account.profile.index.href())).text
+    const foot = /<p id="a-propos"[^>]*>(.*?)<\/p>/s.exec(html)?.[1] ?? ''
+    for (const page of [routes.legal, routes.privacy, routes.terms, routes.report.index]) {
+      assert.match(foot, new RegExp(`<a href="${page.href()}" class="phone-only">`))
+    }
   })
 
   it('edits a field in its own row: a pencil, then the field with ✓ and ✕', async () => {

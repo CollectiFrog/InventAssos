@@ -2,9 +2,11 @@ import type { Handle, RemixNode } from 'remix/component'
 
 import type { ItemDetails } from '../../data/items.ts'
 import type { CatalogueModel } from '../../data/models.ts'
+import type { Visibility } from '../../data/sharing.ts'
 import { routes } from '../../routes.ts'
+import { ActionMenu } from '../../ui/action-menu.tsx'
 import { CsrfField, hasErrors } from '../../ui/form.tsx'
-import { Icon, IconButton, IconLink } from '../../ui/icons.tsx'
+import { Icon } from '../../ui/icons.tsx'
 import { archiveReasonLabels, formatEuros } from '../../ui/labels.ts'
 import { Layout, type Viewer } from '../../ui/layout.tsx'
 import { PhoneLinks } from '../../ui/phone.tsx'
@@ -41,12 +43,14 @@ export interface ItemPageProps {
   /** Who sees it, for whoever may choose (US-1.3.3). */
   visibilityForm?: {
     csrfToken: string
-    current: 'private' | 'collectifs' | 'public' | null
-    ownerDefault: 'private' | 'collectifs' | 'public'
+    current: Visibility | null
+    ownerDefault: Visibility
     personal: boolean
   }
   /** Whether it shows when it is free, for whoever decides (US-1.4.1). */
   availabilityForm?: { csrfToken: string; shown: boolean; agendaHref: string }
+  /** `?regler=partage`: both settings show as forms, from « ⋯ », instead of as facts. */
+  sharing?: boolean
   /** Its catalogue model, whose sheet completes the page (US-1.2.2). */
   model?: CatalogueModel | null
   /** The report form, for whoever sees the item without managing it (US-1.0.8). */
@@ -57,31 +61,28 @@ export interface ItemPageProps {
   back?: string
 }
 
-/** Labels of an item's own visibility (US-1.3.3), by whose item it is. */
-function visibilityLabel(level: 'private' | 'collectifs' | 'public', personal: boolean): string {
-  if (level === 'public') return 'tous les membres de la plateforme, sans le lieu'
-  if (level === 'private') return 'moi seulement'
-  return personal ? 'les membres de mes collectifs' : 'les membres du collectif seulement'
+type VisibilityChoice = NonNullable<ItemPageProps['visibilityForm']>
+
+/** An item's own visibility (US-1.3.3), by whose item it is. */
+function visibilityLabel(level: Visibility, personal: boolean): string {
+  if (level === 'public') return 'Tous les membres, sans le lieu'
+  if (level === 'private') return 'Moi seulement'
+  return personal ? 'Mes collectifs' : 'Membres du collectif'
+}
+
+/** What the owner's default gives (a collectif's reaches its partners too). */
+function defaultVisibilityLabel({ ownerDefault, personal }: VisibilityChoice): string {
+  if (!personal && ownerDefault !== 'public') return 'Membres et partenaires'
+  return visibilityLabel(ownerDefault, personal)
 }
 
 /** « Visible de » for whoever chooses: the owner's default, or this item's own (US-1.3.3). */
-function VisibilityForm(
-  handle: Handle<{
-    itemId: string
-    csrfToken: string
-    current: 'private' | 'collectifs' | 'public' | null
-    ownerDefault: 'private' | 'collectifs' | 'public'
-    personal: boolean
-  }>,
-) {
+function VisibilityForm(handle: Handle<VisibilityChoice & { itemId: string }>) {
   return () => {
-    const { itemId, csrfToken, current, ownerDefault, personal } = handle.props
+    const { itemId, csrfToken, current, personal } = handle.props
     const levels = personal
       ? (['private', 'collectifs', 'public'] as const)
       : (['collectifs', 'public'] as const)
-    const defaultLabel = personal
-      ? `Comme mon réglage (${visibilityLabel(ownerDefault, true)})`
-      : `Comme le collectif (${ownerDefault === 'public' ? 'toute la plateforme' : 'ses membres et partenaires'})`
     return (
       <form
         method="post"
@@ -91,11 +92,9 @@ function VisibilityForm(
         <CsrfField token={csrfToken} />
         <label for="field-visibilite">Visible de</label>
         <select id="field-visibilite" name="visibilite" defaultValue={current ?? ''}>
-          <option value="">{defaultLabel}</option>
+          <option value="">{defaultVisibilityLabel(handle.props)} (par défaut)</option>
           {levels.map((level) => (
-            <option value={level}>
-              {visibilityLabel(level, personal).replace(/^./, (c) => c.toUpperCase())}
-            </option>
+            <option value={level}>{visibilityLabel(level, personal)}</option>
           ))}
         </select>
         <button type="submit" class="secondary small">
@@ -107,11 +106,9 @@ function VisibilityForm(
 }
 
 /** « Disponibilité »: shown or not (US-1.4.1), and the way to the agenda once it is. */
-function AvailabilityForm(
-  handle: Handle<{ itemId: string; csrfToken: string; shown: boolean; agendaHref: string }>,
-) {
+function AvailabilityForm(handle: Handle<{ itemId: string; csrfToken: string; shown: boolean }>) {
   return () => {
-    const { itemId, csrfToken, shown, agendaHref } = handle.props
+    const { itemId, csrfToken, shown } = handle.props
     return (
       <form
         method="post"
@@ -124,7 +121,6 @@ function AvailabilityForm(
         <button type="submit" class="secondary small">
           {shown ? 'Ne plus afficher' : 'Afficher'}
         </button>
-        {shown ? <a href={agendaHref}>Agenda</a> : null}
       </form>
     )
   }
@@ -177,10 +173,16 @@ function OwnerLink(handle: Handle<{ item: ItemDetails }>) {
 
 /** The descriptive facts; the pieces list says where the pieces are and in which state. */
 function Facts(
-  handle: Handle<{ item: ItemDetails; model?: CatalogueModel | null; showsOwner: boolean }>,
+  handle: Handle<{
+    item: ItemDetails
+    model?: CatalogueModel | null
+    showsOwner: boolean
+    visibleTo: string | null
+    agendaHref: string | null
+  }>,
 ) {
   return () => {
-    const { item, model, showsOwner } = handle.props
+    const { item, model, showsOwner, visibleTo, agendaHref } = handle.props
     const value =
       item.replacement_value !== null ? (
         formatEuros(item.replacement_value)
@@ -208,6 +210,8 @@ function Facts(
       ['Poids', weight != null ? `${String(weight).replace('.', ',')} kg` : null],
       ['Dimensions', model?.specs.dimensions],
       ['Quantité', item.archived_at ? String(item.quantity) : null],
+      ['Visible de', visibleTo],
+      ['Disponibilité', agendaHref ? <a href={agendaHref}>Agenda</a> : null],
     ]
     return (
       <dl class="facts facts-columns">
@@ -285,54 +289,57 @@ function ContactPanel(
   }
 }
 
-/** The icon actions on the item, beside « Retour »; null when the viewer has none. */
-function itemTools(props: ItemPageProps): RemixNode {
-  const { item, canEdit, canModerate, canDelete, deletion } = props
-  const active = !item.archived_at
-  const asks = deletion !== undefined && !deletion.requested && !canDelete
-  if (!(active && (canEdit || canModerate)) && !canDelete && !asks) return null
-  return (
-    <div class="icon-toolbar">
-      {canEdit && active ? (
-        <>
-          <IconLink
-            icon="edit"
-            label="Modifier"
-            href={routes.items.edit.index.href({ itemId: item.id })}
-          />
-          <IconLink
-            icon="archive"
-            label="Archiver"
-            href={routes.items.archive.index.href({ itemId: item.id })}
-          />
-        </>
-      ) : null}
-      {canModerate && !canEdit && active ? (
-        <IconLink
-          icon="moderate"
-          label="Retirer (modération)"
-          href={routes.items.archive.index.href({ itemId: item.id })}
-        />
-      ) : null}
-      {canDelete ? (
-        <IconLink
-          icon="remove"
-          label="Supprimer…"
-          danger
-          href={routes.items.remove.index.href({ itemId: item.id })}
-        />
-      ) : asks ? (
-        <form method="post" action={routes.items.requestDeletion.href({ itemId: item.id })}>
-          <CsrfField token={deletion.csrfToken} />
-          <IconButton
-            icon="askRemoval"
-            label="Demander la suppression aux responsables du collectif"
-            danger
-          />
-        </form>
-      ) : null}
-    </div>
-  )
+/** « ⋯ » beside « Retour »: what the viewer may do to the item; nothing for a mere reader. */
+function ItemMenu(handle: Handle<ItemPageProps>) {
+  return () => {
+    const { item, pieces, canEdit, canModerate, canDelete, deletion } = handle.props
+    const { visibilityForm, availabilityForm } = handle.props
+    const itemId = item.id
+    const active = !item.archived_at
+    const asks = deletion !== undefined && !deletion.requested && !canDelete
+    return (
+      <ActionMenu
+        label="Autres actions sur cet objet"
+        entries={[
+          canEdit &&
+            active && { label: 'Modifier', href: routes.items.edit.index.href({ itemId }) },
+          pieces?.choices && {
+            label: 'Étiquettes QR',
+            href: routes.labels.item.href({ itemId }),
+          },
+          (visibilityForm || availabilityForm) && {
+            label: 'Visibilité et disponibilité…',
+            href: `${routes.items.show.href({ itemId })}?regler=partage#partage`,
+          },
+          canEdit &&
+            active && { label: 'Archiver…', href: routes.items.archive.index.href({ itemId }) },
+          canModerate &&
+            !canEdit &&
+            active && {
+              label: 'Retirer (modération)…',
+              href: routes.items.archive.index.href({ itemId }),
+              danger: true,
+            },
+          canDelete
+            ? {
+                label: 'Supprimer…',
+                href: routes.items.remove.index.href({ itemId }),
+                danger: true,
+              }
+            : asks && {
+                label: 'Demander la suppression…',
+                action: routes.items.requestDeletion.href({ itemId }),
+                csrfToken: deletion.csrfToken,
+                confirm: {
+                  submit: 'Envoyer la demande',
+                  text: 'Un responsable du collectif décidera.',
+                },
+                danger: true,
+              },
+        ]}
+      />
+    )
+  }
 }
 
 /**
@@ -356,6 +363,7 @@ export function ItemPage(handle: Handle<ItemPageProps>) {
       model,
       visibilityForm,
       availabilityForm,
+      sharing,
       mine,
     } = handle.props
     // An item has no section of its own: the trail follows its owner, else Rechercher.
@@ -377,7 +385,7 @@ export function ItemPage(handle: Handle<ItemPageProps>) {
         viewer={viewer}
         trail={trail}
         back={back ?? trail.at(-2)?.href}
-        actions={itemTools(handle.props)}
+        actions={<ItemMenu {...handle.props} />}
       >
         <h1 class="item-title">
           {item.name}
@@ -412,15 +420,33 @@ export function ItemPage(handle: Handle<ItemPageProps>) {
               </PhotoFrame>
             ) : null}
             <div class="item-sheet-text">
-              <Facts item={item} model={model} showsOwner={panel === null} />
+              <Facts
+                item={item}
+                model={model}
+                showsOwner={panel === null}
+                visibleTo={
+                  sharing || !visibilityForm
+                    ? null
+                    : visibilityForm.current
+                      ? visibilityLabel(visibilityForm.current, visibilityForm.personal)
+                      : defaultVisibilityLabel(visibilityForm)
+                }
+                agendaHref={
+                  !sharing && availabilityForm?.shown ? availabilityForm.agendaHref : null
+                }
+              />
               {item.description ? (
                 <p class="prose">
                   <Linkified text={item.description} />
                 </p>
               ) : null}
-              {visibilityForm ? <VisibilityForm itemId={item.id} {...visibilityForm} /> : null}
-              {availabilityForm ? (
-                <AvailabilityForm itemId={item.id} {...availabilityForm} />
+              {sharing ? (
+                <div id="partage" class="item-settings">
+                  {visibilityForm ? <VisibilityForm itemId={item.id} {...visibilityForm} /> : null}
+                  {availabilityForm ? (
+                    <AvailabilityForm itemId={item.id} {...availabilityForm} />
+                  ) : null}
+                </div>
               ) : null}
               {reportHref ? (
                 <p class="status">

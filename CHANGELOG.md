@@ -13,6 +13,13 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 ### Changed
 
+- **On a phone, far more fits on a screen**: smaller buttons, still as easy to touch, two-line rows, the photo beside an item's facts, and a denser agenda.
+- **One « ⋯ » menu** holds what you do to an item, a lot, a collectif or a member (edit, archive, export, labels, sharing…); what deletes is last, in red, and asks first.
+- On a phone, the search has one **Filtrer et trier** button: lists for the category, collectif, city, sort and view, applied together.
+- A lot is moved, renamed, emptied or dissolved from its « ⋯ » menu; **Lots** is now a tab of **Mon matériel**.
+- **Mon compte** says each setting in a few words instead of paragraphs; on a phone it also holds the legal pages, no longer at the foot of every screen.
+- The same words everywhere: « Appartient à » and « Lieu », for items, pieces, lots and places.
+- The agenda shows or hides every lot with one **Lots et sorties** box, and an outing opens to be deleted.
 - A lot noted as out today or later cannot be dissolved until those outings are deleted.
 - Accepting a deletion request, dissolving a lot, leaving a collectif and deleting a place now ask first, and say what will be lost.
 - The search also finds a piece's label and serial number, and a code typed from a QR label opens its piece.

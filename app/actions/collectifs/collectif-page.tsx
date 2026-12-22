@@ -4,9 +4,10 @@ import type { ItemSort, ItemSummary } from '../../data/items.ts'
 import type { CollectifPerson, MembershipRequest } from '../../data/members.ts'
 import type { Collectif, Location } from '../../data/tables.ts'
 import { routes } from '../../routes.ts'
+import { ActionMenu } from '../../ui/action-menu.tsx'
 import { Confirm } from '../../ui/confirm.tsx'
 import { CsrfField } from '../../ui/form.tsx'
-import { IconButton, IconLink } from '../../ui/icons.tsx'
+import { IconLink } from '../../ui/icons.tsx'
 import { ItemTable, type ItemView, ViewSwitch } from '../../ui/item-table.tsx'
 import { Layout, type Viewer } from '../../ui/layout.tsx'
 import { PhoneLinks } from '../../ui/phone.tsx'
@@ -99,6 +100,7 @@ export function CollectifPage(handle: Handle<CollectifPageProps>) {
           { label: 'Collectifs', href: routes.collectifs.index.href() },
           { label: collectif.name },
         ]}
+        actions={inside ? <CollectifMenu {...p} /> : null}
       >
         <div class="page-head">
           <div>
@@ -114,31 +116,6 @@ export function CollectifPage(handle: Handle<CollectifPageProps>) {
               </p>
             ) : null}
           </div>
-          {inside && (p.canEdit || p.canManageLocations || p.canShare) ? (
-            <div class="icon-toolbar">
-              {p.canShare ? (
-                <IconLink
-                  icon="people"
-                  label="Partage : qui voit le matériel"
-                  href={routes.collectifs.sharing.index.href({ slug })}
-                />
-              ) : null}
-              {p.canEdit ? (
-                <IconLink
-                  icon="edit"
-                  label="Modifier la présentation"
-                  href={routes.collectifs.edit.index.href({ slug })}
-                />
-              ) : null}
-              {p.canManageLocations ? (
-                <IconLink
-                  icon="upload"
-                  label="Importer un fichier"
-                  href={`${routes.imports.start.index.href()}?pour=collectif:${collectif.id}`}
-                />
-              ) : null}
-            </div>
-          ) : null}
         </div>
         {collectif.description ? <p class="prose">{collectif.description}</p> : null}
         {inside ? (
@@ -194,6 +171,38 @@ export function CollectifPage(handle: Handle<CollectifPageProps>) {
   }
 }
 
+/** « ⋯ »: what its people do to the collectif itself. */
+function CollectifMenu(handle: Handle<CollectifPageProps>) {
+  return () => {
+    const { collectif, canShare, canEdit, canManageLocations, canExport, csrfToken } = handle.props
+    const { slug } = collectif
+    return (
+      <ActionMenu
+        label="Autres actions sur ce collectif"
+        entries={[
+          canShare && {
+            label: 'Qui voit le matériel',
+            href: routes.collectifs.sharing.index.href({ slug }),
+          },
+          canEdit && {
+            label: 'Modifier la présentation',
+            href: routes.collectifs.edit.index.href({ slug }),
+          },
+          canManageLocations && {
+            label: 'Importer un fichier',
+            href: `${routes.imports.start.index.href()}?pour=collectif:${collectif.id}`,
+          },
+          canExport && {
+            label: 'Exporter le matériel (CSV)',
+            action: routes.exports.collectif.href({ slug }),
+            csrfToken,
+          },
+        ]}
+      />
+    )
+  }
+}
+
 /**
  * « 3 objets »: the count under a tab, whose label already names the list (US-0.10.23).
  */
@@ -204,19 +213,8 @@ function countOf(count: number, one: string, many: string): string {
 /** Matériel: what the collectif owns, then what others deposited in its locations. */
 function ItemsTab(handle: Handle<CollectifPageProps>) {
   return () => {
-    const {
-      items,
-      deposits,
-      canAddItems,
-      canExport,
-      collectif,
-      csrfToken,
-      sort,
-      view,
-      thumbnails,
-      agenda,
-      hrefWith,
-    } = handle.props
+    const { items, deposits, canAddItems, collectif, sort, view, thumbnails, agenda, hrefWith } =
+      handle.props
     return (
       <>
         <section aria-labelledby="materiel-collectif" class="index-results">
@@ -224,7 +222,6 @@ function ItemsTab(handle: Handle<CollectifPageProps>) {
             <h2 id="materiel-collectif" class="visually-hidden">
               Matériel du collectif
             </h2>
-            <p class="status">{countOf(items.length, 'objet', 'objets')}</p>
             {items.length > 0 ? (
               <ViewSwitch
                 view={view}
@@ -239,12 +236,6 @@ function ItemsTab(handle: Handle<CollectifPageProps>) {
                 text="Matériel"
                 href={`${routes.items.create.index.href()}?pour=collectif:${collectif.id}`}
               />
-            ) : null}
-            {canExport ? (
-              <form method="post" action={routes.exports.collectif.href({ slug: collectif.slug })}>
-                <CsrfField token={csrfToken} />
-                <IconButton icon="download" label="Exporter (CSV)" />
-              </form>
             ) : null}
           </div>
           {items.length > 0 && agenda ? (
@@ -275,7 +266,6 @@ function ItemsTab(handle: Handle<CollectifPageProps>) {
         {deposits.length > 0 && !agenda ? (
           <section aria-labelledby="depots">
             <h2 id="depots">Déposé dans nos lieux · {deposits.length}</h2>
-            <p class="status">Du matériel rangé chez le collectif qui appartient à d’autres.</p>
             <ItemList items={deposits} />
           </section>
         ) : null}
@@ -372,9 +362,7 @@ function PeopleTab(handle: Handle<CollectifPageProps>) {
                 <li key={request.userId} class="card row">
                   <span>
                     <strong>{request.name}</strong>{' '}
-                    <span class="status">
-                      demande à rejoindre le collectif · {dateFormat.format(request.requestedAt)}
-                    </span>
+                    <span class="status">{dateFormat.format(request.requestedAt)}</span>
                   </span>
                   <span class="actions">
                     <form
@@ -455,7 +443,7 @@ function PeopleTab(handle: Handle<CollectifPageProps>) {
             Membres
           </h2>
           <p class="status">{countOf(people.length, 'membre', 'membres')}</p>
-          <table class="data-table">
+          <table class="data-table members-table">
             <caption class="visually-hidden">Membres de {collectif.name}</caption>
             <thead>
               <tr>
@@ -474,55 +462,46 @@ function PeopleTab(handle: Handle<CollectifPageProps>) {
                   <td data-label="Nom" class="cell-name">
                     <a href={routes.people.show.href({ userId: person.id })}>{person.name}</a>
                   </td>
-                  <td data-label="Rôle">{roleLabels[person.role]}</td>
+                  <td data-label="Rôle" class={person.role === 'member' ? 'cell-usual' : undefined}>
+                    {roleLabels[person.role]}
+                  </td>
                   {hasActions ? (
                     <td data-label="Actions" class="cell-actions">
-                      <span class="actions">
-                        {canNameResponsibles && person.role === 'member' ? (
-                          <form
-                            method="post"
-                            action={routes.collectifs.members.promote.href({
-                              slug,
-                              userId: person.id,
-                            })}
-                          >
-                            <CsrfField token={csrfToken} />
-                            <button type="submit" class="secondary">
-                              Nommer {person.name} responsable
-                            </button>
-                          </form>
-                        ) : null}
-                        {canNameResponsibles &&
-                        person.role === 'responsible' &&
-                        person.id !== lastResponsible ? (
-                          <form
-                            method="post"
-                            action={routes.collectifs.members.demote.href({
-                              slug,
-                              userId: person.id,
-                            })}
-                          >
-                            <CsrfField token={csrfToken} />
-                            <button type="submit" class="secondary">
-                              Retirer le rôle de responsable à {person.name}
-                            </button>
-                          </form>
-                        ) : null}
-                        {canManageMembers && person.role === 'member' ? (
-                          <form
-                            method="post"
-                            action={routes.collectifs.members.remove.href({
-                              slug,
-                              userId: person.id,
-                            })}
-                          >
-                            <CsrfField token={csrfToken} />
-                            <button type="submit" class="secondary">
-                              Retirer {person.name}
-                            </button>
-                          </form>
-                        ) : null}
-                      </span>
+                      <ActionMenu
+                        label={`Actions : ${person.name}`}
+                        entries={[
+                          canNameResponsibles &&
+                            person.role === 'member' && {
+                              label: 'Nommer responsable',
+                              action: routes.collectifs.members.promote.href({
+                                slug,
+                                userId: person.id,
+                              }),
+                              csrfToken,
+                            },
+                          canNameResponsibles &&
+                            person.role === 'responsible' &&
+                            person.id !== lastResponsible && {
+                              label: 'Retirer le rôle de responsable',
+                              action: routes.collectifs.members.demote.href({
+                                slug,
+                                userId: person.id,
+                              }),
+                              csrfToken,
+                            },
+                          canManageMembers &&
+                            person.role === 'member' && {
+                              label: 'Retirer du collectif…',
+                              action: routes.collectifs.members.remove.href({
+                                slug,
+                                userId: person.id,
+                              }),
+                              csrfToken,
+                              confirm: { submit: `Retirer ${person.name}` },
+                              danger: true,
+                            },
+                        ]}
+                      />
                     </td>
                   ) : null}
                 </tr>
