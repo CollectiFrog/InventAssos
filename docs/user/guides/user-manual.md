@@ -26,30 +26,22 @@ menu de gauche sur un ordinateur. Les administrateurs et les modérateurs ont un
 **Administration**.
 
 On ajoute là où l'on regarde : **+ Matériel** dans **Mon matériel** et dans l'onglet **Matériel**
-d'un collectif (le collectif est alors déjà choisi comme propriétaire), **+ Lieu** dans **Mes
-lieux** et dans l'onglet **Lieux** d'un collectif.
+d'un collectif (le collectif est alors déjà choisi comme propriétaire), **+ Lieu** dans **Mon
+matériel › Lieux** et dans l'onglet **Lieux** d'un collectif.
 
-### Les boutons en icônes
+### Le menu « ⋯ »
 
-Les actions sur un objet, un lieu ou un collectif sont des icônes, toujours les mêmes. Au passage de
-la souris, leur nom s'affiche :
-
-| Icône                  | Action                                                    |
-|------------------------|-----------------------------------------------------------|
-| crayon                 | **Modifier** (l'objet, le lieu, la présentation)          |
-| flèche sortant         | **Déplacer** un objet                                     |
-| boîte                  | **Archiver** un objet                                     |
-| drapeau                | **Retirer (modération)**                                  |
-| poubelle (rouge)       | **Supprimer…**, ou **Demander la suppression**            |
-| flèche vers le haut    | **Importer un fichier**                                   |
-| flèche vers le bas     | **Exporter** en CSV                                       |
-| + Matériel, + Lieu     | **Ajouter** du matériel, un lieu                          |
+Ce que vous pouvez faire d'un objet, d'un lot, d'un collectif ou d'un membre est dans son menu
+**⋯**, en haut à droite de la page ou au bout de la ligne : **Modifier**, **Déplacer**,
+**Archiver**, **Exporter**… Ce qui supprime est en rouge, tout en bas, et demande confirmation. Vous
+n'y voyez que ce qui vous est permis.
 
 Dans les formulaires, un **i** après le nom d'un champ signale une aide : passez la souris dessus
 pour la lire.
 
 Au bas de chaque page : **Mentions légales**, **Confidentialité** (ce que la plateforme fait de vos
-données, qui les voit, combien de temps, et vos droits) et **Conditions d'utilisation**.
+données, qui les voit, combien de temps, et vos droits) et **Conditions d'utilisation**. Sur un
+téléphone, une fois connecté, ces pages sont en bas de **Mon compte**.
 
 ## Créer un compte
 
@@ -81,7 +73,7 @@ son téléphone, ne s'affichent qu'aux personnes qui partagent un collectif avec
 ## Partager son matériel
 
 Par défaut, rien n'est partagé. Pour ouvrir le matériel d'un collectif, un responsable choisit
-**Partage** (l'icône des personnes) sur la page du collectif :
+**⋯ › Qui voit le matériel** sur la page du collectif :
 
 - **Les membres du collectif seulement** : comme avant ;
 - **Les membres et les collectifs partenaires choisis** : cochez les collectifs avec qui vous
@@ -92,9 +84,11 @@ Hors du collectif, on ne voit qu'une **fiche** de chaque objet : nom, photo, cat
 quantité, ville et propriétaire, avec **Écrire** pour vous contacter. Jamais le lieu exact, ses
 notes, les exemplaires, les QR codes ni l'historique. La recherche montre ces fiches avec la ville.
 
-Un objet peut garder son propre réglage : **Visible de**, sur sa page, pour ceux qui choisissent
-le partage. Votre matériel perso suit **Mon compte › Mon matériel perso** : moi seulement, les
-membres de mes collectifs (par défaut), ou toute la plateforme.
+Un objet peut garder son propre réglage : **⋯ › Visibilité et disponibilité…** sur sa page, pour
+ceux qui choisissent le partage. Votre matériel perso suit **Mon compte › Mon matériel visible
+par** : moi seulement, mes collectifs (par défaut), ou tous les membres. Dans ce dernier cas, chaque
+membre connecté voit vos objets avec votre nom, leurs photos et leur ville ; jamais le lieu,
+l'adresse ni votre téléphone. Les administrateurs et modérateurs voient tout l'inventaire.
 
 ## Parcourir l'inventaire
 
@@ -111,6 +105,8 @@ seulement la ville.
   chacun une liste ; un clic sur un choix l'applique aussitôt. Catégories et villes indiquent entre
   parenthèses combien d'objets elles contiennent. Un filtre appliqué affiche son choix sur son
   bouton ; ils se combinent.
+- Sur un téléphone, **Filtrer et trier** ouvre ces choix, le tri et l'affichage en listes :
+  choisissez, puis **Appliquer**.
 - **Filtres actifs** : chacun s'affiche au-dessus des résultats ; cliquez dessus pour le retirer, ou
   sur **Tout effacer**.
 - **Trier** : sur un ordinateur, la liste est un tableau ; cliquez sur un titre de colonne pour trier
@@ -139,12 +135,11 @@ est désactivé n'est plus affiché.
 ## Mon compte
 
 Sur téléphone, touchez le rond avec vos initiales, en haut à droite ; sur ordinateur, cliquez sur
-**Mon compte** en bas du menu de gauche. **Mon compte** est une liste, un réglage par ligne avec son
-état et un bouton : votre **adresse e-mail**, votre **nom et prénom** et votre **téléphone**
-(facultatif), puis **Apparence** (thème **Automatique**, **Clair** ou **Sombre**), **Mes
-collectifs**, **Mot de passe** (le choisir ou le changer), **Connexions récentes**, **Mes données**, **Session** (se
-déconnecter) et, en dernier, **Supprimer mon compte**. Le numéro de version et le guide
-d'utilisation sont en bas de la page.
+**Mon compte** en bas du menu de gauche. Un réglage par ligne : **E-mail**, **Nom et prénom**,
+**Téléphone** (facultatif), **Mon matériel visible par**, **Apparence** (thème **Automatique**,
+**Clair** ou **Sombre**), **Mes collectifs**, **Mot de passe**, **Dernière connexion**, **Mes
+données**, **Session** (se déconnecter) et, en dernier, **Supprimer mon compte**. Le guide
+d'utilisation et le numéro de version sont en bas de la page.
 
 **Mes données › Télécharger** donne un fichier (JSON) avec vos données : compte (avec la date de
 dernière connexion), collectifs, lieux avec leur adresse, matériel et exemplaires, constats,
@@ -152,7 +147,7 @@ actions, connexions, signalements envoyés. Pour une copie complète, journal co
 l'adresse de contact.
 Rien sur les autres personnes.
 
-**Connexions récentes** montre vos cinq dernières connexions, avec la date et le moyen (lien par
+**Dernière connexion** s'ouvre sur vos cinq dernières connexions, avec la date et le moyen (lien par
 e-mail ou mot de passe). Une connexion que vous ne reconnaissez pas ? Changez votre mot de passe et
 prévenez un administrateur. Les connexions sont gardées 12 mois.
 
@@ -170,10 +165,10 @@ seulement « Compte supprimé ».
 Pour changer votre nom ou votre téléphone, touchez le **crayon** au bout de sa ligne : la valeur
 devient modifiable, sur la même ligne. Le **✓** enregistre, la **✕** annule sans rien changer.
 
-Votre téléphone n'est montré à personne tant que vous ne le décidez pas : la ligne **Partager mon
-téléphone** le montre aux membres de vos collectifs (c'est ainsi qu'ils vous contactent au sujet du
-matériel), **Ne plus partager** le cache à nouveau. Un numéro enregistré avant la version 1.0 reste
-caché tant que vous n'activez pas le partage. Le téléphone de contact d'un collectif fonctionne de
+Votre téléphone n'est montré à personne tant que vous ne le décidez pas : sur la ligne
+**Téléphone visible**, **Montrer à mes collectifs** le montre à leurs membres (c'est ainsi qu'ils
+vous contactent au sujet du matériel), **Ne plus montrer** le cache à nouveau. Un numéro enregistré avant la version 1.0 reste
+caché tant que vous ne choisissez pas de le montrer. Le téléphone de contact d'un collectif fonctionne de
 même : ses responsables cochent **Montrer ce téléphone** dans **Modifier le collectif**.
 
 Le thème **Automatique** suit le réglage clair ou sombre de votre appareil. Votre choix est retenu
@@ -200,7 +195,7 @@ collectif. Chaque responsable reçoit un e-mail, et la demande apparaît en têt
   Les lieux, les membres, la présentation et le matériel que d'autres ont déposé restent gérés par
   les responsables. Elle est prévenue par e-mail.
 - **Refuser** : la personne est prévenue par e-mail ; elle pourra refaire une demande.
-- **Retirer** un membre, dans la liste : il ne voit plus rien du collectif, aussitôt, et reçoit un
+- **Retirer du collectif…**, dans le menu **⋯** d'un membre : il ne voit plus rien du collectif, aussitôt, et reçoit un
   e-mail.
 
 Seuls les responsables du collectif décident : ni les administrateurs ni les modérateurs de la
@@ -208,7 +203,7 @@ plateforme. Chaque décision est inscrite au journal.
 
 ## Nommer les responsables
 
-Dans l'onglet **Membres**, un responsable peut **Nommer** un membre **responsable** : il gère alors
+Dans l'onglet **Membres**, le menu **⋯** d'un membre permet de le **Nommer responsable** : il gère alors
 aussi les lieux, les membres et la présentation du collectif. **Retirer le rôle de responsable**
 rend un responsable simple membre ; il garde l'accès au matériel. Un collectif garde toujours au
 moins un responsable : le dernier ne peut pas perdre ce rôle tant qu'un autre n'est pas nommé. Les
@@ -223,8 +218,8 @@ d'abord nommer un autre responsable.
 
 ## Modifier la présentation d'un collectif
 
-Si vous êtes responsable d'un collectif (ou modérateur, ou administrateur), sa page affiche
-**Modifier la présentation** : vous pouvez y changer son nom, la ville et la description, visibles
+Si vous êtes responsable d'un collectif (ou modérateur, ou administrateur), choisissez
+**⋯ › Modifier la présentation** sur sa page : vous pouvez y changer son nom, la ville et la description, visibles
 par tous les utilisateurs validés, et le téléphone de contact, visible par les personnes qui voient
 le matériel du collectif. Deux collectifs ne peuvent pas porter le même nom (majuscules et accents
 ne comptent pas). L'adresse de la page suit le nom : après un changement, les anciens liens vers le
@@ -259,7 +254,7 @@ Le **+** en haut de chaque page ouvre le formulaire **Ajouter du matériel**.
 Le formulaire décrit d'abord l'objet, puis rappelle, juste au-dessus du bouton **Ajouter**, où il
 sera rangé et à qui il appartient : vérifiez ces deux choix avant d'enregistrer.
 
-- **Rangé dans** : un lieu que vous gérez (le vôtre, ou celui d'un collectif dont vous êtes
+- **Lieu** : un lieu que vous gérez (le vôtre, ou celui d'un collectif dont vous êtes
   responsable ou membre), ou **Un nouveau lieu** : décrivez-le dans **Créer un nouveau lieu** (à qui il est,
   son nom, sa ville) et il est créé en même temps que l'objet. Sans aucun lieu, le formulaire
   commence par là. L'adresse et les notes se complètent ensuite depuis la page du lieu.
@@ -296,7 +291,7 @@ neuf, si vous l'avez saisie, passe avant celle de la fiche. Une erreur dans une 
 
 ## Modifier du matériel
 
-Sur la page d'un objet, **Modifier** est proposé à son propriétaire (vous, ou les responsables du
+Sur la page d'un objet, **⋯ › Modifier** est proposé à son propriétaire (vous, ou les responsables du
 collectif propriétaire) et à ceux qui gèrent le lieu où il est rangé. Un objet que vous avez déposé
 au local d'un collectif reste donc modifiable par vous. Les responsables du collectif peuvent aussi le
 modifier (son état comme ses autres informations), le déplacer vers un autre lieu qu'ils gèrent,
@@ -342,8 +337,8 @@ voir l'objet ; sinon la page demande de se connecter, puis y revient. Ceux qui p
 l'objet y disent sur place où est l'exemplaire (**Déplacer**, ou **Sortir du lot**) et dans quel état
 (**Changer l'état**).
 
-Pour imprimer les étiquettes : **Étiquettes QR** au-dessus des exemplaires d'un objet (tous les
-siens), ou sur la page d'un lieu (tous les exemplaires qui y sont rangés). La page montre une
+Pour imprimer les étiquettes : **⋯ › Étiquettes QR** sur la page d'un objet (tous ses
+exemplaires), ou sur la page d'un lieu (tous les exemplaires qui y sont rangés). La page montre une
 planche : imprimez-la (Ctrl + P, ou Partager › Imprimer sur un téléphone) sur une planche A4 de 21
 étiquettes de 63,5 × 38,1 mm (Avery L7160 ou équivalent), à 100 %, sans marges ajoutées.
 **Seulement les exemplaires jamais imprimés** sert après avoir ajouté du matériel.
@@ -355,27 +350,28 @@ effacé. Son QR code affiche alors la date à laquelle il a été retiré.
 ## Les lots
 
 Un **lot** regroupe des exemplaires rangés et déplacés ensemble : la valise rouge avec 8 strips et
-10 câbles. **Mon matériel › Lots** les liste ; **+ Lot** en crée un (son nom, son propriétaire, son
-lieu). Sur la page d'un lot : ajouter des exemplaires (ils rejoignent le lieu du lot), en sortir,
-déplacer le lot avec tout son contenu, le renommer ou le défaire (ses exemplaires restent où ils
-sont ; une confirmation est demandée). Un exemplaire rangé dans un lot ne se déplace qu'avec lui, ou en sort. Sur la page d'un objet,
+10 câbles. **Mon matériel › Lots** les liste ; **+ Lot** en crée un (à qui il appartient, son
+nom, son lieu). Sur la page d'un lot, **+ Exemplaires** en ajoute (ils rejoignent le lieu du lot) ;
+son menu **⋯** permet de le déplacer avec tout son contenu, d'en sortir des exemplaires (ils restent
+au même endroit), de le renommer ou de le défaire (ses exemplaires restent où ils sont). Un exemplaire rangé dans un lot ne se déplace qu'avec lui, ou en sort. Sur la page d'un objet,
 le menu **…** d'un exemplaire fait aussi entrer dans un lot, en sortir et déplacer le lot.
 
 ## Disponibilité et agenda
 
 Aucun objet n'affiche sa disponibilité tant que vous ne le décidez pas. Pour l'activer :
 
-- sur la page d'un objet : **Disponibilité › Afficher** ;
+- sur la page d'un objet : **⋯ › Visibilité et disponibilité…**, puis **Afficher** ;
 - pour plusieurs objets : vue **Agenda** › **Objets suivis**, cochez, enregistrez.
 
 La vue **Agenda** est à côté de **Liste** et **Grille**, sur la page de votre collectif, et dans **Mon
 matériel** pour ce qui vous appartient. Chaque ligne donne le nombre d'exemplaires libres par jour :
-bleu, tout est libre ; orange, une partie ; rouge, plus rien. La flèche déplie les lots et montre
-pourquoi ils sont pris. Les exemplaires à réparer ou hors service ne comptent pas.
+bleu, tout est libre ; orange, une partie ; rouge, plus rien. **Lots et sorties** montre ou
+cache les lots, et pourquoi ils sont pris. Les exemplaires à réparer ou hors service ne comptent pas.
 
 **+ Sortie** note du matériel pris : un nom (« Bal de printemps », plutôt que le nom d'une
 personne), deux dates, les lots, et un nombre pour ce qui n'est pas dans un lot. Un lot déjà pris à
-ces dates est refusé. Pour corriger une sortie, supprimez-la et notez-la à nouveau. Un lot avec une
+ces dates est refusé. Pour corriger une sortie, touchez-la sous
+le tableau, supprimez-la et notez-la à nouveau. Un lot avec une
 sortie à venir ne peut pas être défait.
 
 Les membres et responsables d'un collectif tiennent son agenda. Les sorties sont effacées 12 mois
@@ -413,14 +409,14 @@ est visible tout de suite.
 
 ## Archiver du matériel
 
-Un objet vendu, perdu ou cassé s'**archive** depuis sa page (même droits que pour le modifier) :
+Un objet vendu, perdu ou cassé s'**archive** depuis le menu **⋯** de sa page (mêmes droits que pour le modifier) :
 choisissez la raison. Il disparaît de l'inventaire et des listes, mais n'est pas supprimé : sa page
 et son historique restent consultables par ceux qui le gèrent. Un objet archivé ne peut plus être
 modifié ni déplacé.
 
 ## Supprimer du matériel
 
-Pour du matériel saisi par erreur (un doublon, une fausse manipulation), **Supprimer…** sur sa page
+Pour du matériel saisi par erreur (un doublon, une fausse manipulation), **⋯ › Supprimer…** sur sa page
 ouvre une page de confirmation ; **Supprimer définitivement** efface l'objet et son historique. Ce
 bouton apparaît pour la personne propriétaire, pour les responsables du collectif propriétaire, et
 pour les administrateurs et modérateurs. Pour du matériel vendu, perdu ou cassé, archivez-le
@@ -432,8 +428,8 @@ fois par objet.
 
 ## Importer un fichier
 
-Pour reprendre un inventaire tenu dans un tableur, **Importer un fichier** (dans **Mon matériel**,
-ou sur la page d'un collectif pour ses responsables) ajoute ou met à jour beaucoup d'objets à la
+Pour reprendre un inventaire tenu dans un tableur, **Importer un fichier** (menu **⋯** de **Mon
+matériel**, ou de la page d'un collectif pour ses responsables) ajoute ou met à jour beaucoup d'objets à la
 fois. Rien n'est enregistré avant la dernière étape.
 
 1. **Fichier** : choisissez le lieu où ranger le matériel (il appartiendra au propriétaire de ce
@@ -471,10 +467,8 @@ sans cette référence.
 
 Le matériel part dans un fichier CSV que LibreOffice et Excel ouvrent directement :
 
-- **Exporter le matériel qui m'appartient (CSV)** (flèche vers le bas, en haut de **Mon
-  matériel**) : tout ce qui est à
-  vous, où que ce soit rangé.
-- **Exporter (CSV)**, dans l'onglet **Matériel** d'un collectif, pour ses responsables : tout ce
+- **Exporter ce qui m'appartient (CSV)**, menu **⋯** de **Mon matériel** : tout ce qui est à vous, où que ce soit rangé.
+- **Exporter le matériel (CSV)**, menu **⋯** d'un collectif, pour ses responsables : tout ce
   que possède le collectif, où que ce soit rangé. Le matériel que d'autres ont déposé dans ses
   lieux n'y est pas : il reste à eux.
 

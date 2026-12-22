@@ -189,7 +189,7 @@ const fieldNames: Record<string, string> = {
   newLocationName: 'Nom du lieu',
   note: 'Note',
   notes: 'Notes',
-  owner: 'Propriétaire',
+  owner: 'Appartient à',
   ownerEmail: 'E-mail du propriétaire',
   password: 'Mot de passe',
   phone: 'Téléphone',

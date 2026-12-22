@@ -107,7 +107,11 @@ describe('search and filter the inventory (US-0.6.2)', () => {
     const html = (await lou.get(`${routes.inventory.index.href()}?q=console&categorie=sound`)).text
     assert.match(html, /name="q"[^>]*value="console"/)
     // A new search keeps the category chosen.
-    assert.match(html, /<input type="hidden" name="categorie" value="sound"/)
+    assert.match(html, /<select id="field-categorie" name="categorie" form="recherche">/)
+    assert.match(html, /<option value="sound" selected>/)
+    // Even one that the lists do not offer.
+    const unknown = (await lou.get(`${routes.inventory.index.href()}?ville=Nantes`)).text
+    assert.match(unknown, /<option value="Nantes" selected>Nantes<\/option>/)
   })
 
   it('ignores a malformed collectif filter instead of failing', async () => {

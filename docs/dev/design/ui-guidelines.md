@@ -37,7 +37,8 @@ Never copy code or assets from these products.
 2. **One accent** (Collecti'FROG purple): primary action, focus, selection, links. Nothing else.
 3. **Depth through surfaces, not shadows.** canvas → panel → surface → raised, each one step
    lighter (dark) or whiter (light), separated by 1 px low-contrast borders.
-4. **Dense but readable.** 13 px UI text, 36 px rows with a mouse, 44 px wherever a finger taps.
+4. **Dense but readable.** 13 px UI text, 36 px rows with a mouse, 44 px wherever a finger taps, even
+   when what is seen is smaller (ADR 0045).
 5. **Tables first.** The inventory is a list; lists are the main screens.
 6. **Keyboard reachable.** Every control is a real link, button or field, with a visible focus.
 7. **Same structure in both themes.** Only colour tokens change.
@@ -91,7 +92,13 @@ Always **icon + word + colour**, on a 12 % tint (`StatusBadge`, `app/ui/status-b
 - Spacing on a 4 px base (`--space-1` … `--space-16`). Radii: 4 (badges), 6 (buttons, inputs),
   8 (cards, menus), 12 (sign-in card, dialogs).
 - Controls 28 / **32** / 36 px with a mouse, buttons **30 px**; `--control` and `--button` become
-  **44 px** below 720 px or with a coarse pointer. Rows 36 px (44 px on touch).
+  **44 px** with a coarse pointer. Rows 36 px (44 px on touch).
+- **Phones** (below 720 px, `public/phone.css`): buttons, chips and segments look **32 px** and are
+  tapped at 44, through an `::after` that reaches `--tap` (6 px) around; keep 12 px between two of
+  them. Fields 40 px, list rows 44 px (two lines), agenda rows 32 px
+  ([ADR 0045](../../adr/0045-compact-phone-and-action-menu/)).
+- **Actions**: a `.text-action` (a word in the accent colour) for a second action beside a heading;
+  « ⋯ » (`ActionMenu`) for the others, the red one last.
 
 ### Availability
 
@@ -123,16 +130,16 @@ sentence beside a number that repeats it.
 - **Logo**: Collecti'FROG's frog (`public/logo.svg`), the `.logo` class paints it as a mask over
   `--accent-text`, so it follows the theme; before « AssoMatos » in the sidebar and the top bar,
   alone on the rail. The favicon is the frog in white on a `#595082` square.
-- **Lists** (Rechercher, a collectif's equipment): Nom · Catégorie · Propriétaire · Ville · Qté,
+- **Lists** (Rechercher, a collectif's equipment): Nom · Catégorie · Appartient à · Ville · Qté,
   36 px rows, hairline separators, sortable headers; active filters as removable chips; Liste /
-  Grille as a segmented control. On a phone, one compact row per item: the name, then « catégorie ·
-  propriétaire · ville · × quantité ». Grid cards (`.item-card`) start with the small photo cropped
+  Grille as a segmented control. On a phone, one compact row per item: the name and « × quantité », then « catégorie ·
+  propriétaire · ville ». Grid cards (`.item-card`) start with the small photo cropped
   to 4:3 on `--bg-panel`, or the equipment icon in `--text-tertiary` when there is none; below
   720 px the photo becomes a 64 px square beside the text.
-- **Item page**: icon actions on the « Retour » row, title 24 px; the photo whole in a 240 px square
-  (4:3 on a phone), itself the link to the large one; facts as label/value pairs, several to a line;
+- **Item page**: « ⋯ » on the « Retour » row, title 24 px (20 on a phone); the photo whole in a 240 px
+  square (128 px beside the facts on a phone), itself the link to the large one; facts as label/value pairs, several to a line;
   a side panel on `--bg-panel` to reach the owner, for others only. The pieces list is grouped by
-  place; labels and kits are `.tag`s; on a phone, two lines per row and the list's actions as icons
+  place; labels and kits are `.tag`s; on a phone, two lines per row
   ([study](../item-and-pieces-pages-study/)).
 - **Forms**: one column of 560 px of underlined fields, labels above, errors under them, sticky
   footer with the submit pill and « Annuler ».

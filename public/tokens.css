@@ -198,6 +198,15 @@
   }
 }
 
+/* Phones (ADR 0045): what is seen shrinks, what the finger hits keeps --touch (phone.css). */
+@media (max-width: 719px) {
+  :root {
+    --control: 40px;
+    --button: 32px;
+    --tap: 6px; /* (--touch - --button) / 2, on every side of a button */
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --duration-fast: 0ms;

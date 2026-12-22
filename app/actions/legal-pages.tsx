@@ -89,7 +89,7 @@ const activities: Activity[] = [
     what: 'Votre téléphone, si vous le donnez',
     why: 'que les membres de vos collectifs puissent vous appeler au sujet du matériel',
     basis:
-      'votre consentement : il n’est montré que si vous activez « Partager mon téléphone » (nous gardons la date de ce choix), et vous pouvez l’arrêter à tout moment',
+      'votre consentement : il n’est montré que si vous choisissez « Montrer à mes collectifs » (nous gardons la date de ce choix), et vous pouvez l’arrêter à tout moment',
     who: 'les membres de vos collectifs, sur votre page et sur votre matériel ; jamais sur la fiche vue hors de vos collectifs ; les administrateurs et modérateurs',
     howLong: 'tant que vous le gardez dans votre compte',
   },
@@ -239,14 +239,17 @@ export function PrivacyPage(handle: Handle<{ viewer: Viewer }>) {
         <h2>Vos droits</h2>
         <ul>
           <li>Voir et corriger vos données : Mon compte.</li>
-          <li>Choisir qui voit votre matériel perso : Mon compte › Mon matériel perso.</li>
-          <li>En obtenir une copie, dans un fichier réutilisable : Mon compte › Mes données.</li>
+          <li>Choisir qui voit votre matériel perso : Mon compte › Mon matériel visible par.</li>
+          <li>
+            En obtenir une copie, dans un fichier réutilisable : Mon compte › Mes données ; pour une
+            copie complète, journal compris, écrivez-nous.
+          </li>
           <li>
             Supprimer votre compte : Mon compte › Supprimer mon compte ; vos données sont effacées
             sous un mois.
           </li>
           <li>
-            Retirer votre consentement au partage du téléphone : l’interrupteur de Mon compte.
+            Retirer votre consentement au partage du téléphone : Mon compte › Téléphone visible.
           </li>
           <li>
             Demander la limitation d’un traitement, ou tout autre droit : écrivez à {privacyContact}

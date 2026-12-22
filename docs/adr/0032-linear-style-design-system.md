@@ -10,7 +10,8 @@ description: One token file in both themes, a theme cookie, Inter and Lucide sel
 Implements the design system that [0019](../0019-interface-conventions/) planned ("a design system
 replaces values, not pages"). Amends 0019 on where the values live and on button height, and the
 wizard template of [0022](../0022-sidebar-navigation-on-computers/) for the item form. Keeps
-[0015](../0015-server-rendered-html/) (no client JavaScript) and the "no modal window" rule of 0022.
+[0015](../0015-server-rendered-html/) (no client JavaScript) and the "no modal window" rule of 0022. Control sizes on phones are superseded by
+[0045](../0045-compact-phone-and-action-menu/).
 
 ## Context
 

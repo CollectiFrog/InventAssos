@@ -24,8 +24,8 @@ export const archiveReasonLabels: Record<ArchiveReason, string> = {
 /** Who sees a person's own equipment (US-1.3.3), as Mon compte offers it. */
 export const personalVisibilityLabels = {
   private: 'Moi seulement',
-  collectifs: 'Les membres de mes collectifs',
-  public: 'Tous les membres de la plateforme (sans le lieu)',
+  collectifs: 'Mes collectifs',
+  public: 'Tous les membres (mon nom, photos, ville)',
 } as const
 
 /** Who sees a collectif's equipment (US-1.3.1, US-1.3.2). */

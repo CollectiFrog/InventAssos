@@ -2,6 +2,7 @@ import type { Handle } from 'remix/component'
 
 import { routes } from '../routes.ts'
 import type { Theme } from '../theme.ts'
+import { ActionMenu } from '../ui/action-menu.tsx'
 import { FreeCell } from '../ui/availability.tsx'
 import { SelectField, TextArea, TextField } from '../ui/form.tsx'
 import { Icon, IconLink } from '../ui/icons.tsx'
@@ -237,6 +238,20 @@ export function DesignPreviewPage(handle: Handle<{ viewer: Viewer; theme?: Theme
           <IconLink icon="remove" label="Supprimer" danger href={here} />
           <IconLink icon="add" label="Ajouter du matériel" primary href={here} />
         </div>
+        <div class="preview-row">
+          <a class="text-action" href={here}>
+            <Icon name="add" />
+            Action discrète
+          </a>
+          <ActionMenu
+            label="Autres actions sur cet exemple"
+            entries={[
+              { label: 'Modifier', href: here },
+              { label: 'Archiver…', href: here },
+              { label: 'Supprimer…', href: here, danger: true },
+            ]}
+          />
+        </div>
         <p class="status">Survol, appui et focus clavier : passez la souris ou tabulez.</p>
 
         <h2>Champs</h2>
@@ -332,7 +347,7 @@ export function DesignPreviewPage(handle: Handle<{ viewer: Viewer; theme?: Theme
                   </a>
                 </th>
                 <th scope="col">Catégorie</th>
-                <th scope="col">Propriétaire</th>
+                <th scope="col">Appartient à</th>
                 <th scope="col">Ville</th>
                 <th scope="col">Statut</th>
                 <th scope="col" class="num">
@@ -347,7 +362,7 @@ export function DesignPreviewPage(handle: Handle<{ viewer: Viewer; theme?: Theme
                     <a href={here}>{row.name}</a>
                   </td>
                   <td data-label="Catégorie">{row.category}</td>
-                  <td data-label="Propriétaire">{row.owner}</td>
+                  <td data-label="Appartient à">{row.owner}</td>
                   <td data-label="Ville">{row.city}</td>
                   <td data-label="Statut">
                     {row.status ? <StatusBadge status={row.status} /> : null}
@@ -413,7 +428,7 @@ export function DesignPreviewPage(handle: Handle<{ viewer: Viewer; theme?: Theme
             <dl class="facts">
               <dt>Appartient à</dt>
               <dd>Collecti’FROG</dd>
-              <dt>Rangé à</dt>
+              <dt>Lieu</dt>
               <dd>Local du Blosne · Rennes</dd>
               <dt>Quantité</dt>
               <dd>12</dd>

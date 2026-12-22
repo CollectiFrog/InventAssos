@@ -1,23 +1,15 @@
 import type { Handle } from 'remix/component'
 import { appName, appVersion } from '../../../brand.ts'
-import { privacyContact } from '../../../legal.ts'
 import { routes } from '../../../routes.ts'
 import { CsrfField, ErrorSummary, type FieldErrors, hasErrors } from '../../../ui/form.tsx'
+import { Icon } from '../../../ui/icons.tsx'
 import { personalVisibilityLabels } from '../../../ui/labels.ts'
-import { Layout, SignOutButton, ThemeSwitch, type Viewer } from '../../../ui/layout.tsx'
+import { Layout, SignOutButton, siteLinks, ThemeSwitch, type Viewer } from '../../../ui/layout.tsx'
 import { EditableSettingRow, SettingRow } from '../../../ui/settings.tsx'
 
-/** « 16 décembre 2026 ». */
-const dateFormat = new Intl.DateTimeFormat('fr-FR', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'Europe/Paris',
-})
-
-/** « 16 décembre 2026 à 14:05 », Paris time. */
+/** « 16 déc. 2026, 14:05 », Paris time. */
 const timeFormat = new Intl.DateTimeFormat('fr-FR', {
-  dateStyle: 'long',
+  dateStyle: 'medium',
   timeStyle: 'short',
   timeZone: 'Europe/Paris',
 })
@@ -69,6 +61,7 @@ export function ProfilePage(handle: Handle<ProfilePageProps>) {
       saved,
     } = handle.props
     const page = routes.account.profile.index.href()
+    const lastSignIn = signIns[0]
     const row = {
       action: routes.account.profile.action.href(),
       csrfToken,
@@ -84,7 +77,7 @@ export function ProfilePage(handle: Handle<ProfilePageProps>) {
         ) : null}
         <ErrorSummary errors={errors} />
         <div class="setting-rows" id="profil">
-          <SettingRow id="e-mail" label="Adresse e-mail" value={email} />
+          <SettingRow id="e-mail" label="E-mail" value={email} />
           <EditableSettingRow
             {...row}
             id="nom"
@@ -104,48 +97,41 @@ export function ProfilePage(handle: Handle<ProfilePageProps>) {
             id="telephone"
             label="Téléphone"
             value={values.phone}
-            empty="Non partagé"
+            empty="Non renseigné"
             editing={editing === 'telephone' || Boolean(errors.phone)}
             editHref={`${page}?modifier=telephone#telephone`}
             name="phone"
             type="tel"
             autoComplete="tel"
             maxLength={25}
-            hint="Montré seulement si vous activez le partage ci-dessous."
             error={errors.phone}
           />
-          <SettingRow
-            id="partage-telephone"
-            label="Partager mon téléphone"
-            value={
-              values.phone === ''
-                ? 'Ajoutez d’abord un numéro.'
-                : phoneSharedAt
-                  ? `Montré aux membres de vos collectifs depuis le ${dateFormat.format(phoneSharedAt)}.`
-                  : 'Non montré : personne d’autre ne le voit.'
-            }
-          >
-            {values.phone === '' ? null : (
+          {values.phone === '' ? null : (
+            <SettingRow
+              id="partage-telephone"
+              label="Téléphone visible"
+              value={phoneSharedAt ? 'Par mes collectifs' : 'Non'}
+            >
               <form method="post" action={routes.account.profile.action.href()}>
                 <CsrfField token={csrfToken} />
                 <input type="hidden" name="intent" value="partage" />
                 <input type="hidden" name="partager" value={phoneSharedAt ? 'non' : 'oui'} />
                 <button type="submit" class="secondary small">
-                  {phoneSharedAt ? 'Ne plus partager' : 'Partager'}
+                  {phoneSharedAt ? 'Ne plus montrer' : 'Montrer à mes collectifs'}
                 </button>
               </form>
-            )}
-          </SettingRow>
+            </SettingRow>
+          )}
           <SettingRow
             id="visibilite"
-            label="Mon matériel perso"
-            value={personalVisibilityLabels[itemVisibility]}
+            label="Mon matériel visible par"
+            note="Les administrateurs et modérateurs voient tout."
           >
             <form method="post" action={routes.account.profile.action.href()} class="inline-form">
               <CsrfField token={csrfToken} />
               <input type="hidden" name="intent" value="visibilite" />
               <label for="field-visibilite" class="visually-hidden">
-                Qui voit mon matériel perso
+                Mon matériel visible par
               </label>
               <select id="field-visibilite" name="visibilite" defaultValue={itemVisibility}>
                 {(['private', 'collectifs', 'public'] as const).map((level) => (
@@ -156,13 +142,6 @@ export function ProfilePage(handle: Handle<ProfilePageProps>) {
                 Enregistrer
               </button>
             </form>
-            <p class="hint">
-              « Moi seulement » : les membres de vos collectifs ne le voient plus. « Tous les
-              membres » : chaque membre connecté voit vos objets, et les trouve en recherche, avec
-              votre nom, leurs photos et leur ville ; jamais le lieu, l’adresse ni votre téléphone.
-              Vous pouvez changer d’avis à tout moment. Les administrateurs et modérateurs voient
-              tout l’inventaire.
-            </p>
           </SettingRow>
         </div>
         <div class="setting-rows">
@@ -174,7 +153,7 @@ export function ProfilePage(handle: Handle<ProfilePageProps>) {
             label="Mes collectifs"
             value={
               collectifs.length === 0
-                ? 'Aucun pour l’instant'
+                ? 'Aucun'
                 : collectifs.map((c, index) => (
                     <>
                       {index > 0 ? ', ' : null}
@@ -182,11 +161,7 @@ export function ProfilePage(handle: Handle<ProfilePageProps>) {
                     </>
                   ))
             }
-          >
-            <a class="button secondary small" href={routes.collectifs.index.href()}>
-              Rejoindre ou déclarer
-            </a>
-          </SettingRow>
+          />
           <SettingRow
             id="mot-de-passe"
             label="Mot de passe"
@@ -198,27 +173,29 @@ export function ProfilePage(handle: Handle<ProfilePageProps>) {
           </SettingRow>
           <SettingRow
             id="connexions"
-            label="Connexions récentes"
+            label="Dernière connexion"
             value={
-              signIns.length === 0 ? (
-                'Aucune enregistrée.'
+              lastSignIn ? (
+                <details class="setting-more">
+                  <summary>
+                    {timeFormat.format(lastSignIn.at)}
+                    <Icon name="chevronDown" size={14} />
+                  </summary>
+                  <ul class="plain-list">
+                    {signIns.map((signIn) => (
+                      <li>
+                        {timeFormat.format(signIn.at)} ·{' '}
+                        {signIn.method === 'password' ? 'mot de passe' : 'lien par e-mail'}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
               ) : (
-                <ul class="plain-list">
-                  {signIns.map((signIn) => (
-                    <li>
-                      {timeFormat.format(signIn.at)} ·{' '}
-                      {signIn.method === 'password' ? 'mot de passe' : 'lien par e-mail'}
-                    </li>
-                  ))}
-                </ul>
+                'Aucune'
               )
             }
           />
-          <SettingRow
-            id="donnees"
-            label="Mes données"
-            value={`Une copie de vos données : compte, collectifs, lieux, matériel, connexions, signalements (fichier JSON). Pour une copie complète, journal compris, écrivez à ${privacyContact}.`}
-          >
+          <SettingRow id="donnees" label="Mes données">
             <form method="post" action={routes.account.data.href()}>
               <CsrfField token={csrfToken} />
               <button type="submit" class="secondary small">
@@ -229,18 +206,22 @@ export function ProfilePage(handle: Handle<ProfilePageProps>) {
           <SettingRow id="session" label="Session">
             <SignOutButton csrfToken={csrfToken} small />
           </SettingRow>
-          <SettingRow
-            id="supprimer"
-            label="Supprimer mon compte"
-            value="Votre accès s’arrête et vos données sont effacées."
-          >
+          <SettingRow id="supprimer" label="Supprimer mon compte">
             <a class="button danger small" href={routes.account.deletion.index.href()}>
               Supprimer…
             </a>
           </SettingRow>
         </div>
         <p class="setting-foot" id="a-propos">
-          {appName}, version {appVersion} · <a href={guideUrl}>Guide d’utilisation</a>
+          <a href={guideUrl}>Guide d’utilisation</a>
+          {siteLinks.map((link) => (
+            <a class="phone-only" href={link.href}>
+              {link.label}
+            </a>
+          ))}
+          <span>
+            {appName} {appVersion}
+          </span>
         </p>
       </Layout>
     )

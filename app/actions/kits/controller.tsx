@@ -30,7 +30,7 @@ import { forbidden, notFound, requireUser } from '../guards.tsx'
 import { storableLocations } from '../items/choices.ts'
 import { viewerOf } from '../viewer.ts'
 import { parseKitLabel } from './kit-label.ts'
-import { KitPage, KitsPage } from './kits-pages.tsx'
+import { type KitAction, KitPage, KitsPage, kitActions } from './kits-pages.tsx'
 
 /** A whole number of pieces, at least 1. */
 function parseCount(value: string): number | null {
@@ -44,7 +44,13 @@ export function ownerOfKit(kit: Kit): { collectifId: string } | { userId: string
     : { userId: kit.ownerUserId ?? '' }
 }
 
-async function renderKit(context: AppContext, actor: CurrentUser, kit: Kit, errors?: FieldErrors) {
+async function renderKit(
+  context: AppContext,
+  actor: CurrentUser,
+  kit: Kit,
+  open?: KitAction,
+  errors?: FieldErrors,
+) {
   const { db } = context
   const manage = canManageKit(actor, kit)
     ? {
@@ -59,6 +65,7 @@ async function renderKit(context: AppContext, actor: CurrentUser, kit: Kit, erro
       kit={kit}
       contents={await listKitContents(db, kit.id)}
       manage={manage}
+      open={open}
       back={backHref(context, routes.kits.index.href())}
       errors={errors}
     />,
@@ -94,7 +101,13 @@ export default createController(routes.kits, {
       if (actor instanceof Response) return actor
       const kit = await findKit(context.db, context.params.kitId)
       if (kit === null || !canSeeKit(actor, kit)) return notFound(context)
-      return renderKit(context, actor, kit)
+      const wanted = context.url.searchParams.get('action')
+      return renderKit(
+        context,
+        actor,
+        kit,
+        kitActions.find((action) => action === wanted),
+      )
     },
 
     async add(context) {
@@ -113,7 +126,7 @@ export default createController(routes.kits, {
         errors.count = `Il n’en reste que ${candidate.free} en vrac hors lot.`
       }
       if (Object.keys(errors).length > 0 || count === null)
-        return renderKit(context, actor, kit, errors)
+        return renderKit(context, actor, kit, 'ajouter', errors)
       const added = await db.transaction(async (tx) => {
         const n = await addPiecesToKit(tx, kit, itemId, count)
         await logAction(tx, {
@@ -148,7 +161,7 @@ export default createController(routes.kits, {
         errors.takeCount = `Le lot n’en contient que ${content.quantity}.`
       }
       if (Object.keys(errors).length > 0 || count === null)
-        return renderKit(context, actor, kit, errors)
+        return renderKit(context, actor, kit, 'sortir', errors)
       await db.transaction(async (tx) => {
         const n = await takePiecesFromKit(tx, kit, itemId, count)
         await logAction(tx, {
@@ -195,12 +208,12 @@ export default createController(routes.kits, {
       const { db, formData, session } = context
       const label = parseKitLabel(formValue(formData, 'label'))
       if (label === null) {
-        return renderKit(context, actor, kit, { label: 'Un nom de 1 à 60 caractères.' })
+        return renderKit(context, actor, kit, 'renommer', { label: 'Un nom de 1 à 60 caractères.' })
       }
       if (label === kit.label) return redirect(routes.kits.show.href({ kitId: kit.id }), 303)
       const sameName = label.toLowerCase() === kit.label.toLowerCase()
       if (!sameName && (await kitLabelTaken(db, ownerOfKit(kit), label))) {
-        return renderKit(context, actor, kit, { label: kitLabelTakenMessage })
+        return renderKit(context, actor, kit, 'renommer', { label: kitLabelTakenMessage })
       }
       await db.transaction(async (tx) => {
         await renameKit(tx, kit.id, label)
@@ -222,7 +235,7 @@ export default createController(routes.kits, {
       if (kit instanceof Response) return kit
       const { db, session } = context
       if (await kitGoesOut(db, kit.id)) {
-        return renderKit(context, actor, kit, {
+        return renderKit(context, actor, kit, undefined, {
           _form: 'Ce lot est noté pris dans l’agenda : supprimez d’abord ses sorties à venir.',
         })
       }

@@ -42,23 +42,27 @@ describe('lighter pages (ADR 0031)', () => {
     await db.close()
   })
 
-  it('shows an item’s actions as icons that keep their names, in one toolbar', async () => {
+  it('gathers an item’s actions in one « ⋯ » beside « Retour », the red one last (ADR 0045)', async () => {
     const html = (await rita.get(routes.items.show.href({ itemId: item.id }))).text
-    // Beside « Retour », above the title.
-    const toolbar =
-      /<div class="page-nav">.*?<div class="icon-toolbar">(.*?)<\/div><\/div><h1/s.exec(
+    const menu =
+      /<div class="page-nav">.*?<summary[^>]*aria-label="Autres actions sur cet objet"[^>]*>.*?<ul class="filter-options">(.*?)<\/ul>/s.exec(
         html,
       )?.[1] ?? ''
-    for (const [label, href] of [
-      ['Modifier', routes.items.edit.index.href({ itemId: item.id })],
-      ['Archiver', routes.items.archive.index.href({ itemId: item.id })],
-      ['Supprimer…', routes.items.remove.index.href({ itemId: item.id })],
-    ]) {
-      assert.match(toolbar, new RegExp(`<a href="${href}" title="${label}"`), label)
-      assert.match(toolbar, new RegExp(`<span class="visually-hidden">${label}</span>`), label)
-    }
-    assert.match(toolbar, /title="Supprimer…" class="button danger-icon icon-button"/)
-    assert.doesNotMatch(html, /<div class="card">\s*<p class="actions">/)
+    const itemId = item.id
+    assert.deepEqual(
+      [...menu.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)</g)].map((link) => [link[2], link[1]]),
+      [
+        ['Modifier', routes.items.edit.index.href({ itemId })],
+        ['Étiquettes QR', routes.labels.item.href({ itemId })],
+        [
+          'Visibilité et disponibilité…',
+          `${routes.items.show.href({ itemId })}?regler=partage#partage`,
+        ],
+        ['Archiver…', routes.items.archive.index.href({ itemId })],
+        ['Supprimer…', routes.items.remove.index.href({ itemId })],
+      ],
+    )
+    assert.match(menu, /<li class="menu-last"><a href="[^"]+" class="danger-link">Supprimer…/)
   })
 
   it('adds equipment with « + Matériel » in the page, and the top bar has no « + » (ADR 0037)', async () => {
@@ -88,14 +92,11 @@ describe('lighter pages (ADR 0031)', () => {
   })
 
   it('shows a text hint on hover, still read by screen readers', async () => {
-    const html = (await rita.get(`${routes.account.profile.index.href()}?modifier=telephone`)).text
-    const hint = /<p id="field-phone-hint" class="visually-hidden">([^<]+)<\/p>/.exec(html)?.[1]
-    assert.ok(hint?.startsWith('Montré seulement si vous activez le partage'))
+    const html = (await rita.get(routes.items.create.index.href())).text
+    const hint = /<p id="field-quantity-hint" class="visually-hidden">([^<]+)<\/p>/.exec(html)?.[1]
+    assert.ok(hint)
     assert.match(html, new RegExp(`<span title="${hint}" class="hint-mark">`))
-    assert.match(
-      html,
-      /<input id="field-phone"[^>]*title="Montré seulement[^"]*"[^>]*aria-describedby="field-phone-hint"/,
-    )
+    assert.match(html, /<input id="field-quantity"[^>]*aria-describedby="field-quantity-hint"/)
   })
 
   it('puts « Mot de passe oublié ? » on the label’s line, outside the label (US-0.10.17)', async () => {

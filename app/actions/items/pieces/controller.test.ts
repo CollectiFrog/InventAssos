@@ -95,7 +95,8 @@ describe('pieces of an item (US-0.11.2 to US-0.11.6)', () => {
     const menus = [...html.matchAll(/<ul class="filter-options">(.*?)<\/ul>/gs)].map((menu) =>
       [...(menu[1] ?? '').matchAll(/action=([a-z-]+)/g)].map((link) => link[1]),
     )
-    assert.deepEqual(menus, [
+    // The first menu is the item's own.
+    assert.deepEqual(menus.slice(1), [
       ['deplacer', 'etat', 'etiqueter', 'lot', 'retirer'],
       ['deplacer', 'etat', 'etiqueter', 'lot', 'retirer'],
       ['deplacer-lot', 'sortir', 'etat', 'etiqueter', 'retirer'],

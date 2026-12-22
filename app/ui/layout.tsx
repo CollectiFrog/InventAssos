@@ -91,6 +91,14 @@ const adminEntry = {
   icon: 'admin',
 } as const
 
+/** The site's own pages: in the footer, and in Mon compte, where a phone shows no footer (ADR 0045). */
+export const siteLinks = [
+  { label: 'Mentions légales', href: routes.legal.href() },
+  { label: 'Confidentialité', href: routes.privacy.href() },
+  { label: 'Conditions d’utilisation', href: routes.terms.href() },
+  { label: 'Signaler un contenu', href: routes.report.index.href() },
+] as const
+
 /** The HTML document every page renders into. Server-rendered only (ADR 0015). */
 export function Layout(handle: Handle<LayoutProps>) {
   return () => {
@@ -126,6 +134,7 @@ export function Layout(handle: Handle<LayoutProps>) {
           />
           <link rel="stylesheet" href="/tokens.css" />
           <link rel="stylesheet" href="/styles.css" />
+          <link rel="stylesheet" href="/phone.css" media="(max-width: 719px)" />
           {stylesheets.map((href) => (
             <link rel="stylesheet" href={href} />
           ))}
@@ -350,10 +359,9 @@ export function ThemeSwitch(
 function SiteFooter() {
   return () => (
     <footer class="site-foot">
-      <a href={routes.legal.href()}>Mentions légales</a>
-      <a href={routes.privacy.href()}>Confidentialité</a>
-      <a href={routes.terms.href()}>Conditions d’utilisation</a>
-      <a href={routes.report.index.href()}>Signaler un contenu</a>
+      {siteLinks.map((link) => (
+        <a href={link.href}>{link.label}</a>
+      ))}
     </footer>
   )
 }

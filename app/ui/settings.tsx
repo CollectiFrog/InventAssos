@@ -5,15 +5,23 @@ import { IconButton, IconLink } from './icons.tsx'
 
 /** One row of a settings page: the setting, its state, and its action (ADR 0034). */
 export function SettingRow(
-  handle: Handle<{ id: string; label: string; value?: RemixNode; children?: RemixNode }>,
+  handle: Handle<{
+    id: string
+    label: string
+    value?: RemixNode
+    /** A few words under the row. */
+    note?: string
+    children?: RemixNode
+  }>,
 ) {
   return () => {
-    const { id, label, value, children } = handle.props
+    const { id, label, value, note, children } = handle.props
     return (
       <div id={id} class="setting-row">
         <span class="setting-label">{label}</span>
         <span class="setting-value">{value}</span>
         {children ? <div class="setting-action">{children}</div> : null}
+        {note ? <p class="hint setting-note">{note}</p> : null}
       </div>
     )
   }

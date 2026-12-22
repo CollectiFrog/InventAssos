@@ -75,10 +75,12 @@ describe('the agenda of an owner’s equipment (US-1.4.1 to US-1.4.3)', () => {
   it('turns an item on and off from its page, in the log with IDs only', async () => {
     const path = routes.items.availability.href({ itemId: lyre })
     await rita.post(path, { suivi: 'oui' })
-    assert.match(
-      (await rita.get(routes.items.show.href({ itemId: lyre }))).text,
-      /Ne plus afficher/,
-    )
+    const page = routes.items.show.href({ itemId: lyre })
+    const shown = (await rita.get(page)).text
+    assert.match(shown, /<dt>Disponibilité<\/dt><dd><a href="[^"]+vue=agenda[^"]*">Agenda<\/a>/)
+    // The form itself opens from « ⋯ » (ADR 0045).
+    assert.doesNotMatch(shown, /Ne plus afficher/)
+    assert.match((await rita.get(`${page}?regler=partage`)).text, /Ne plus afficher/)
     await rita.post(path, { suivi: 'non' })
     const log = await db.exec(sql`
       select payload from audit_log where action = 'item.availability_changed' order by id

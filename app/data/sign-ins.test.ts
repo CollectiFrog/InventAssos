@@ -89,7 +89,7 @@ describe('sign-in log (US-1.0.7)', () => {
     const client = app.client()
     await signIn(app, client, 'rita@example.org')
     const page = await client.get('/compte/profil')
-    assert.match(page.text, /Connexions récentes/)
+    assert.match(page.text, /Dernière connexion/)
     assert.match(page.text, /lien par e-mail/i)
   })
 })

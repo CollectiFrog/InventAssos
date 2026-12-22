@@ -78,7 +78,7 @@ Without Node or `make` on the host, run any target in the app container:
 | `server.ts`          | entry point: config, migrations, HTTP server                |
 | `app/`               | the Remix 3 application (routes, actions, data, ui)         |
 | `db/migrations/`     | SQL migrations, applied at startup                          |
-| `public/`            | static files: `tokens.css`, `styles.css`, fonts, favicon    |
+| `public/`            | static files: `tokens.css`, `styles.css`, `phone.css` (< 720 px), fonts |
 | `test/`              | shared test helpers (test database, requests)               |
 | `Dockerfile`         | production image, published on GHCR by `release.yml`        |
 | `compose.yaml`       | dev services: `db`, `mail`, `app` (Docker-only development) |

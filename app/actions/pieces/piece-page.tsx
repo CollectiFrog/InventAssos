@@ -70,7 +70,7 @@ export function PiecePage(handle: Handle<PiecePageProps>) {
               <dd>{piece.serialNumber}</dd>
             </>
           ) : null}
-          <dt>Rangé à</dt>
+          <dt>Lieu</dt>
           <dd>
             <a href={routes.locations.show.href({ locationId: piece.location.id })}>
               {piece.location.name}

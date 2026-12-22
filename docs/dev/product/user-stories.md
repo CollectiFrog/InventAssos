@@ -753,6 +753,23 @@ number, a colour, a date.
   need them, so that I see what is free; without dates the search only says what exists around me,
   as before. *(next)*
 
+### Compact phone (before V1.4 closes)
+
+[ADR 0045](../../adr/0045-compact-phone-and-action-menu/), from the phone audit of December 2026.
+
+- **US-1.4.7 See more at once on my phone.** As anyone in a storage room, I want smaller controls
+  that I still hit with a thumb, so that I scroll less.
+    - Every page: controls look 32 px and are tapped at 44; the agenda has rows of 32 px.
+    - Signed in, no footer: the legal pages are at the end of Mon compte.
+- **US-1.4.8 Find an object's actions in one place.** As whoever manages an item, a lot, a
+  collectif or its members, I want one « ⋯ » with words, so that the page shows the equipment first.
+    - Only what I may do, the destructive action last, asked twice.
+    - A lot is moved, renamed, emptied and dissolved from it.
+- **US-1.4.9 Filter and sort on a phone.** As a member, I want one closed panel of lists above the
+  results, so that the choices take no room until I need them.
+- **US-1.4.10 Read less.** As anyone, I want a setting to be a name, a value and a button, and the
+  same words on every page (« Appartient à », « Lieu »).
+
 ## Open points
 
 | Story     | Question                                         | Proposal                                                                     |
