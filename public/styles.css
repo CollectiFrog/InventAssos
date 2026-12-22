@@ -2438,6 +2438,11 @@ button.text-action:hover {
 .setting-more > summary::-webkit-details-marker {
   display: none;
 }
+.setting-more ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .setting-more[open] > summary svg {
   transform: rotate(180deg);
 }
