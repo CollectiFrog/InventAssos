@@ -172,12 +172,15 @@ export default createController(routes.collectifs, {
       const query = context.url.searchParams.get('q')?.trim().slice(0, 100) ?? ''
       const all = await searchActiveCollectifs(db)
       const matching = query ? await searchActiveCollectifs(db, query) : all
-      const isMine = (c: { id: string }) => actor.memberCollectifIds.has(c.id)
+      const roles = new Map(actor.collectifs.map((c) => [c.id, c.role]))
       return context.render(
         <CollectifsPage
           viewer={viewerOf(context)}
-          mine={all.filter(isMine)}
-          others={matching.filter((c) => !isMine(c))}
+          mine={all.flatMap((c) => {
+            const role = roles.get(c.id)
+            return role ? [{ ...c, role }] : []
+          })}
+          others={matching.filter((c) => !roles.has(c.id))}
           query={query}
           myRequests={await listPendingRequestsBy(db, actor.id)}
         />,

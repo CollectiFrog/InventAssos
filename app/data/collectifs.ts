@@ -82,7 +82,7 @@ export async function searchActiveCollectifs(db: Database, query = ''): Promise<
     : sql``
   const result = await db.exec(sql`
     select id from collectifs where status = 'active' ${match}
-    order by lower(name), id
+    order by inv_fold(name), id
   `)
   const ids = (result.rows ?? []).map((row) => String(row.id))
   if (ids.length === 0) return []

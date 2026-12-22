@@ -104,8 +104,9 @@ pour l'agrandir), ses informations, puis ses exemplaires, lieu par lieu. Un exem
 ou **Hors service** y porte une étiquette de couleur. Les adresses des lieux n'apparaissent jamais,
 seulement la ville.
 
-- **Champ de recherche**, en haut : il porte sur le nom, la marque, le modèle et la description
-  (majuscules et accents ne comptent pas). Une nouvelle recherche garde les filtres choisis.
+- **Champ de recherche**, en haut : il porte sur le nom, la référence, la marque, le modèle, la
+  description, et les étiquettes et numéros de série des exemplaires (majuscules et accents ne
+  comptent pas). Le code imprimé sous un QR code ouvre directement son exemplaire. Une nouvelle recherche garde les filtres choisis.
 - **Filtres**, sous le champ : **Catégorie**, **Collectif** (vos collectifs) et **Ville** ouvrent
   chacun une liste ; un clic sur un choix l'applique aussitôt. Catégories et villes indiquent entre
   parenthèses combien d'objets elles contiennent. Un filtre appliqué affiche son choix sur son

@@ -114,4 +114,61 @@ describe('search and filter the inventory (US-0.6.2)', () => {
     const response = await lou.get(`${routes.inventory.index.href()}?collectif=not-a-uuid`)
     assert.equal(response.status, 200)
   })
+
+  it('finds an item by the label or serial number of one of its pieces', async () => {
+    await db.exec(sql`
+      update item_units set label = 'Console A', serial_number = 'YM-00042'
+      where item_id = (select id from items where name = 'Console numérique')
+    `)
+    for (const q of ['console a', 'ym-0004']) {
+      const page = (await lou.get(routes.inventory.index.href(undefined, { searchParams: { q } })))
+        .text
+      assert.match(page, /Console numérique/, q)
+      assert.doesNotMatch(page, /Enceinte active/, q)
+    }
+  })
+
+  it('never matches the pieces of an item shared as a card only', async () => {
+    await db.exec(sql`update items set visibility = 'public' where name = 'Console numérique'`)
+    await db.exec(sql`
+      update item_units set serial_number = 'YM-00042'
+      where item_id = (select id from items where name = 'Console numérique')
+    `)
+    await createActiveUser(db, 'Zoé', 'zoe@example.org')
+    const zoe = app.client()
+    await signIn(app, zoe, 'zoe@example.org')
+    const byName = await zoe.get(
+      routes.inventory.index.href(undefined, { searchParams: { q: 'console' } }),
+    )
+    assert.match(byName.text, /Console numérique/)
+    const bySerial = await zoe.get(
+      routes.inventory.index.href(undefined, { searchParams: { q: 'YM-00042' } }),
+    )
+    assert.doesNotMatch(bySerial.text, /Console numérique/)
+  })
+
+  it('opens the piece whose printed code is typed, only for whoever sees the item', async () => {
+    const found = await db.exec(sql`
+      select u.code from item_units u join items i on i.id = u.item_id
+      where i.name = 'Console numérique' limit 1
+    `)
+    const code = String(found.rows?.[0]?.code)
+    const q = `${code.slice(0, 4)} ${code.slice(4).toLowerCase()}`
+    const seen = await lou.get(routes.inventory.index.href(undefined, { searchParams: { q } }))
+    assert.equal(seen.status, 302)
+    assert.equal(seen.location, routes.pieces.show.href({ code }))
+    await createActiveUser(db, 'Zoé', 'zoe@example.org')
+    const zoe = app.client()
+    await signIn(app, zoe, 'zoe@example.org')
+    assert.equal(
+      (await zoe.get(routes.inventory.index.href(undefined, { searchParams: { q } }))).status,
+      200,
+    )
+  })
+
+  it('sorts names without regard to accents', async () => {
+    await db.exec(sql`update items set name = 'Écran' where name = 'Projecteur à LED'`)
+    const page = (await lou.get(routes.inventory.index.href())).text
+    assert.ok(page.indexOf('<strong>Écran') < page.indexOf('<strong>Enceinte active'))
+  })
 })

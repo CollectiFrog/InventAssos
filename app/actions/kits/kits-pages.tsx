@@ -7,6 +7,7 @@ import {
   CsrfField,
   ErrorSummary,
   type FieldErrors,
+  hasErrors,
   SelectField,
   type SelectOption,
   TextField,
@@ -34,31 +35,33 @@ export function KitsPage(handle: Handle<{ viewer: Viewer; kits: (Kit & { pieces:
         {kits.length === 0 ? (
           <p>Aucun lot pour l’instant.</p>
         ) : (
-          <table class="data-table">
-            <caption class="visually-hidden">Lots</caption>
-            <thead>
-              <tr>
-                <th scope="col">Lot</th>
-                <th scope="col">Propriétaire</th>
-                <th scope="col">Rangé à</th>
-                <th scope="col">Exemplaires</th>
-              </tr>
-            </thead>
-            <tbody>
-              {kits.map((kit) => (
+          <div class="index-results">
+            <table class="data-table">
+              <caption class="visually-hidden">Lots</caption>
+              <thead>
                 <tr>
-                  <td>
-                    <a href={routes.kits.show.href({ kitId: kit.id })}>{kit.label}</a>
-                  </td>
-                  <td>{kit.ownerName}</td>
-                  <td>
-                    {kit.locationName} · {kit.city}
-                  </td>
-                  <td>{kit.pieces}</td>
+                  <th scope="col">Lot</th>
+                  <th scope="col">Propriétaire</th>
+                  <th scope="col">Rangé à</th>
+                  <th scope="col">Exemplaires</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {kits.map((kit) => (
+                  <tr>
+                    <td data-label="Lot" class="cell-name">
+                      <a href={routes.kits.show.href({ kitId: kit.id })}>{kit.label}</a>
+                    </td>
+                    <td data-label="Propriétaire">{kit.ownerName}</td>
+                    <td data-label="Rangé à">
+                      {kit.locationName} · {kit.city}
+                    </td>
+                    <td data-label="Exemplaires">{kit.pieces}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </Layout>
     )
@@ -79,9 +82,9 @@ export function NewKitPage(
   return () => {
     const { viewer, csrfToken, owners, locations, values = {}, errors = {} } = handle.props
     return (
-      <Layout title="Nouveau lot" viewer={viewer} section="mine">
+      <Layout invalid={hasErrors(errors)} title="Nouveau lot" viewer={viewer} section="mine">
         <h1>Nouveau lot</h1>
-        <ErrorSummary errors={errors} />
+        <ErrorSummary errors={errors} names={{ label: 'Nom du lot' }} />
         <form method="post" action={routes.kits.create.action.href()} class="stack">
           <CsrfField token={csrfToken} />
           <SelectField
@@ -109,11 +112,13 @@ export function NewKitPage(
             error={errors.locationId}
             required
           />
-          <button type="submit">Créer le lot</button>
+          <div class="actions">
+            <button type="submit">Créer le lot</button>
+            <a class="button secondary" href={routes.kits.index.href()}>
+              Annuler
+            </a>
+          </div>
         </form>
-        <p>
-          <a href={routes.kits.index.href()}>Annuler</a>
-        </p>
       </Layout>
     )
   }
@@ -138,6 +143,7 @@ export function KitPage(
     const pieces = contents.reduce((sum, content) => sum + content.quantity, 0)
     return (
       <Layout
+        invalid={hasErrors(errors)}
         title={kit.label}
         viewer={viewer}
         section="mine"
@@ -162,36 +168,42 @@ export function KitPage(
             {errors._form}
           </p>
         ) : (
-          <ErrorSummary errors={errors} />
+          <ErrorSummary errors={errors} names={{ label: 'Nom du lot' }} />
         )}
         {contents.length === 0 ? (
           <p>Ce lot est vide.</p>
         ) : (
-          <table class="data-table">
-            <caption class="visually-hidden">Contenu du lot</caption>
-            <thead>
-              <tr>
-                <th scope="col">Objet</th>
-                <th scope="col">Exemplaires</th>
-                <th scope="col">Étiquetés</th>
-                <th scope="col">À réparer ou hors service</th>
-              </tr>
-            </thead>
-            <tbody>
-              {contents.map((content) => (
+          <div class="index-results">
+            <table class="data-table">
+              <caption class="visually-hidden">Contenu du lot</caption>
+              <thead>
                 <tr>
-                  <td>
-                    <a href={routes.items.show.href({ itemId: content.itemId })}>
-                      {content.itemName}
-                    </a>
-                  </td>
-                  <td>{content.quantity}</td>
-                  <td>{content.labels.length === 0 ? '—' : content.labels.join(', ')}</td>
-                  <td>{content.notInState === 0 ? '—' : content.notInState}</td>
+                  <th scope="col">Objet</th>
+                  <th scope="col">Exemplaires</th>
+                  <th scope="col">Étiquetés</th>
+                  <th scope="col">À réparer ou hors service</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {contents.map((content) => (
+                  <tr>
+                    <td data-label="Objet" class="cell-name">
+                      <a href={routes.items.show.href({ itemId: content.itemId })}>
+                        {content.itemName}
+                      </a>
+                    </td>
+                    <td data-label="Exemplaires">{content.quantity}</td>
+                    <td data-label="Étiquetés">
+                      {content.labels.length === 0 ? '—' : content.labels.join(', ')}
+                    </td>
+                    <td data-label="À réparer ou hors service">
+                      {content.notInState === 0 ? '—' : content.notInState}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
         {manage === null || kit.retiredAt ? null : (
           <div class="stack">

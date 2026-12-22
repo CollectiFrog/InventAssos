@@ -245,9 +245,15 @@ body.bare > main {
 .main-nav {
   display: flex;
 }
+/* The height of the bottom bar, which grows with the text. */
+body {
+  --nav-height: 3.8125rem;
+}
 .main-nav a {
   display: flex;
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -500,6 +506,7 @@ body:not(.has-nav, .bare) .stack {
 }
 @media (max-width: 719px) {
   body:not(.has-nav, .bare) main {
+    width: auto;
     margin: var(--space-4) var(--space-4) var(--space-8);
     padding: var(--space-6) var(--space-5);
   }
@@ -783,6 +790,7 @@ select:disabled {
 /* A label with a link at the end of its line (« Mot de passe oublié ? »). */
 .label-row {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   align-items: baseline;
   justify-content: space-between;
@@ -793,6 +801,9 @@ select:disabled {
 /* Sign-in (US-0.10.17): one narrow column, the link button under « ou ». */
 .sign-in {
   max-width: 24rem;
+}
+.sign-in button {
+  white-space: normal;
 }
 .sign-in .stack {
   max-width: none;
@@ -870,6 +881,15 @@ input.switch:checked::after {
 .notice-error,
 .notice-error a {
   color: var(--danger-text);
+}
+.error-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.error-list:has(li + li) {
+  padding-left: var(--space-5);
+  list-style: disc;
 }
 .notice-success {
   border-color: color-mix(in srgb, var(--accent) 30%, transparent);
@@ -1258,6 +1278,15 @@ kbd {
 .card:has(.card-link:focus-visible) {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+}
+/* Its other buttons stay above the link, on the same line. */
+.card:has(.card-link) .button {
+  position: relative;
+  z-index: 1;
+  flex: none;
+}
+.card.row:has(.card-link) {
+  flex-wrap: nowrap;
 }
 .card:hover .card-link {
   text-decoration: underline;
@@ -1731,6 +1760,20 @@ kbd {
   background: var(--bg-selected);
   font-weight: var(--weight-medium);
 }
+/* On a phone the choices open under the whole bar, as wide as it, whichever menu is tapped. */
+@media (max-width: 719px) {
+  .filter-bar {
+    position: relative;
+  }
+  .filter-bar .filter-menu {
+    position: static;
+  }
+  .filter-bar .filter-options {
+    right: 0;
+    left: 0;
+    max-height: 60dvh;
+  }
+}
 @media (pointer: coarse), (max-width: 719px) {
   .filter-button {
     min-height: var(--touch);
@@ -1944,6 +1987,23 @@ kbd {
   }
   .data-table .num {
     text-align: left;
+  }
+  .data-table td.cell-actions::before {
+    content: none;
+  }
+  /* The whole row opens it, like a card; its own buttons stay above. */
+  .data-table tr:has(.cell-name a) {
+    position: relative;
+  }
+  .data-table .cell-name a::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+  }
+  .data-table .cell-actions .actions {
+    position: relative;
+    width: fit-content;
+    margin-top: var(--space-1);
   }
   /* Equipment: one compact row, the name then « Son · Collecti'FROG · Rennes · × 2 » (guidelines 5.6). */
   .item-table tr {
@@ -2347,6 +2407,18 @@ a.tag:hover {
   display: grid;
   gap: var(--space-4);
 }
+/* What the keyboard reaches stops above the fixed bars, never under them (WCAG 2.4.11). */
+html:has(.form-footer) {
+  scroll-padding-bottom: 5rem;
+}
+@media (max-width: 719px) {
+  html:has(.has-nav) {
+    scroll-padding-bottom: 5rem;
+  }
+  html:has(.has-nav .form-footer) {
+    scroll-padding-bottom: 9.5rem;
+  }
+}
 /* Enregistrer / Annuler stay in reach at the foot of the window while the form scrolls. */
 .form-footer {
   position: sticky;
@@ -2359,7 +2431,13 @@ a.tag:hover {
 }
 @media (max-width: 719px) {
   .has-nav .form-footer {
-    bottom: calc(61px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px));
+  }
+}
+/* A low window (keyboard open, phone on its side) keeps its height for the fields. */
+@media (max-height: 500px) {
+  .form-footer {
+    position: static;
   }
 }
 
@@ -2768,9 +2846,16 @@ a.tag:hover {
 .agenda-choices input[type="number"] {
   width: 4rem;
 }
-/* The days scroll sideways on a phone; the names stay. */
+/* The table scrolls in its own frame, between the fixed bars: the dates and the names stay. */
 .agenda-scroll {
-  overflow-x: auto;
+  max-height: max(16rem, calc(100dvh - 9rem));
+  overflow: auto;
+}
+.agenda-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg-canvas);
 }
 .agenda-table {
   width: 100%;
@@ -2811,8 +2896,10 @@ a.tag:hover {
 .agenda-table th[scope="row"] {
   position: sticky;
   left: 0;
+  z-index: 1;
   width: var(--agenda-name);
   background: var(--bg-canvas);
+  box-shadow: inset 0 -1px var(--border-subtle);
 }
 .agenda-table th[scope="row"] {
   overflow: hidden;

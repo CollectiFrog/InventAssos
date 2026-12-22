@@ -2,7 +2,7 @@ import type { Handle } from 'remix/component'
 
 import { minimumAge, publisher } from '../../legal.ts'
 import { routes } from '../../routes.ts'
-import { CsrfField, ErrorSummary, type FieldErrors, TextField } from '../../ui/form.tsx'
+import { CsrfField, ErrorSummary, type FieldErrors, hasErrors, TextField } from '../../ui/form.tsx'
 import { Layout } from '../../ui/layout.tsx'
 
 /** Values and errors re-displayed after a failed submission. */
@@ -17,7 +17,7 @@ export function SignUpPage(handle: Handle<SignUpPageProps>) {
   return () => {
     const { csrfToken, values, errors = {} } = handle.props
     return (
-      <Layout title="Créer un compte">
+      <Layout invalid={hasErrors(errors)} title="Créer un compte">
         <h1>Créer un compte</h1>
         <p class="status">
           Déjà un compte ? <a href={routes.signIn.form.index.href()}>Se connecter</a>
@@ -52,6 +52,7 @@ export function SignUpPage(handle: Handle<SignUpPageProps>) {
             <label class="check">
               <input
                 type="checkbox"
+                id="field-age"
                 name="age"
                 value="oui"
                 required

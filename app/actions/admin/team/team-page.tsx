@@ -6,6 +6,7 @@ import {
   CsrfField,
   ErrorSummary,
   type FieldErrors,
+  hasErrors,
   SelectField,
   TextField,
 } from '../../../ui/form.tsx'
@@ -80,7 +81,7 @@ export function TeamPage(handle: Handle<TeamPageProps>) {
     const { viewer, csrfToken, listedAdmins, namedAdmins, moderators, values, errors } =
       handle.props
     return (
-      <Layout title="Équipe" viewer={viewer} section="admin">
+      <Layout invalid={hasErrors(errors)} title="Équipe" viewer={viewer} section="admin">
         <h1 class="visually-hidden">Administration</h1>
         <AdminTabs current="team" viewer={viewer} />
         <ErrorSummary errors={errors} />

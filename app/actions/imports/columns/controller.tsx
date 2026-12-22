@@ -6,7 +6,7 @@ import { saveTemplate } from '../../../data/import-templates.ts'
 import { type PendingImport, saveImportMapping } from '../../../data/imports.ts'
 import type { AppContext } from '../../../middleware/index.ts'
 import { routes } from '../../../routes.ts'
-import { CsrfField, ErrorSummary, type FieldErrors } from '../../../ui/form.tsx'
+import { CsrfField, ErrorSummary, type FieldErrors, hasErrors } from '../../../ui/form.tsx'
 import type { Viewer } from '../../../ui/layout.tsx'
 import { formValue } from '../../../validation.ts'
 import { viewerOf } from '../../viewer.ts'
@@ -72,6 +72,7 @@ function ColumnsPage(handle: Handle<ColumnsPageProps>) {
     const { header } = pending
     return (
       <ImportLayout
+        invalid={hasErrors(errors)}
         viewer={viewer}
         title="Colonnes du fichier"
         location={location}

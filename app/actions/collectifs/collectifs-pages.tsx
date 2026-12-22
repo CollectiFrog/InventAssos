@@ -2,34 +2,43 @@ import type { Handle } from 'remix/component'
 
 import type { Collectif } from '../../data/tables.ts'
 import { routes } from '../../routes.ts'
-import { CsrfField, ErrorSummary, type FieldErrors, TextArea, TextField } from '../../ui/form.tsx'
+import {
+  CsrfField,
+  ErrorSummary,
+  type FieldErrors,
+  hasErrors,
+  TextArea,
+  TextField,
+} from '../../ui/form.tsx'
 import { Layout, type Viewer } from '../../ui/layout.tsx'
 
 /** Props of the collectifs directory. */
 export interface CollectifsPageProps {
   viewer: Viewer
   /** Collectifs the viewer belongs to, always all of them. */
-  mine: Collectif[]
+  mine: (Collectif & { role: 'responsible' | 'member' })[]
   /** The other active collectifs matching `query`. */
   others: Collectif[]
   query: string
   myRequests: Collectif[]
 }
 
+const roleLabels = { responsible: 'Responsable', member: 'Membre' } as const
+
 /**
  * One collectif of the directory: name, city and description, never what it holds (ADR 0021).
  * The whole card opens the collectif: its name link stretches over the card (`card-link`).
  */
-function DirectoryCard(handle: Handle<{ collectif: Collectif; mine?: boolean }>) {
+function DirectoryCard(handle: Handle<{ collectif: Collectif; role?: 'responsible' | 'member' }>) {
   return () => {
-    const { collectif, mine } = handle.props
+    const { collectif, role } = handle.props
     return (
       <li class="card directory-card">
         <p class="directory-name">
           <a class="card-link" href={routes.collectifs.show.href({ slug: collectif.slug })}>
             <strong>{collectif.name}</strong>
           </a>
-          {mine ? <span class="badge">Responsable</span> : null}
+          {role ? <span class="badge">{roleLabels[role]}</span> : null}
         </p>
         {collectif.city ? <p class="status">{collectif.city}</p> : null}
         {collectif.description ? <p class="excerpt">{collectif.description}</p> : null}
@@ -71,7 +80,7 @@ export function CollectifsPage(handle: Handle<CollectifsPageProps>) {
             <h2 id="mes-collectifs-titre">Mes collectifs</h2>
             <ul class="cards directory">
               {mine.map((c) => (
-                <DirectoryCard key={c.id} collectif={c} mine />
+                <DirectoryCard key={c.id} collectif={c} role={c.role} />
               ))}
             </ul>
           </section>
@@ -143,7 +152,12 @@ export function RequestCollectifPage(handle: Handle<RequestCollectifPageProps>) 
   return () => {
     const { viewer, csrfToken, values, errors = {} } = handle.props
     return (
-      <Layout title="Déclarer un collectif" viewer={viewer} section="collectifs">
+      <Layout
+        invalid={hasErrors(errors)}
+        title="Déclarer un collectif"
+        viewer={viewer}
+        section="collectifs"
+      >
         <h1>Déclarer un collectif</h1>
         <p>
           Un administrateur ou un modérateur vérifie chaque demande. Une fois le collectif validé,

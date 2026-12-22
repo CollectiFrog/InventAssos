@@ -1,7 +1,7 @@
 import type { Handle } from 'remix/component'
 import { passwordMaxLength } from '../../passwords.ts'
 import { routes } from '../../routes.ts'
-import { CsrfField, ErrorSummary, type FieldErrors, TextField } from '../../ui/form.tsx'
+import { CsrfField, ErrorSummary, type FieldErrors, hasErrors, TextField } from '../../ui/form.tsx'
 import { Layout } from '../../ui/layout.tsx'
 import { returnParam } from '../return-path.ts'
 
@@ -21,7 +21,7 @@ export function SignInPage(
   return () => {
     const { csrfToken, email, errors = {}, returnPath } = handle.props
     return (
-      <Layout title="Se connecter">
+      <Layout invalid={hasErrors(errors)} title="Se connecter">
         <div class="sign-in">
           <h1>Se connecter</h1>
           <p class="status">

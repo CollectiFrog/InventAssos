@@ -3,10 +3,11 @@ import type { Handle, RemixNode } from 'remix/component'
 import type { ItemDetails } from '../../data/items.ts'
 import type { CatalogueModel } from '../../data/models.ts'
 import { routes } from '../../routes.ts'
-import { CsrfField } from '../../ui/form.tsx'
+import { CsrfField, hasErrors } from '../../ui/form.tsx'
 import { Icon, IconButton, IconLink } from '../../ui/icons.tsx'
 import { archiveReasonLabels, formatEuros } from '../../ui/labels.ts'
 import { Layout, type Viewer } from '../../ui/layout.tsx'
+import { PhoneLinks } from '../../ui/phone.tsx'
 import { StatusBadge } from '../../ui/status-badge.tsx'
 import { PhotoFrame, type ShownPhoto } from './photo-frame.tsx'
 import { PiecesList, type PiecesListProps } from './pieces/pieces-list.tsx'
@@ -129,11 +130,6 @@ function AvailabilityForm(
   }
 }
 
-/** Digits and "+" only, for tel: and sms: links. */
-function dialable(phone: string): string {
-  return phone.replace(/[^0-9+]/g, '')
-}
-
 const urlPattern = /https?:\/\/[^\s<>"]+[^\s<>".,;:!?)»]/g
 
 /**
@@ -246,8 +242,7 @@ function ContactPanel(
             <>
               <dt>Téléphone</dt>
               <dd>
-                <a href={`tel:${dialable(phone)}`}>{phone}</a> ·{' '}
-                <a href={`sms:${dialable(phone)}`}>SMS</a>
+                <PhoneLinks phone={phone} />
               </dd>
             </>
           ) : null}
@@ -378,6 +373,7 @@ export function ItemPage(handle: Handle<ItemPageProps>) {
     return (
       <Layout
         title={item.name}
+        invalid={hasErrors(pieces?.open?.errors) || Boolean(contact?.error)}
         viewer={viewer}
         trail={trail}
         back={back ?? trail.at(-2)?.href}

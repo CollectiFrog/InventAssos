@@ -82,7 +82,7 @@ export async function listPieceLabels(
     from item_units u join items i on i.id = u.item_id
     where ${where} and u.retired_at is null and i.archived_at is null
       ${onlyNew ? sql`and u.labelled_at is null` : sql``}
-    order by lower(i.name), i.id, u.label is null, inv_fold(u.label), u.created_at, u.id
+    order by inv_fold(i.name), i.id, u.label is null, inv_fold(u.label), u.created_at, u.id
     limit ${maxLabels + 1}
   `)
   return (result.rows ?? []).map((row) => ({

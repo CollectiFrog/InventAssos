@@ -7,6 +7,7 @@ import {
   CsrfField,
   ErrorSummary,
   type FieldErrors,
+  hasErrors,
   SelectField,
   type SelectOption,
   TextArea,
@@ -50,36 +51,40 @@ export function CataloguePage(handle: Handle<CataloguePageProps>) {
         {models.length === 0 ? (
           <p>Aucun modèle.</p>
         ) : (
-          <table class="data-table">
-            <caption class="visually-hidden">Modèles du catalogue</caption>
-            <thead>
-              <tr>
-                <th scope="col">Modèle</th>
-                <th scope="col">Catégorie</th>
-                <th scope="col">Valeur à neuf</th>
-                <th scope="col">Objets</th>
-                <th scope="col">État</th>
-              </tr>
-            </thead>
-            <tbody>
-              {models.map((model) => (
-                <tr key={model.id}>
-                  <td>
-                    <a href={routes.admin.catalogue.show.href({ modelId: model.id })}>
-                      {modelName(model)}
-                    </a>
-                    {model.productLine ? <span class="status"> · {model.productLine}</span> : null}
-                  </td>
-                  <td>{model.categoryName}</td>
-                  <td>
-                    {model.replacementValue === null ? '—' : formatEuros(model.replacementValue)}
-                  </td>
-                  <td>{model.itemCount}</td>
-                  <td>{modelStatusLabels[model.status]}</td>
+          <div class="index-results">
+            <table class="data-table">
+              <caption class="visually-hidden">Modèles du catalogue</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Modèle</th>
+                  <th scope="col">Catégorie</th>
+                  <th scope="col">Valeur à neuf</th>
+                  <th scope="col">Objets</th>
+                  <th scope="col">État</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {models.map((model) => (
+                  <tr key={model.id}>
+                    <td data-label="Modèle" class="cell-name">
+                      <a href={routes.admin.catalogue.show.href({ modelId: model.id })}>
+                        {modelName(model)}
+                      </a>
+                      {model.productLine ? (
+                        <span class="status"> · {model.productLine}</span>
+                      ) : null}
+                    </td>
+                    <td data-label="Catégorie">{model.categoryName}</td>
+                    <td data-label="Valeur à neuf">
+                      {model.replacementValue === null ? '—' : formatEuros(model.replacementValue)}
+                    </td>
+                    <td data-label="Objets">{model.itemCount}</td>
+                    <td data-label="État">{modelStatusLabels[model.status]}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </Layout>
     )
@@ -120,6 +125,7 @@ export function ModelEditPage(handle: Handle<ModelEditPageProps>) {
     const name = modelName(model)
     return (
       <Layout
+        invalid={hasErrors(errors)}
         title={`Catalogue · ${name}`}
         viewer={viewer}
         section="admin"

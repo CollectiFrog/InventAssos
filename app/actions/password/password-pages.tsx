@@ -2,7 +2,7 @@ import type { Handle } from 'remix/component'
 
 import { passwordMaxLength, passwordMinLength } from '../../passwords.ts'
 import { routes } from '../../routes.ts'
-import { CsrfField, ErrorSummary, type FieldErrors, TextField } from '../../ui/form.tsx'
+import { CsrfField, ErrorSummary, type FieldErrors, hasErrors, TextField } from '../../ui/form.tsx'
 import { Layout, type Viewer } from '../../ui/layout.tsx'
 
 /** Asks for the e-mail that receives the link to choose a password (US-0.10.8). */
@@ -12,7 +12,7 @@ export function PasswordRequestPage(
   return () => {
     const { viewer, csrfToken, email, errors = {} } = handle.props
     return (
-      <Layout title="Choisir un mot de passe" viewer={viewer}>
+      <Layout invalid={hasErrors(errors)} title="Choisir un mot de passe" viewer={viewer}>
         <h1>Choisir un mot de passe</h1>
         <p>
           Pour créer votre mot de passe ou en changer, nous vous envoyons un lien par e-mail. Vous
@@ -65,7 +65,7 @@ export function PasswordChoosePage(
   return () => {
     const { csrfToken, token, errors = {} } = handle.props
     return (
-      <Layout title="Choisir votre mot de passe">
+      <Layout invalid={hasErrors(errors)} title="Choisir votre mot de passe">
         <h1>Choisir votre mot de passe</h1>
         <ErrorSummary errors={errors} />
         <form method="post" action={routes.password.choose.action.href({ token })} class="stack">

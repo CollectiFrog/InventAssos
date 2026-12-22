@@ -7,6 +7,7 @@ import {
   CsrfField,
   ErrorSummary,
   type FieldErrors,
+  hasErrors,
   SelectField,
   TextArea,
   TextField,
@@ -43,7 +44,12 @@ export function ItemReportPage(handle: Handle<ItemReportPageProps>) {
     const { viewer, csrfToken, item, targets, values, errors } = handle.props
     const itemUrl = routes.items.show.href({ itemId: item.id })
     return (
-      <Layout title={`Signaler ${item.name}`} viewer={viewer} back={itemUrl}>
+      <Layout
+        invalid={hasErrors(errors)}
+        title={`Signaler ${item.name}`}
+        viewer={viewer}
+        back={itemUrl}
+      >
         <h1>Signaler « {item.name} »</h1>
         <NextSteps />
         <ErrorSummary errors={errors} />
@@ -109,7 +115,7 @@ export function PublicReportPage(handle: Handle<PublicReportPageProps>) {
   return () => {
     const { viewer, csrfToken, values, errors, notice } = handle.props
     return (
-      <Layout title="Signaler un contenu" viewer={viewer}>
+      <Layout invalid={hasErrors(errors)} title="Signaler un contenu" viewer={viewer}>
         <h1>Signaler un contenu</h1>
         {notice ? (
           <p class="notice notice-success" role="status">

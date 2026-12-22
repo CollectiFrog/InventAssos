@@ -7,6 +7,7 @@ import { findUserById } from '../../data/users.ts'
 import { canSeePerson, isValidatedUser, itemScopeOf } from '../../permissions.ts'
 import { routes } from '../../routes.ts'
 import { Layout, type Viewer } from '../../ui/layout.tsx'
+import { PhoneLinks } from '../../ui/phone.tsx'
 import { backHref } from '../back-link.ts'
 import { forbidden, notFound, requireUser } from '../guards.tsx'
 import { ItemList } from '../items/items-pages.tsx'
@@ -34,7 +35,7 @@ function PersonPage(
         <h1>{name}</h1>
         <dl class="facts">
           <dt>Téléphone</dt>
-          <dd>{phone ?? 'non renseigné'}</dd>
+          <dd>{phone === null ? 'non renseigné' : <PhoneLinks phone={phone} />}</dd>
         </dl>
         <h2>Matériel</h2>
         {items.length === 0 ? <p>Aucun matériel déclaré.</p> : <ItemList items={items} />}

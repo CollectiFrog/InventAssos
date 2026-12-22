@@ -3,7 +3,7 @@ import type { Handle } from 'remix/component'
 import type { LocationWithOwner } from '../../data/locations.ts'
 import { routes } from '../../routes.ts'
 import { Confirm } from '../../ui/confirm.tsx'
-import type { FieldErrors } from '../../ui/form.tsx'
+import { type FieldErrors, hasErrors } from '../../ui/form.tsx'
 import { IconLink } from '../../ui/icons.tsx'
 import { Layout, type Viewer } from '../../ui/layout.tsx'
 import { MyStuffTabs } from '../items/items-pages.tsx'
@@ -24,7 +24,7 @@ export function LocationsPage(handle: Handle<LocationsPageProps>) {
       <Layout title="Mes lieux" viewer={viewer} section="mine">
         <div class="page-head">
           <div>
-            <h1 class="visually-hidden">Mon matériel</h1>
+            <h1 class="visually-hidden">Mes lieux</h1>
             <p class="status">Vos lieux de stockage : garage, cave, local personnel…</p>
           </div>
           <IconLink
@@ -97,7 +97,7 @@ export function LocationEditorPage(handle: Handle<LocationEditorPageProps>) {
   return () => {
     const { viewer, title, ...form } = handle.props
     return (
-      <Layout title={title} viewer={viewer} section="mine">
+      <Layout invalid={hasErrors(form.errors)} title={title} viewer={viewer} section="mine">
         <h1>{title}</h1>
         <LocationForm {...form} />
       </Layout>

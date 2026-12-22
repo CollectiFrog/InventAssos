@@ -9,6 +9,7 @@ import { CsrfField } from '../../ui/form.tsx'
 import { IconButton, IconLink } from '../../ui/icons.tsx'
 import { ItemTable, type ItemView, ViewSwitch } from '../../ui/item-table.tsx'
 import { Layout, type Viewer } from '../../ui/layout.tsx'
+import { PhoneLinks } from '../../ui/phone.tsx'
 import { Tabs } from '../../ui/tabs.tsx'
 import type { AgendaData } from '../availability/agenda.ts'
 import { AgendaView } from '../availability/agenda-view.tsx'
@@ -86,9 +87,11 @@ export function CollectifPage(handle: Handle<CollectifPageProps>) {
       collectif.city,
       inside ? `${p.items.length} ${p.items.length > 1 ? 'objets' : 'objet'}` : '',
     ].filter(Boolean)
+    const tabTitle =
+      p.tab === 'places' ? 'Lieux' : p.tab === 'people' ? 'Membres' : p.agenda ? 'Agenda' : null
     return (
       <Layout
-        title={collectif.name}
+        title={inside && tabTitle ? `${tabTitle} · ${collectif.name}` : collectif.name}
         viewer={p.viewer}
         section="collectifs"
         back={p.back}
@@ -158,8 +161,8 @@ export function CollectifPage(handle: Handle<CollectifPageProps>) {
           </>
         ) : (
           <p class="status">
-            Le matériel, les lieux et les membres de ce collectif ne sont visibles que par ses
-            membres. Une fois votre demande acceptée par un responsable, vous verrez son inventaire.
+            Ses lieux, ses membres et le matériel qu’il ne partage pas sont visibles par ses membres
+            seulement.
           </p>
         )}
         {membership === 'pendingMember' ? (
@@ -308,7 +311,10 @@ function PlacesTab(handle: Handle<CollectifPageProps>) {
             {locations.map((location) => (
               <li key={location.id} class="card row">
                 <span>
-                  <a href={routes.locations.show.href({ locationId: location.id })}>
+                  <a
+                    class="card-link"
+                    href={routes.locations.show.href({ locationId: location.id })}
+                  >
                     {location.name}
                   </a>{' '}
                   · {location.city}
@@ -444,7 +450,7 @@ function PeopleTab(handle: Handle<CollectifPageProps>) {
             </ul>
           </section>
         ) : null}
-        <section aria-labelledby="membres">
+        <section aria-labelledby="membres" class="index-results">
           <h2 id="membres" class="visually-hidden">
             Membres
           </h2>
@@ -465,12 +471,12 @@ function PeopleTab(handle: Handle<CollectifPageProps>) {
             <tbody>
               {people.map((person) => (
                 <tr key={person.id}>
-                  <td data-label="Nom">
+                  <td data-label="Nom" class="cell-name">
                     <a href={routes.people.show.href({ userId: person.id })}>{person.name}</a>
                   </td>
                   <td data-label="Rôle">{roleLabels[person.role]}</td>
                   {hasActions ? (
-                    <td data-label="Actions">
+                    <td data-label="Actions" class="cell-actions">
                       <span class="actions">
                         {canNameResponsibles && person.role === 'member' ? (
                           <form
@@ -526,11 +532,13 @@ function PeopleTab(handle: Handle<CollectifPageProps>) {
           <dl class="facts">
             <dt>Téléphone de contact</dt>
             <dd>
-              {collectif.contact_phone === null
-                ? 'non renseigné'
-                : collectif.contact_phone_shared_at === null
-                  ? 'non partagé'
-                  : collectif.contact_phone}
+              {collectif.contact_phone === null ? (
+                'non renseigné'
+              ) : collectif.contact_phone_shared_at === null ? (
+                'non partagé'
+              ) : (
+                <PhoneLinks phone={collectif.contact_phone} />
+              )}
             </dd>
           </dl>
         </section>
