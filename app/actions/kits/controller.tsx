@@ -25,6 +25,7 @@ import { canManageKit, canSeeKit, canStoreItemsIn, isValidatedUser } from '../..
 import { routes } from '../../routes.ts'
 import type { FieldErrors } from '../../ui/form.tsx'
 import { formValue } from '../../validation.ts'
+import { backHref } from '../back-link.ts'
 import { forbidden, notFound, requireUser } from '../guards.tsx'
 import { storableLocations } from '../items/choices.ts'
 import { viewerOf } from '../viewer.ts'
@@ -58,6 +59,7 @@ async function renderKit(context: AppContext, actor: CurrentUser, kit: Kit, erro
       kit={kit}
       contents={await listKitContents(db, kit.id)}
       manage={manage}
+      back={backHref(context, routes.kits.index.href())}
       errors={errors}
     />,
     { status: errors ? 400 : 200 },

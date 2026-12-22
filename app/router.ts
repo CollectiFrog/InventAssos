@@ -19,6 +19,7 @@ import requestCollectifController from './actions/collectifs/request/controller.
 import collectifSharingController from './actions/collectifs/sharing/controller.tsx'
 import controller from './actions/controller.tsx'
 import exportsController from './actions/exports/controller.ts'
+import { notFound } from './actions/guards.tsx'
 import healthController from './actions/health/controller.ts'
 import importColumnsController from './actions/imports/columns/controller.tsx'
 import importsController from './actions/imports/controller.ts'
@@ -57,7 +58,11 @@ import { routes } from './routes.ts'
 
 /** Builds the application router. Production and tests share it; only the dependencies differ. */
 export function createAppRouter(deps: AppDependencies) {
-  const router = createRouter({ middleware: appMiddleware(deps) })
+  const router = createRouter({
+    middleware: appMiddleware(deps),
+    // An unknown address gets the site's own page, not the router's English text.
+    defaultHandler: (context) => notFound(context),
+  })
   router.map(routes, controller)
   router.map(routes.account, accountController)
   router.map(routes.account.deletion, accountDeletionController)

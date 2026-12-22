@@ -20,7 +20,6 @@ export interface PiecePageProps {
   actions: PieceAction[]
   /** The form asked for. */
   open?: PieceFormState & { action: PieceAction; choices: PieceChoices }
-  notice?: string
 }
 
 /**
@@ -29,7 +28,7 @@ export interface PiecePageProps {
  */
 export function PiecePage(handle: Handle<PiecePageProps>) {
   return () => {
-    const { viewer, piece, item, row, actions, open, notice } = handle.props
+    const { viewer, piece, item, row, actions, open } = handle.props
     const here = routes.pieces.show.href({ code: piece.code })
     const itemHref = routes.items.show.href({ itemId: item.id })
     const reason = piece.retireReason as keyof typeof archiveReasonLabels | null
@@ -39,11 +38,6 @@ export function PiecePage(handle: Handle<PiecePageProps>) {
         <h1>
           <a href={itemHref}>{item.name}</a>
         </h1>
-        {notice ? (
-          <p class="notice notice-success" role="status">
-            {notice}
-          </p>
-        ) : null}
         {piece.retiredAt ? (
           <p class="notice">
             Retiré le {dateFormat.format(piece.retiredAt)}

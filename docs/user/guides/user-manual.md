@@ -357,7 +357,7 @@ Un **lot** regroupe des exemplaires rangés et déplacés ensemble : la valise r
 10 câbles. **Mon matériel › Lots** les liste ; **+ Lot** en crée un (son nom, son propriétaire, son
 lieu). Sur la page d'un lot : ajouter des exemplaires (ils rejoignent le lieu du lot), en sortir,
 déplacer le lot avec tout son contenu, le renommer ou le défaire (ses exemplaires restent où ils
-sont). Un exemplaire rangé dans un lot ne se déplace qu'avec lui, ou en sort. Sur la page d'un objet,
+sont ; une confirmation est demandée). Un exemplaire rangé dans un lot ne se déplace qu'avec lui, ou en sort. Sur la page d'un objet,
 le menu **…** d'un exemplaire fait aussi entrer dans un lot, en sortir et déplacer le lot.
 
 ## Disponibilité et agenda

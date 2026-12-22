@@ -17,6 +17,8 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZon
 export interface ItemPageProps {
   viewer: Viewer
   item: ItemDetails
+  /** Whether the viewer owns it themselves. */
+  mine?: boolean
   /** Whether the viewer may edit, move and archive the item (`canEditItem`). */
   canEdit?: boolean
   /** Whether the viewer may archive it as abusive (`canModerateItem`, US-0.8.2). */
@@ -52,7 +54,6 @@ export interface ItemPageProps {
   photoHref?: string
   /** « Retour » on phones (`backHref`). */
   back?: string
-  notice?: string
 }
 
 /** Labels of an item's own visibility (US-1.3.3), by whose item it is. */
@@ -351,7 +352,6 @@ export function ItemPage(handle: Handle<ItemPageProps>) {
       deletion,
       contact,
       history,
-      notice,
       back,
       photo,
       pieces,
@@ -361,15 +361,18 @@ export function ItemPage(handle: Handle<ItemPageProps>) {
       model,
       visibilityForm,
       availabilityForm,
+      mine,
     } = handle.props
-    // An item has no section of its own: the trail follows its owning collectif, else Rechercher.
+    // An item has no section of its own: the trail follows its owner, else Rechercher.
     const trail = item.ownerSlug
       ? [
           { label: 'Collectifs', href: routes.collectifs.index.href() },
           { label: item.ownerName, href: routes.collectifs.show.href({ slug: item.ownerSlug }) },
           { label: item.name },
         ]
-      : [{ label: 'Rechercher', href: routes.inventory.index.href() }, { label: item.name }]
+      : mine
+        ? [{ label: 'Mon matériel', href: routes.items.index.href() }, { label: item.name }]
+        : [{ label: 'Rechercher', href: routes.inventory.index.href() }, { label: item.name }]
     const panel = contact !== undefined && !item.archived_at ? contact : null
     const framed = photo || photoUnderReview || (photoHref && !item.archived_at)
     return (
@@ -393,11 +396,6 @@ export function ItemPage(handle: Handle<ItemPageProps>) {
         ) : null}
         {deletion?.requested ? (
           <p class="status">Suppression demandée aux responsables du collectif.</p>
-        ) : null}
-        {notice ? (
-          <p class="notice notice-success" role="status">
-            {notice}
-          </p>
         ) : null}
         <div class={panel ? 'detail' : undefined}>
           <div class={framed ? 'item-sheet with-photo' : 'item-sheet'}>

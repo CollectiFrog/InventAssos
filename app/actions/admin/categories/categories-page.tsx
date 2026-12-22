@@ -19,7 +19,6 @@ export interface CategoriesPageProps {
   view: ItemView
   values: Record<string, string>
   errors: FieldErrors
-  notice?: string
 }
 
 /** "1 objet", "3 objets". */
@@ -170,7 +169,7 @@ function DeleteForm(handle: Handle<CategoryProps>) {
  */
 export function CategoriesPage(handle: Handle<CategoriesPageProps>) {
   return () => {
-    const { viewer, csrfToken, categories, usage, view, values, errors, notice } = handle.props
+    const { viewer, csrfToken, categories, usage, view, values, errors } = handle.props
     const listUrl = routes.admin.categories.index.href()
     const propsOf = (category: Category, index: number): CategoryProps => ({
       category,
@@ -186,11 +185,6 @@ export function CategoriesPage(handle: Handle<CategoriesPageProps>) {
       <Layout title="Catégories" viewer={viewer} section="admin">
         <h1 class="visually-hidden">Administration</h1>
         <AdminTabs current="categories" viewer={viewer} />
-        {notice ? (
-          <p class="notice notice-success" role="status">
-            {notice}
-          </p>
-        ) : null}
         <ErrorSummary errors={errors} />
         <section aria-labelledby="categories-titre" class="index-results">
           <div class="results-bar">

@@ -42,7 +42,6 @@ async function renderPage(
   context: AppContext,
   form?: { values: Record<string, string>; errors: FieldErrors },
 ) {
-  const notice = context.session.get('notice')
   const { db, settings } = context
   const actor = context.currentUser
   // A listed e-mail is an admin whatever its role column says; show it once, as listed.
@@ -71,7 +70,6 @@ async function renderPage(
       moderators={moderators.map(rowOf)}
       values={form?.values ?? {}}
       errors={form?.errors ?? {}}
-      notice={typeof notice === 'string' ? notice : undefined}
     />,
     { status: form ? 400 : 200 },
   )
@@ -146,7 +144,7 @@ export default createController(routes.admin.team, {
       const user = await findUserById(context.db, context.params.userId)
       const role = user?.role ?? 'member'
       if (user === null || !isStaffRole(role)) {
-        context.session.flash('notice', 'Cette personne n’a pas de rôle à retirer.')
+        context.session.flash('refusal', 'Cette personne n’a pas de rôle à retirer.')
         return redirect(listUrl, 303)
       }
       if (!canChangeRoleOf(actor, accountTargetOf(user, context.settings.adminEmails))) {

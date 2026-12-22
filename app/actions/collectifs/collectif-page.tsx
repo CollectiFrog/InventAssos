@@ -4,6 +4,7 @@ import type { ItemSort, ItemSummary } from '../../data/items.ts'
 import type { CollectifPerson, MembershipRequest } from '../../data/members.ts'
 import type { Collectif, Location } from '../../data/tables.ts'
 import { routes } from '../../routes.ts'
+import { Confirm } from '../../ui/confirm.tsx'
 import { CsrfField } from '../../ui/form.tsx'
 import { IconButton, IconLink } from '../../ui/icons.tsx'
 import { ItemTable, type ItemView, ViewSwitch } from '../../ui/item-table.tsx'
@@ -72,7 +73,6 @@ export interface CollectifPageProps {
   deletionRequests: DeletionRequest[]
   /** « Retour » on phones (`backHref`). */
   back: string
-  notice?: string
 }
 
 /** A collectif's page: header, then tabs Matériel, Lieux, Membres for its people. */
@@ -137,11 +137,6 @@ export function CollectifPage(handle: Handle<CollectifPageProps>) {
             </div>
           ) : null}
         </div>
-        {p.notice ? (
-          <p class="notice notice-success" role="status">
-            {p.notice}
-          </p>
-        ) : null}
         {collectif.description ? <p class="prose">{collectif.description}</p> : null}
         {inside ? (
           <>
@@ -407,10 +402,7 @@ function PeopleTab(handle: Handle<CollectifPageProps>) {
         {deletionRequests.length > 0 ? (
           <section aria-labelledby="suppressions">
             <h2 id="suppressions">Demandes de suppression · {deletionRequests.length}</h2>
-            <p class="status">
-              Accepter supprime l’objet et son historique, définitivement. Pour du matériel vendu,
-              perdu ou cassé, refusez et archivez-le plutôt.
-            </p>
+            <p class="status">Vendu, perdu ou cassé ? Refusez et archivez-le plutôt.</p>
             <ul class="cards">
               {deletionRequests.map((request) => (
                 <li key={request.itemId} class="card row">
@@ -423,18 +415,17 @@ function PeopleTab(handle: Handle<CollectifPageProps>) {
                     </span>
                   </span>
                   <span class="actions">
-                    <form
-                      method="post"
+                    <Confirm
+                      label={`Supprimer ${request.itemName}…`}
                       action={routes.collectifs.deletions.approve.href({
                         slug,
                         itemId: request.itemId,
                       })}
+                      csrfToken={csrfToken}
+                      submit="Supprimer définitivement"
                     >
-                      <CsrfField token={csrfToken} />
-                      <button type="submit" class="danger">
-                        Supprimer {request.itemName}
-                      </button>
-                    </form>
+                      L’objet, ses exemplaires et son historique seront effacés.
+                    </Confirm>
                     <form
                       method="post"
                       action={routes.collectifs.deletions.reject.href({
@@ -552,16 +543,15 @@ function PeopleTab(handle: Handle<CollectifPageProps>) {
                 partir.
               </p>
             ) : (
-              <form method="post" action={routes.collectifs.members.leave.href({ slug })}>
-                <CsrfField token={csrfToken} />
-                <p class="status">
-                  Vous ne verrez plus son matériel, ses lieux ni ses membres. Votre propre matériel
-                  reste à vous.
-                </p>
-                <button type="submit" class="danger">
-                  Quitter « {collectif.name} »
-                </button>
-              </form>
+              <Confirm
+                label={`Quitter « ${collectif.name} »…`}
+                action={routes.collectifs.members.leave.href({ slug })}
+                csrfToken={csrfToken}
+                submit="Quitter le collectif"
+              >
+                Vous ne verrez plus son matériel, ses lieux ni ses membres. Votre propre matériel
+                reste à vous. Pour revenir, il faudra une nouvelle demande.
+              </Confirm>
             )}
           </section>
         ) : null}

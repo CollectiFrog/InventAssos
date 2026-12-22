@@ -10,7 +10,7 @@ import { canReviewAccounts, isValidatedUser, itemScopeOf } from '../permissions.
 import { routes } from '../routes.ts'
 import { parseTheme, themeCookie } from '../theme.ts'
 import { formValue } from '../validation.ts'
-import { backHref } from './back-link.ts'
+import { previousPath } from './back-link.ts'
 import { DesignPreviewPage } from './design-preview-page.tsx'
 import { notFound, requireUser } from './guards.tsx'
 import { type Dashboard, HomePage } from './home-page.tsx'
@@ -63,7 +63,7 @@ export default createController(routes, {
       if (actor instanceof Response) return actor
       const theme = parseTheme(formValue(context.formData, 'theme'))
       const secure = new URL(context.settings.appUrl).protocol === 'https:'
-      const response = redirect(backHref(context, routes.home.href()), 303)
+      const response = redirect(previousPath(context) ?? routes.home.href(), 303)
       response.headers.append('Set-Cookie', themeCookie(theme, { secure }))
       return response
     },

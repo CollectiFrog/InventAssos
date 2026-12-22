@@ -112,10 +112,17 @@ flowchart TB
   applies to the row, the destructive one last and in red. A choice reloads the page with its form
   open under the row (`?exemplaire=…&action=…`); a refused form comes back open, as typed. No script
   (ADR 0015). The rules are in `app/actions/items/pieces/rows.ts`, shared with a piece's QR page.
-- Detail pages have one link labelled « Retour » that goes back one page. The server builds it from
-  the `Referer` header (sent for same-origin navigation, `Referrer-Policy: same-origin`) when it is
-  an internal path, and falls back to the section's list page otherwise; no JavaScript, and it can
-  never point off the site.
+- Detail pages have one link labelled « Retour ». It goes back to the list one came from, with its
+  filters, read in the `Referer` header (sent for same-origin navigation, `Referrer-Policy:
+  same-origin`), else to the parent page. It only ever goes **up** (`app/actions/back-link.ts` ranks
+  the pages): never back to a form, never in circles between two pages, never off the site. No
+  JavaScript.
+- **Result messages** show once, above the content of whichever page follows the action, from
+  `Layout`: an action flashes `notice` when it did something, `refusal` when it did not (shown as an
+  error). Pages do not show them themselves.
+- **Destructive actions** without a page of their own use `Confirm` (`app/ui/confirm.tsx`): a first
+  tap opens a sentence saying what will be lost and the real button.
+- An unknown address gets the same « Page introuvable » as a hidden one.
 - Tabs inside a page (Mon matériel: Matériel, Lieux; collectif: Matériel, Lieux, Membres) are
   links to distinct URLs, so they work without JavaScript and can be shared. Membres
   (`/collectifs/:slug/membres`, which replaced Responsables in V0.8) lists everyone with their

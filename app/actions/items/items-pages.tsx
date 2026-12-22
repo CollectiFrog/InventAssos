@@ -49,13 +49,12 @@ export interface MyItemsPageProps {
   borrowed: ItemSummary[]
   /** Agenda view of the viewer's own equipment, wherever it is stored (US-1.4.2). */
   agenda?: AgendaData
-  notice?: string
 }
 
 /** "Mon matériel": what is stored in my own locations right now, by owner (US-0.7.3). */
 export function MyItemsPage(handle: Handle<MyItemsPageProps>) {
   return () => {
-    const { viewer, csrfToken, mine, collectifs, borrowed, agenda, notice } = handle.props
+    const { viewer, csrfToken, mine, collectifs, borrowed, agenda } = handle.props
     const sections = [
       { id: 'a-moi', title: 'À moi', items: mine },
       { id: 'a-mes-collectifs', title: 'À mes collectifs', items: collectifs },
@@ -97,11 +96,6 @@ export function MyItemsPage(handle: Handle<MyItemsPageProps>) {
           </div>
         </div>
         <MyStuffTabs current="items" />
-        {notice ? (
-          <p class="notice notice-success" role="status">
-            {notice}
-          </p>
-        ) : null}
         <div class="results-bar">
           <ViewSwitch
             view={agenda ? 'agenda' : 'liste'}

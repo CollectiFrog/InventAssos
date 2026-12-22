@@ -71,7 +71,6 @@ async function renderCollectif(context: AppContext, slug: string, tab: Collectif
           : 'pendingResponsible'
         : 'none'
   const managesMembers = canManageMembers(actor, collectif.id)
-  const notice = context.session.get('notice')
   // Outsiders get the directory entry only: no equipment, locations or people (ADR 0021).
   const inside = canSeeCollectifInventory(actor, collectif.id)
   if (inside) {
@@ -157,7 +156,6 @@ async function renderCollectif(context: AppContext, slug: string, tab: Collectif
           ? await listDeletionRequests(db, collectif.id)
           : []
       }
-      notice={typeof notice === 'string' ? notice : undefined}
     />,
   )
 }
@@ -175,7 +173,6 @@ export default createController(routes.collectifs, {
       const all = await searchActiveCollectifs(db)
       const matching = query ? await searchActiveCollectifs(db, query) : all
       const isMine = (c: { id: string }) => actor.memberCollectifIds.has(c.id)
-      const notice = context.session.get('notice')
       return context.render(
         <CollectifsPage
           viewer={viewerOf(context)}
@@ -183,7 +180,6 @@ export default createController(routes.collectifs, {
           others={matching.filter((c) => !isMine(c))}
           query={query}
           myRequests={await listPendingRequestsBy(db, actor.id)}
-          notice={typeof notice === 'string' ? notice : undefined}
         />,
       )
     },
@@ -207,7 +203,7 @@ export default createController(routes.collectifs, {
       const showUrl = routes.collectifs.show.href({ slug: collectif.slug })
       const existing = await findMembership(db, actor.id, collectif.id)
       if (existing?.status === 'pending') {
-        session.flash('notice', 'Vous avez déjà une demande en cours pour ce collectif.')
+        session.flash('refusal', 'Vous avez déjà une demande en cours pour ce collectif.')
         return redirect(showUrl, 303)
       }
 
@@ -236,7 +232,7 @@ export default createController(routes.collectifs, {
       const showUrl = routes.collectifs.show.href({ slug: collectif.slug })
       const existing = await findMembership(db, actor.id, collectif.id)
       if (existing?.status === 'pending') {
-        session.flash('notice', 'Vous avez déjà une demande en cours pour ce collectif.')
+        session.flash('refusal', 'Vous avez déjà une demande en cours pour ce collectif.')
         return redirect(showUrl, 303)
       }
 

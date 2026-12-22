@@ -14,7 +14,6 @@ export interface CollectifsPageProps {
   others: Collectif[]
   query: string
   myRequests: Collectif[]
-  notice?: string
 }
 
 /**
@@ -42,7 +41,7 @@ function DirectoryCard(handle: Handle<{ collectif: Collectif; mine?: boolean }>)
 /** My collectifs first, then the directory of the others with a search (US-0.7.12). */
 export function CollectifsPage(handle: Handle<CollectifsPageProps>) {
   return () => {
-    const { viewer, mine, others, query, myRequests, notice } = handle.props
+    const { viewer, mine, others, query, myRequests } = handle.props
     const requestHref = routes.collectifs.request.index.href()
     return (
       <Layout title="Collectifs" viewer={viewer} section="collectifs">
@@ -55,11 +54,6 @@ export function CollectifsPage(handle: Handle<CollectifsPageProps>) {
             Déclarer un collectif
           </a>
         </div>
-        {notice ? (
-          <p class="notice notice-success" role="status">
-            {notice}
-          </p>
-        ) : null}
         {myRequests.length > 0 ? (
           <section aria-labelledby="mes-demandes">
             <h2 id="mes-demandes">Mes demandes en cours</h2>

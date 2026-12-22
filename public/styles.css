@@ -1418,6 +1418,33 @@ kbd {
 .confirm summary {
   color: var(--danger-text);
 }
+.confirm summary.icon-button {
+  min-height: var(--button);
+}
+.confirm-body {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  max-width: 35rem;
+  padding-bottom: var(--space-2);
+}
+.confirm-body p {
+  margin: 0;
+}
+/* Open in a row, its text takes the room left beside the other actions. */
+.row:has(.confirm[open]) {
+  flex-wrap: wrap;
+}
+.icon-toolbar:has(.confirm[open]),
+.actions:has(.confirm[open]) {
+  flex-basis: 100%;
+  align-items: flex-start;
+}
+.icon-toolbar .confirm[open],
+.actions .confirm[open] {
+  flex: 1 1 0;
+  min-width: 0;
+}
 
 /* ------------------------------------------------------------------ Detail template (ADR 0022) */
 /* Content, then a side panel that sticks beside it when wide, like Linear's issue panel. */

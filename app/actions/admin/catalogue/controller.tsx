@@ -106,7 +106,6 @@ async function renderEdit(
   model: CatalogueModel,
   form?: { values: Record<string, string>; errors: FieldErrors },
 ) {
-  const notice = context.session.get('notice')
   return context.render(
     <ModelEditPage
       viewer={viewerOf(context)}
@@ -116,7 +115,6 @@ async function renderEdit(
       mergeTargets={await listMergeTargets(context.db, model)}
       values={form?.values ?? modelFormValues(model)}
       errors={form?.errors ?? {}}
-      notice={typeof notice === 'string' ? notice : undefined}
     />,
     { status: form ? 400 : 200 },
   )
@@ -130,13 +128,11 @@ export default createController(routes.admin.catalogue, {
       if (actor instanceof Response) return actor
       if (!canCurateModels(actor)) return forbidden(context)
       const query = context.url.searchParams.get('q') ?? ''
-      const notice = context.session.get('notice')
       return context.render(
         <CataloguePage
           viewer={viewerOf(context)}
           models={await listModels(context.db, query.slice(0, 120))}
           query={query}
-          notice={typeof notice === 'string' ? notice : undefined}
         />,
       )
     },
@@ -186,7 +182,7 @@ export default createController(routes.admin.catalogue, {
       const intoId = formValue(formData, 'into')
       const into = isUuid(intoId) ? await findModel(db, intoId) : null
       if (into === null || into.status === 'merged' || into.id === model.id) {
-        session.flash('notice', 'Choisissez le modèle dans lequel fusionner.')
+        session.flash('refusal', 'Choisissez le modèle dans lequel fusionner.')
         return redirect(routes.admin.catalogue.show.href({ modelId: model.id }), 303)
       }
       const moved = await db.transaction(async (tx) => {

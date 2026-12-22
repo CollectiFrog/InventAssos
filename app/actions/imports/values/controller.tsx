@@ -50,7 +50,6 @@ interface ValuesPageProps {
   choices: ValueChoices
   options: Options
   errors: FieldErrors
-  notice?: string
 }
 
 /**
@@ -59,7 +58,7 @@ interface ValuesPageProps {
  */
 function ValuesPage(handle: Handle<ValuesPageProps>) {
   return () => {
-    const { viewer, csrfToken, pending, location, choices, options, errors, notice } = handle.props
+    const { viewer, csrfToken, pending, location, choices, options, errors } = handle.props
     const kinds = valueKinds.filter((kind) => choices[kind].length > 0)
     const unsure = (value: ValueChoice) => value.source === 'fallback' || value.source === 'loose'
     return (
@@ -69,11 +68,6 @@ function ValuesPage(handle: Handle<ValuesPageProps>) {
         location={location}
         steps={importSteps(3, pending.id)}
       >
-        {notice ? (
-          <p class="notice notice-success" role="status">
-            {notice}
-          </p>
-        ) : null}
         <ErrorSummary errors={errors} />
         <form
           method="post"
@@ -215,7 +209,6 @@ function render(
   choices: ValueChoices,
   errors: FieldErrors = {},
 ) {
-  const notice = context.session.get('notice')
   return context.render(
     <ValuesPage
       viewer={viewerOf(context)}
@@ -225,7 +218,6 @@ function render(
       choices={choices}
       options={loaded.options}
       errors={errors}
-      notice={typeof notice === 'string' ? notice : undefined}
     />,
     { status: Object.keys(errors).length > 0 ? 400 : 200 },
   )

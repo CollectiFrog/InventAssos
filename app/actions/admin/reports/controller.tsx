@@ -76,14 +76,12 @@ export default createController(routes.admin.reports, {
             ? signedPhotoUrl(store.urlSecret, report.photo.storageKey, 'small')
             : null,
       }))
-      const notice = context.session.get('notice')
       return context.render(
         <ReportsPage
           viewer={viewerOf(context)}
           csrfToken={getCsrfToken(context)}
           reports={reports}
           now={new Date()}
-          notice={typeof notice === 'string' ? notice : undefined}
         />,
       )
     },

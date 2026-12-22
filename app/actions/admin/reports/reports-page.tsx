@@ -26,7 +26,6 @@ export interface ReportsPageProps {
   csrfToken: string
   reports: QueuedReport[]
   now: Date
-  notice?: string
 }
 
 /** One decision button, posting `intent` to the report. */
@@ -125,16 +124,11 @@ function ReportActions(handle: Handle<{ report: QueuedReport; csrfToken: string 
 /** Administration › Signalements: open reports, oldest first (US-1.0.8). */
 export function ReportsPage(handle: Handle<ReportsPageProps>) {
   return () => {
-    const { viewer, csrfToken, reports, now, notice } = handle.props
+    const { viewer, csrfToken, reports, now } = handle.props
     return (
       <Layout title="Signalements" viewer={viewer} section="admin">
         <h1 class="visually-hidden">Signalements</h1>
         <AdminTabs current="reports" viewer={viewer} />
-        {notice ? (
-          <p class="notice notice-success" role="status">
-            {notice}
-          </p>
-        ) : null}
         <p>
           Chaque signalement reçoit une réponse sous un mois. Une photo masquée n’est plus vue que
           par l’équipe ; la personne qui a signalé est prévenue de la décision, sans savoir qui l’a

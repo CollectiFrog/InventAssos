@@ -55,7 +55,6 @@ function ownsItem(actor: CurrentUser, item: ItemDetails): boolean {
 async function renderSharedItem(context: AppContext, item: ItemDetails) {
   const store = context.photos
   const stored = store ? await findItemPhoto(context.db, item.id) : null
-  const notice = context.session.get('notice')
   return context.render(
     <SharedItemPage
       viewer={viewerOf(context)}
@@ -75,7 +74,6 @@ async function renderSharedItem(context: AppContext, item: ItemDetails) {
         error: stringOrUndefined(context.session.get('contactError')),
       }}
       reportHref={routes.items.report.index.href({ itemId: item.id })}
-      notice={typeof notice === 'string' ? notice : undefined}
     />,
   )
 }
@@ -92,7 +90,6 @@ export default createController(routes.items, {
       const held = await listItemsStoredAtHomeOf(context.db, actor.id)
       const ofMyCollectifs = (item: ItemSummary) =>
         item.ownerCollectifId !== null && actor.memberCollectifIds.has(item.ownerCollectifId)
-      const notice = context.session.get('notice')
       const view = parseItemView(context.url.searchParams.get('vue'), true)
       return context.render(
         <MyItemsPage
@@ -111,7 +108,6 @@ export default createController(routes.items, {
                 })
               : undefined
           }
-          notice={typeof notice === 'string' ? notice : undefined}
         />,
       )
     },
