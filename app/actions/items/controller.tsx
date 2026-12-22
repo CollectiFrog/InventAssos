@@ -34,6 +34,7 @@ import { routes } from '../../routes.ts'
 import { parseItemView } from '../../ui/item-table.tsx'
 import { formValue, optionalText, parseForm } from '../../validation.ts'
 import { loadAgenda } from '../availability/agenda.ts'
+import { askMessage, loadFreeDays } from '../availability/free-days.ts'
 import { forbidden, notFound, requireUser, tooManyRequests } from '../guards.tsx'
 import { traceStaffView } from '../staff-trace.ts'
 import { viewerOf } from '../viewer.ts'
@@ -51,14 +52,19 @@ function ownsItem(actor: CurrentUser, item: ItemDetails): boolean {
   )
 }
 
-/** A shared item's card (US-1.3.4): photo unless hidden, contact form, report link. */
-async function renderSharedItem(context: AppContext, item: ItemDetails) {
+/**
+ * A shared item's card (US-1.3.4): photo unless hidden, free days, contact form, report link. Its
+ * owner's phone stays with those who see the full page.
+ */
+async function renderSharedItem(context: AppContext, actor: CurrentUser, item: ItemDetails) {
   const store = context.photos
   const stored = store ? await findItemPhoto(context.db, item.id) : null
+  const freeDays = await loadFreeDays(context, actor, item)
   return context.render(
     <SharedItemPage
       viewer={viewerOf(context)}
-      item={item}
+      item={{ ...item, ownerUserId: null, contactPhone: null }}
+      freeDays={freeDays}
       photo={
         store && stored && !stored.hidden
           ? {
@@ -72,6 +78,7 @@ async function renderSharedItem(context: AppContext, item: ItemDetails) {
         csrfToken: getCsrfToken(context),
         sent: context.session.get('contactSent') === true,
         error: stringOrUndefined(context.session.get('contactError')),
+        message: askMessage(item.name, freeDays?.asked),
       }}
       reportHref={routes.items.report.index.href({ itemId: item.id })}
     />,
@@ -125,7 +132,7 @@ export default createController(routes.items, {
       if (!canSeeItem(actor, item)) {
         // A shared item (US-1.3.4): its card, never the full page; else nothing leaks.
         if (item.archived_at || !canSeeSharedItem(actor, item)) return notFound(context)
-        return renderSharedItem(context, item)
+        return renderSharedItem(context, actor, item)
       }
       if (item.archived_at && !canEditItem(actor, item) && !isActiveStaff(actor)) {
         return notFound(context)

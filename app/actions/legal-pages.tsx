@@ -127,7 +127,7 @@ const activities: Activity[] = [
     what: 'Votre matériel et son historique : objets, exemplaires, photos, constats d’état, qui a ajouté, modifié ou déplacé quoi',
     why: 'tenir l’inventaire, savoir où sont les choses et dans quel état',
     basis: 'exécution des conditions d’utilisation',
-    who: 'les membres des collectifs concernés, historique compris. Les membres d’un même collectif voient aussi le matériel perso les uns des autres, sauf si son propriétaire le garde pour lui. Les administrateurs et modérateurs voient tout l’inventaire. Hors du collectif, rien par défaut. Un responsable du collectif peut ouvrir le matériel du collectif à des collectifs partenaires ou à tous les membres de la plateforme. Vous pouvez ouvrir votre matériel perso à tous les membres de la plateforme (Mon compte › Mon matériel perso), ou un seul objet depuis sa page. Ils voient alors une fiche, y compris en recherche : nom, photo, catégorie, marque, modèle, état, quantité, ville et propriétaire ; pour votre matériel perso, c’est votre nom. Jamais le lieu, l’adresse, les notes, les exemplaires ni l’historique. Le matériel n’est jamais visible sans compte',
+    who: 'les membres des collectifs concernés, historique compris. Les membres d’un même collectif voient aussi le matériel perso les uns des autres, sauf si son propriétaire le garde pour lui. Les administrateurs et modérateurs voient tout l’inventaire. Hors du collectif, rien par défaut. Un responsable du collectif peut ouvrir le matériel du collectif à des collectifs partenaires ou à tous les membres de la plateforme. Vous pouvez ouvrir votre matériel perso à tous les membres de la plateforme (Mon compte › Mon matériel visible par), ou un seul objet depuis sa page. Ils voient alors une fiche, y compris en recherche : nom, photo, catégorie, marque, modèle, état, quantité, ville et propriétaire ; pour votre matériel perso, c’est votre nom. Jamais le lieu, l’adresse, les notes, les exemplaires ni l’historique. Le matériel n’est jamais visible sans compte',
     howLong:
       'tant que l’objet existe ; les photos remplacées ou supprimées sont effacées dans les minutes qui suivent. La position GPS et les autres informations des photos sont retirées à l’envoi',
   },
@@ -135,7 +135,7 @@ const activities: Activity[] = [
     what: 'Les sorties notées dans un agenda : nom, dates, matériel, qui les a notées',
     why: 'savoir quand le matériel est libre',
     basis: 'exécution des conditions d’utilisation',
-    who: 'vous, pour votre matériel perso ; pour celui d’un collectif, ses membres et responsables, les administrateurs et modérateurs',
+    who: 'vous, pour votre matériel perso ; pour celui d’un collectif, ses membres et responsables, les administrateurs et modérateurs. Si vous affichez la disponibilité d’un objet, ceux qui voient l’objet ou sa fiche voient combien d’exemplaires sont libres chaque jour ; jamais le nom de la sortie, ni qui l’a notée',
     howLong: '12 mois après la fin de la sortie',
   },
   {

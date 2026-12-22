@@ -1,5 +1,6 @@
 import type { Handle } from 'remix/component'
 
+import { daysFrom } from '../days.ts'
 import { routes } from '../routes.ts'
 import type { Theme } from '../theme.ts'
 import { ActionMenu } from '../ui/action-menu.tsx'
@@ -10,8 +11,34 @@ import { ActiveFilters, ViewSwitch } from '../ui/item-table.tsx'
 import { Layout, ThemeSwitch, type Viewer } from '../ui/layout.tsx'
 import { StatusBadge } from '../ui/status-badge.tsx'
 import { Tabs } from '../ui/tabs.tsx'
+import type { FreeDays, FreeDaysView } from './availability/free-days.ts'
+import { FreeDaysSection } from './availability/free-days-view.tsx'
 import { PiecesList } from './items/pieces/pieces-list.tsx'
 import { piecePlacesOf } from './items/pieces/rows.ts'
+
+/** April 2027 with every level of availability, three days gone by and three chosen. */
+function freeDaysSample(view: FreeDaysView): FreeDays {
+  const month = '2027-04-01'
+  return {
+    itemId: 'exemple',
+    view,
+    month,
+    today: '2027-04-04',
+    total: 6,
+    days: daysFrom(month, 30).map((day, index) => ({
+      day,
+      free: index < 3 ? null : ([6, 6, 4, 0, 2][index % 5] ?? 6),
+    })),
+    asked: { quantity: 2, first: '2027-04-10', last: '2027-04-12', free: 4 },
+    form: { quantity: '2', first: '2027-04-10', last: '2027-04-12' },
+    previousHref: null,
+    nextHref: '#',
+    viewHref: () => '#',
+    dayHref: () => '#',
+    noteHref: null,
+    agendaHref: null,
+  }
+}
 
 /** Colour tokens shown as swatches, by group. */
 const colourGroups: { title: string; tokens: string[] }[] = [
@@ -322,6 +349,11 @@ export function DesignPreviewPage(handle: Handle<{ viewer: Viewer; theme?: Theme
               </tr>
             </tbody>
           </table>
+        </div>
+
+        <div class="detail">
+          <FreeDaysSection data={freeDaysSample('mois')} askHref="#" />
+          <FreeDaysSection data={freeDaysSample('barres')} askHref="#" />
         </div>
 
         <h2>Liste</h2>

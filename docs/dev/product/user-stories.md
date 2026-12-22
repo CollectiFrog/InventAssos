@@ -746,9 +746,18 @@ number, a colour, a date.
 - **US-1.4.3 Choose the items followed.** As the same people, I want to tick them in one list under
   the agenda, so that I set them up in one go.
 - **US-1.4.4 Free days on the item page.** As anyone who sees an item or its card, I want its free
-  days as a month or as bars, so that I know when to ask. *(next)*
+  days as a month or as bars, so that I know when to ask.
+    - A « Disponibilité » block on the page and on the card, only once the owner shows it; never on
+      an archived item. This month to 24 months ahead; days gone by have no number.
+    - « Mois » or « Barres » (`?vue=`): the same colours as the agenda. Numbers only: outsiders never
+      see what an outing is for, nor who noted it.
 - **US-1.4.5 Ask with dates.** As the same person, I want to choose dates and a quantity and write
-  to the owner with both filled in, so that they answer at once. Accepting comes in V1.5. *(next)*
+  to the owner with both filled in, so that they answer at once. Accepting comes in V1.5.
+    - Two touches on the month choose a stay, or the « Combien », « Du », « Au » fields. The answer is
+      how many pieces are free **over the whole stay**: a lot out on one of the days does not count.
+    - When enough are free, « Demander » leads to the message, already written and editable. When
+      they are not, the message stays empty.
+    - The owner's people get « Noter une sortie » over the same days instead.
 - **US-1.4.6 Search with dates, or without.** As a member, I want to add dates to a search when I
   need them, so that I see what is free; without dates the search only says what exists around me,
   as before. *(next)*

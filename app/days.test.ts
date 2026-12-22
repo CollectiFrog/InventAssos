@@ -1,7 +1,16 @@
 import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
 
-import { addDays, dayCount, formatDays, mondayOf, parseDay, today } from './days.ts'
+import {
+  addDays,
+  addMonths,
+  dayCount,
+  formatDays,
+  mondayOf,
+  monthOf,
+  parseDay,
+  today,
+} from './days.ts'
 
 describe('calendar days (US-1.4)', () => {
   it('reads real days only', () => {
@@ -20,6 +29,12 @@ describe('calendar days (US-1.4)', () => {
     assert.equal(dayCount('2027-03-27', '2027-03-29'), 3)
     assert.equal(mondayOf('2027-04-11'), '2027-04-05')
     assert.equal(mondayOf('2027-04-05'), '2027-04-05')
+  })
+
+  it('goes from month to month, whatever their length', () => {
+    assert.equal(monthOf('2027-04-10'), '2027-04-01')
+    assert.equal(addMonths('2027-01-31', 1), '2027-02-01')
+    assert.equal(addMonths('2027-01-31', -1), '2026-12-01')
   })
 
   it('writes a period without repeating itself', () => {

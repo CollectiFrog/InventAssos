@@ -9,8 +9,10 @@ import { CsrfField, hasErrors } from '../../ui/form.tsx'
 import { Icon } from '../../ui/icons.tsx'
 import { archiveReasonLabels, formatEuros } from '../../ui/labels.ts'
 import { Layout, type Viewer } from '../../ui/layout.tsx'
-import { PhoneLinks } from '../../ui/phone.tsx'
 import { StatusBadge } from '../../ui/status-badge.tsx'
+import type { FreeDays } from '../availability/free-days.ts'
+import { FreeDaysSection } from '../availability/free-days-view.tsx'
+import { type Contact, ContactPanel, OwnerLink } from './contact-panel.tsx'
 import { PhotoFrame, type ShownPhoto } from './photo-frame.tsx'
 import { PiecesList, type PiecesListProps } from './pieces/pieces-list.tsx'
 
@@ -31,7 +33,7 @@ export interface ItemPageProps {
   /** A member's request to delete it (US-0.8.10): the form, or that it is already asked. */
   deletion?: { csrfToken: string; requested: boolean }
   /** Contact panel (US-0.6.3); absent on the viewer's own items and their collectifs'. */
-  contact?: { csrfToken: string; sent?: boolean; error?: string }
+  contact?: Contact
   /** History section (US-0.5.6). */
   history?: RemixNode
   /** Its photo, at a signed URL (US-0.12.1); null when it has none or it is hidden from the viewer. */
@@ -48,7 +50,9 @@ export interface ItemPageProps {
     personal: boolean
   }
   /** Whether it shows when it is free, for whoever decides (US-1.4.1). */
-  availabilityForm?: { csrfToken: string; shown: boolean; agendaHref: string }
+  availabilityForm?: { csrfToken: string; shown: boolean }
+  /** Its free days, once its owner shows them (US-1.4.4). */
+  freeDays?: FreeDays | null
   /** `?regler=partage`: both settings show as forms, from « ⋯ », instead of as facts. */
   sharing?: boolean
   /** Its catalogue model, whose sheet completes the page (US-1.2.2). */
@@ -105,7 +109,7 @@ function VisibilityForm(handle: Handle<VisibilityChoice & { itemId: string }>) {
   }
 }
 
-/** « Disponibilité »: shown or not (US-1.4.1), and the way to the agenda once it is. */
+/** « Disponibilité »: shown or not (US-1.4.1). */
 function AvailabilityForm(handle: Handle<{ itemId: string; csrfToken: string; shown: boolean }>) {
   return () => {
     const { itemId, csrfToken, shown } = handle.props
@@ -157,20 +161,6 @@ export function Linkified(handle: Handle<{ text: string }>) {
   }
 }
 
-/** Who owns the item, linked to their page when the viewer may open it. */
-function OwnerLink(handle: Handle<{ item: ItemDetails }>) {
-  return () => {
-    const { item } = handle.props
-    if (item.ownerSlug) {
-      return <a href={routes.collectifs.show.href({ slug: item.ownerSlug })}>{item.ownerName}</a>
-    }
-    if (item.ownerUserId) {
-      return <a href={routes.people.show.href({ userId: item.ownerUserId })}>{item.ownerName}</a>
-    }
-    return <>{item.ownerName}</>
-  }
-}
-
 /** The descriptive facts; the pieces list says where the pieces are and in which state. */
 function Facts(
   handle: Handle<{
@@ -178,11 +168,10 @@ function Facts(
     model?: CatalogueModel | null
     showsOwner: boolean
     visibleTo: string | null
-    agendaHref: string | null
   }>,
 ) {
   return () => {
-    const { item, model, showsOwner, visibleTo, agendaHref } = handle.props
+    const { item, model, showsOwner, visibleTo } = handle.props
     const value =
       item.replacement_value !== null ? (
         formatEuros(item.replacement_value)
@@ -211,7 +200,6 @@ function Facts(
       ['Dimensions', model?.specs.dimensions],
       ['Quantité', item.archived_at ? String(item.quantity) : null],
       ['Visible de', visibleTo],
-      ['Disponibilité', agendaHref ? <a href={agendaHref}>Agenda</a> : null],
     ]
     return (
       <dl class="facts facts-columns">
@@ -224,67 +212,6 @@ function Facts(
             </div>
           ))}
       </dl>
-    )
-  }
-}
-
-/** How to reach the owner, for someone outside its people: phone, then the form (US-0.6.3). */
-function ContactPanel(
-  handle: Handle<{ item: ItemDetails; contact: NonNullable<ItemPageProps['contact']> }>,
-) {
-  return () => {
-    const { item, contact } = handle.props
-    const phone = item.contactPhone
-    return (
-      <aside class="detail-side contact-panel" aria-label="Contacter le propriétaire">
-        <dl class="facts">
-          <dt>Appartient à</dt>
-          <dd>
-            <OwnerLink item={item} />
-          </dd>
-          {phone ? (
-            <>
-              <dt>Téléphone</dt>
-              <dd>
-                <PhoneLinks phone={phone} />
-              </dd>
-            </>
-          ) : null}
-        </dl>
-        <section id="ecrire" class="contact" aria-labelledby="ecrire-titre">
-          <h2 id="ecrire-titre">Écrire à {item.ownerName}</h2>
-          {contact.sent ? (
-            <p class="notice notice-success" role="status">
-              Message envoyé. La réponse arrivera dans votre boîte e-mail.
-            </p>
-          ) : null}
-          <form method="post" action={routes.items.contact.href({ itemId: item.id })} class="stack">
-            <CsrfField token={contact.csrfToken} />
-            <div class={contact.error ? 'field field-invalid' : 'field'}>
-              <label for="field-message">Votre message</label>
-              <textarea
-                id="field-message"
-                name="message"
-                rows={4}
-                maxLength={2000}
-                required
-                aria-invalid={contact.error ? 'true' : undefined}
-                aria-describedby={contact.error ? 'field-message-error' : undefined}
-              />
-              {contact.error ? (
-                <p class="error" id="field-message-error">
-                  {contact.error}
-                </p>
-              ) : null}
-            </div>
-            <p class="hint">
-              Votre nom et votre e-mail sont transmis au propriétaire (pour un collectif, à chacun
-              de ses responsables) pour qu’il vous réponde. Son e-mail reste caché.
-            </p>
-            <button type="submit">Envoyer</button>
-          </form>
-        </section>
-      </aside>
     )
   }
 }
@@ -363,6 +290,7 @@ export function ItemPage(handle: Handle<ItemPageProps>) {
       model,
       visibilityForm,
       availabilityForm,
+      freeDays,
       sharing,
       mine,
     } = handle.props
@@ -377,6 +305,11 @@ export function ItemPage(handle: Handle<ItemPageProps>) {
         ? [{ label: 'Mon matériel', href: routes.items.index.href() }, { label: item.name }]
         : [{ label: 'Rechercher', href: routes.inventory.index.href() }, { label: item.name }]
     const panel = contact !== undefined && !item.archived_at ? contact : null
+    const list = pieces ? (
+      <PiecesList itemId={item.id} itemName={item.name} quantity={item.quantity} {...pieces} />
+    ) : null
+    // Its own people see the pieces first, the calendar beside them; the others write first.
+    const beside = panel === null && Boolean(freeDays)
     const framed = photo || photoUnderReview || (photoHref && !item.archived_at)
     return (
       <Layout
@@ -401,65 +334,72 @@ export function ItemPage(handle: Handle<ItemPageProps>) {
         {deletion?.requested ? (
           <p class="status">Suppression demandée aux responsables du collectif.</p>
         ) : null}
-        <div class={panel ? 'detail' : undefined}>
-          <div class={framed ? 'item-sheet with-photo' : 'item-sheet'}>
-            {framed ? (
-              <PhotoFrame photo={photo ?? null} name={item.name}>
-                {photo?.hidden ? (
-                  <span class="status">Masquée pendant l’examen d’un signalement.</span>
-                ) : photo && reportHref ? (
-                  <a href={`${reportHref}?cible=photo`}>Signaler la photo</a>
-                ) : photoUnderReview ? (
-                  <span class="status">
-                    Votre photo est masquée le temps que les modérateurs examinent un signalement.{' '}
-                    {photoHref ? <a href={photoHref}>Changer la photo</a> : null}
-                  </span>
-                ) : !photo && photoHref ? (
-                  <a href={photoHref}>Ajouter une photo</a>
-                ) : null}
-              </PhotoFrame>
-            ) : null}
-            <div class="item-sheet-text">
-              <Facts
-                item={item}
-                model={model}
-                showsOwner={panel === null}
-                visibleTo={
-                  sharing || !visibilityForm
-                    ? null
-                    : visibilityForm.current
-                      ? visibilityLabel(visibilityForm.current, visibilityForm.personal)
-                      : defaultVisibilityLabel(visibilityForm)
-                }
-                agendaHref={
-                  !sharing && availabilityForm?.shown ? availabilityForm.agendaHref : null
-                }
-              />
-              {item.description ? (
-                <p class="prose">
-                  <Linkified text={item.description} />
-                </p>
-              ) : null}
-              {sharing ? (
-                <div id="partage" class="item-settings">
-                  {visibilityForm ? <VisibilityForm itemId={item.id} {...visibilityForm} /> : null}
-                  {availabilityForm ? (
-                    <AvailabilityForm itemId={item.id} {...availabilityForm} />
+        <div class={panel || freeDays ? 'detail' : undefined}>
+          <div>
+            <div class={framed ? 'item-sheet with-photo' : 'item-sheet'}>
+              {framed ? (
+                <PhotoFrame photo={photo ?? null} name={item.name}>
+                  {photo?.hidden ? (
+                    <span class="status">Masquée pendant l’examen d’un signalement.</span>
+                  ) : photo && reportHref ? (
+                    <a href={`${reportHref}?cible=photo`}>Signaler la photo</a>
+                  ) : photoUnderReview ? (
+                    <span class="status">
+                      Votre photo est masquée le temps que les modérateurs examinent un signalement.{' '}
+                      {photoHref ? <a href={photoHref}>Changer la photo</a> : null}
+                    </span>
+                  ) : !photo && photoHref ? (
+                    <a href={photoHref}>Ajouter une photo</a>
                   ) : null}
-                </div>
+                </PhotoFrame>
               ) : null}
-              {reportHref ? (
-                <p class="status">
-                  Un problème avec cet objet ? <a href={reportHref}>Signaler</a>
-                </p>
-              ) : null}
+              <div class="item-sheet-text">
+                <Facts
+                  item={item}
+                  model={model}
+                  showsOwner={panel === null}
+                  visibleTo={
+                    sharing || !visibilityForm
+                      ? null
+                      : visibilityForm.current
+                        ? visibilityLabel(visibilityForm.current, visibilityForm.personal)
+                        : defaultVisibilityLabel(visibilityForm)
+                  }
+                />
+                {item.description ? (
+                  <p class="prose">
+                    <Linkified text={item.description} />
+                  </p>
+                ) : null}
+                {sharing ? (
+                  <div id="partage" class="item-settings">
+                    {visibilityForm ? (
+                      <VisibilityForm itemId={item.id} {...visibilityForm} />
+                    ) : null}
+                    {availabilityForm ? (
+                      <AvailabilityForm itemId={item.id} {...availabilityForm} />
+                    ) : null}
+                  </div>
+                ) : null}
+                {reportHref ? (
+                  <p class="status">
+                    Un problème avec cet objet ? <a href={reportHref}>Signaler</a>
+                  </p>
+                ) : null}
+              </div>
             </div>
+            {beside ? list : null}
           </div>
-          {panel ? <ContactPanel item={item} contact={panel} /> : null}
+          {panel || freeDays ? (
+            <div class="detail-side">
+              {freeDays ? (
+                <FreeDaysSection data={freeDays} askHref={panel ? '#ecrire' : null} />
+              ) : null}
+              {panel ? <ContactPanel item={item} contact={panel} /> : null}
+            </div>
+          ) : null}
         </div>
-        {pieces ? (
-          <PiecesList itemId={item.id} itemName={item.name} quantity={item.quantity} {...pieces} />
-        ) : null}
+        {beside ? null : list}
         {history ? (
           <details class="more">
             <summary>

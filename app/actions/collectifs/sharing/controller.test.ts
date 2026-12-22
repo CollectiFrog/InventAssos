@@ -96,7 +96,7 @@ describe('sharing beyond one’s collectifs (US-1.3)', () => {
     assert.equal(saved.status, 303)
     const card = await zoec.get(itemPage())
     assert.equal(card.status, 200)
-    assert.match(card.text, /Partagé par/)
+    assert.match(card.text, /Contacter le propriétaire/)
     assert.match(card.text, /Écrire à Frog/)
     assert.doesNotMatch(card.text, /Local secret|Historique|exemplaires|12 rue Secrète/)
     assert.match(await searchNames(zoec), /Enceinte/)

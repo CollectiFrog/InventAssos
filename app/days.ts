@@ -45,6 +45,18 @@ export function mondayOf(day: Day): Day {
   return addDays(day, -((toDate(day).getUTCDay() + 6) % 7))
 }
 
+/** The first day of the day's month. */
+export function monthOf(day: Day): Day {
+  return `${day.slice(0, 7)}-01`
+}
+
+/** The first day of the month `count` months after the day's. */
+export function addMonths(day: Day, count: number): Day {
+  const date = toDate(monthOf(day))
+  date.setUTCMonth(date.getUTCMonth() + count)
+  return date.toISOString().slice(0, 10)
+}
+
 /** The day's number in its month, 1 to 31. */
 export function dayOfMonth(day: Day): number {
   return Number(day.slice(8))

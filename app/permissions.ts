@@ -332,6 +332,18 @@ export function canManageAvailability(actor: Actor, owner: KitAccess): boolean {
   return canManageKit(actor, owner)
 }
 
+/**
+ * "See how many pieces of an item are free each day" (US-1.4.4): whoever sees it or its card, once
+ * its owner shows it. Numbers only: what the outings are for is `canSeeAgenda`'s.
+ */
+export function canSeeFreeDays(
+  actor: Actor,
+  item: ItemVisibility & { shows_availability: boolean; archived_at: unknown },
+): boolean {
+  if (!item.shows_availability || item.archived_at != null) return false
+  return canSeeItem(actor, item) || canSeeSharedItem(actor, item)
+}
+
 /** "See an owner's agenda, with what each outing is for": its managers and the staff. */
 export function canSeeAgenda(actor: Actor, owner: KitAccess): boolean {
   return canSeeKit(actor, owner)

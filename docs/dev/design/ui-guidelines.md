@@ -107,6 +107,10 @@ of it, **red** none. The number always says the same, so colour is never alone; 
 semibold. Text uses the status colours; fills use `--free-all`, `--free-some`, `--free-none`. No
 sentence beside a number that repeats it.
 
+On an item's page (`FreeDaysSection`), a month (a 3 px gauge under each day, struck through when none is
+left) or one bar per day; the chosen days sit on `--accent-tonal`, a dashed line marks the quantity
+asked for. Sizes are SVG attributes: the CSP refuses `style=`.
+
 ### Fields and buttons
 
 - **Fields are underlined**: no box, no fill, one 1 px baseline in `--border-control` (3:1, WCAG

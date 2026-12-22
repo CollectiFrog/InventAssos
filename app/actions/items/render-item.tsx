@@ -26,7 +26,7 @@ import {
 import { signedPhotoUrl } from '../../photos/store.ts'
 import { routes } from '../../routes.ts'
 import { itemOwnerAccount } from '../account-target.ts'
-import { agendaHref } from '../availability/agenda.ts'
+import { askMessage, loadFreeDays } from '../availability/free-days.ts'
 import { backHref } from '../back-link.ts'
 import { viewerOf } from '../viewer.ts'
 import { storableLocations } from './choices.ts'
@@ -112,6 +112,7 @@ export async function renderItemPage(
         }
       : null
   const editable = canEditItem(actor, item)
+  const freeDays = await loadFreeDays(context, actor, item)
   return context.render(
     <ItemPage
       viewer={viewerOf(context)}
@@ -150,10 +151,10 @@ export async function renderItemPage(
           ? {
               csrfToken: getCsrfToken(context),
               shown: item.shows_availability,
-              agendaHref: agendaHref({ slug: item.ownerSlug }),
             }
           : undefined
       }
+      freeDays={freeDays}
       reportHref={
         !editable && canReportItem(actor, item)
           ? routes.items.report.index.href({ itemId: item.id })
@@ -181,6 +182,7 @@ export async function renderItemPage(
               csrfToken: getCsrfToken(context),
               sent: session.get('contactSent') === true,
               error: stringOrUndefined(session.get('contactError')),
+              message: askMessage(item.name, freeDays?.asked),
             }
       }
       history={<ItemHistory entries={await readHistory(db, 'item', item.id, itemHistoryActions)} />}

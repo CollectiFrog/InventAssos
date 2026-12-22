@@ -82,6 +82,7 @@ and sign out; pending and rejected ones may also sign in again and choose a pass
 | Show when an item is free, or stop (US-1.4.1)             | yes                              | if owner                            | if owned by C, or owner                               | if owned by C, or owner                               | if owner                     |
 | Note or remove an outing of C's equipment (US-1.4.2)      | yes                              | no                                  | yes                                                   | yes                                                   | no                           |
 | Choose which of C's items show their availability         | yes                              | no                                  | yes                                                   | yes                                                   | no                           |
+| See an item's free days (US-1.4.4)                        | yes                              | yes                                 | if they see the item or its card                      | if they see the item or its card                       | if they see the item or its card |
 | See C's agenda, with what each outing is for              | yes                              | yes                                 | yes                                                   | yes                                                   | no                           |
 | Keep the agenda of own equipment                          | yes                              | yes                                 | yes                                                   | yes                                                   | yes                          |
 | Give or change an item's reference                        | yes                              | if owner                            | if owned by C, or owner                               | if owned by C, or owner                               | if owner                     |
@@ -165,7 +166,9 @@ visibility is its own `visibility`, else its owner's `default_visibility` (`coll
 nothing is shared until chosen). A person's `private` items leave their co-members' sight (only the
 places that keep them still show them). `public`, or a whole inventory shared with a collectif
 (`shares`), opens a **card** to the others: `canSeeSharedItem`, never `canSeeItem`, so the place,
-its notes, the pieces, the QR code, the kits and the history stay closed. An item set to
+its notes, the pieces, the QR code, the kits and the history stay closed. When the item shows its
+availability, the card gives the number of free pieces per day (`canSeeFreeDays`), never what an
+outing is for. An item set to
 `collectifs` stays with its owner's people whatever the owner shares. A collectif's sharing is
 chosen by its responsibles or an admin, never a moderator; a person's items by the person.
 
