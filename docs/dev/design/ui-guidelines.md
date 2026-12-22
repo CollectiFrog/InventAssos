@@ -78,7 +78,7 @@ Always **icon + word + colour**, on a 12 % tint (`StatusBadge`, `app/ui/status-b
 | Disponible                  | `--status-available` | green | no: without loans the app cannot know        |
 | Prêté                       | `--status-lent`      | amber | from loans (V1.4)                            |
 | En réparation / Hors service | `--status-broken`   | red   | yes, from the condition « À réparer » / « HS » |
-| Réservé                     | `--status-reserved`  | blue  | from bookings (V1.5)                         |
+| Réservé                     | `--status-reserved`  | blue  | from bookings (V1.6)                         |
 | Archivé                     | `--status-archived`  | grey  | yes                                          |
 
 ### Type, spacing, sizes

@@ -245,7 +245,7 @@ function DatesMenu(handle: Handle<InventoryPageProps>) {
 
 /** The sorts offered in the list; the table's headers give the others. */
 const sortOptions: SelectOption[] = [
-  { value: '', label: 'Nom, A à Z' },
+  { value: 'nom', label: 'Nom, A à Z' },
   { value: '-nom', label: 'Nom, Z à A' },
   { value: 'categorie', label: 'Catégorie' },
   { value: 'proprietaire', label: 'Appartient à' },
@@ -292,7 +292,14 @@ function SearchPanel(handle: Handle<InventoryPageProps>) {
             ? list('collectif', 'Collectif', [all('Tous'), ...collectifs], filters.collectifId)
             : null}
           {list('ville', 'Ville', [all('Toutes'), ...cities], filters.city)}
-          {list('tri', 'Trier par', sortOptions, sortValue)}
+          {list(
+            'tri',
+            'Trier par',
+            filters.query
+              ? [{ value: '', label: 'Pertinence' }, ...sortOptions]
+              : [{ value: '', label: 'Nom, A à Z' }, ...sortOptions.slice(1)],
+            sortValue,
+          )}
           {list(
             'vue',
             'Affichage',

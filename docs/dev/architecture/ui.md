@@ -105,7 +105,8 @@ flowchart TB
   rejected accounts have no navigation, only « Se déconnecter » in the top bar.
 - **Rechercher**: the search field first, then one menu per filter (`FilterMenu`, a `<details>`
   of links: one click applies a filter, no script), the active filters as chips, then the results.
-  A new search keeps the filters, the view and the sort (US-0.10.21). On a phone the menus give way
+  A new search keeps the filters, the view and the sort (US-0.10.21). With words typed, the default
+  order is « Pertinence » (US-1.5.2); a column's header still sorts. On a phone the menus give way
   to one closed « Filtrer et trier »: native lists, applied together (ADR 0045). « Dates » adds
   what is free then, and never hides a result (US-1.4.6).
 - **Item page**: its photo beside its facts, then its pieces by place, then « Avancé »

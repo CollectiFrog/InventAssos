@@ -752,7 +752,7 @@ number, a colour, a date.
     - « Mois » or « Barres » (`?vue=`): the same colours as the agenda. Numbers only: outsiders never
       see what an outing is for, nor who noted it.
 - **US-1.4.5 Ask with dates.** As the same person, I want to choose dates and a quantity and write
-  to the owner with both filled in, so that they answer at once. Accepting comes in V1.5.
+  to the owner with both filled in, so that they answer at once. Accepting comes in V1.6.
     - Two touches on the month choose a stay, or the « Combien », « Du », « Au » fields. The answer is
       how many pieces are free **over the whole stay**: a lot out on one of the days does not count.
     - When enough are free, « Demander » leads to the message, already written and editable. When
@@ -782,6 +782,21 @@ number, a colour, a date.
 - **US-1.4.10 Read less.** As anyone, I want a setting to be a name, a value and a button, and the
   same words on every page (« Appartient à », « Lieu »).
 
+## V1.5 — Search
+
+From the [search audit](../search-audit/) of December 2026: 31 of 41 trial searches found nothing.
+[ADR 0046](../../adr/0046-word-search-in-postgresql/). Booking moves to V1.6 (2026-12-22).
+
+- **US-1.5.1 Type as I speak.** As a member, I want « enceintes », « micro shure », « barnum 3x6 » or
+  « barnun » to find the item, so that I need not guess how it was written.
+    - Every word counts, in any order; plurals, accents, small words and spaces in sizes do not.
+    - Read: name, reference, brand, range, model, description, category, city, owner; and for whoever
+      sees the item, not only its card: labels, serial numbers, lots and places.
+    - A typo is accepted from five letters, only for a word that no item holds.
+- **US-1.5.2 Best answer first.** As a member, I want the closest items first, so that I read one
+  line instead of a page. A word in the name counts most; a chosen column still sorts.
+    - The counts of the categories and cities include the items shared with me.
+
 ## Open points
 
 | Story     | Question                                         | Proposal                                                                     |
@@ -789,7 +804,7 @@ number, a colour, a date.
 | US-1.0.5  | What happens to a leaving person's items?        | decided: given to a collectif only by an explicit choice; the others deleted (2026-12-16) |
 | US-0.11.7 | Export format once items have pieces?            | decided: one line per item, place and condition; labels in a column (2026-12-15) |
 | US-0.11.5 | Who manages a collectif's kits?                  | as for its items: its members and responsibles                               |
-| V1.5      | Who books kits for a collectif?                  | decided: any member of the collectif (2026-12-13)                            |
+| V1.6      | Who books kits for a collectif?                  | decided: any member of the collectif (2026-12-13)                            |
 | V1.3      | Can a share let another collectif edit an item?  | decided: no; shares grant seeing or borrowing (2026-12-14)                   |
 | V1.2      | How is the models catalogue fed and kept clean?  | decided: anyone proposes by typing; moderators and admins validate and merge (2026-12-20) |
 | V1.4      | How early must a kit be requested?               | decided: a notice period per owner (collectif or person), not per kit        |

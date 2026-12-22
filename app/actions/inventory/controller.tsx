@@ -5,11 +5,10 @@ import { listCategories } from '../../data/categories.ts'
 import { listCollectifs } from '../../data/collectifs.ts'
 import { isUuid } from '../../data/ids.ts'
 import {
-  countVisibleItems,
+  countInventory,
   findItemDetails,
   type InventoryFilters,
   listInventory,
-  listInventoryCities,
 } from '../../data/items.ts'
 import { photoKeysOf } from '../../data/photos.ts'
 import { findPieceByCode } from '../../data/piece-codes.ts'
@@ -60,13 +59,15 @@ export default createController(routes.inventory, {
       const typed = { first: read('du') ?? '', last: read('au') ?? '' }
       const dates = readStay(typed.first, typed.last, now)
       const stay = typeof dates === 'string' ? null : dates
-      const sort = parseItemSort(params.get('tri'))
+      // The best answers first when words are typed, unless a column was chosen (US-1.5.2).
+      const byDefault = filters.query ? 'pertinence' : 'nom'
+      const sort = parseItemSort(params.get('tri'), byDefault)
       const view = parseItemView(params.get('vue'))
       const { db } = context
       const scope = itemScopeOf(actor)
       const { items, total } = await listInventory(db, { scope, page, pageSize, filters, sort })
       const pageCount = Math.max(1, Math.ceil(total / pageSize))
-      const counts = await countVisibleItems(db, scope)
+      const counts = await countInventory(db, scope)
       // The listing already kept only items the actor may see; their photos come with them.
       const thumbnails =
         view === 'grille' && context.photos
@@ -99,9 +100,9 @@ export default createController(routes.inventory, {
       const collectifs = (
         isActiveStaff(actor) ? await listCollectifs(db, 'active') : actor.collectifs
       ).map((c) => ({ value: c.id, label: c.name }))
-      const cities = (await listInventoryCities(db, scope)).map((city) => ({
+      const cities = [...counts.byCity].map(([city, count]) => ({
         value: city,
-        label: `${city} (${counts.byCity.get(city) ?? 0})`,
+        label: `${city} (${count})`,
       }))
       const nameOf = (options: { value: string; label: string }[], value?: string) =>
         options.find((option) => option.value === value)?.label.replace(/ \(\d+\)$/, '') ?? value
@@ -139,7 +140,7 @@ export default createController(routes.inventory, {
           free={stay && items.length > 0 ? await loadStayResults(db, items, stay, now) : undefined}
           params={params}
           sort={sort}
-          sortValue={sortParam(sort)}
+          sortValue={sortParam(sort, byDefault)}
           view={view}
           thumbnails={thumbnails}
           activeFilters={activeFilters}

@@ -6,6 +6,16 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 ## [Unreleased]
 
+### Added
+
+- **The search understands what you type**: several words in any order, plurals, « 3x6 » as « 3 x 6 », and small typos. It also reads the category, the city and the owner, and for your collectifs' equipment, the lots and places.
+- The closest items come first; the columns still sort.
+
+### Fixed
+
+- The numbers beside each category and city now count the items shared with you.
+- The search and the lists stay fast with thousands of items.
+
 ## [1.4.0] - 2026-12-22
 
 ### Added

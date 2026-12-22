@@ -3,7 +3,8 @@ title: Search audit
 description: What the equipment search finds and misses, measured on 41 queries, and what to change first.
 ---
 
-Measured on 2026-12-22 on v1.4.0. Status: **study, nothing decided**.
+Measured on 2026-12-22 on v1.4.0. Status: **the three lots are accepted**
+for V1.5 (2026-12-22, US-1.5.1 to US-1.5.6, [ADR 0046](../../adr/0046-word-search-in-postgresql/)).
 
 ## Finding
 

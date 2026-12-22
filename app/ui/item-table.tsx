@@ -17,17 +17,20 @@ export function parseItemView(value: string | null, hasAgenda = false): ItemView
   return value === 'grille' ? 'grille' : 'liste'
 }
 
-/** Reads `?tri=`: a column name, "-" in front for descending; by name otherwise. */
-export function parseItemSort(value: string | null): ItemSort {
+/** Reads `?tri=`: a column name, "-" in front for descending; else by name, or as asked. */
+export function parseItemSort(
+  value: string | null,
+  otherwise: ItemSort['column'] = 'nom',
+): ItemSort {
   const descending = value?.startsWith('-') ?? false
   const name = descending ? value?.slice(1) : value
-  const column = itemSortColumns.find((candidate) => candidate === name) ?? 'nom'
+  const column = itemSortColumns.find((candidate) => candidate === name) ?? otherwise
   return { column, descending: column === name && descending }
 }
 
-/** The `?tri=` value of a sort; empty for the default (by name, ascending). */
-export function sortParam(sort: ItemSort): string {
-  if (sort.column === 'nom' && !sort.descending) return ''
+/** The `?tri=` value of a sort; empty for the default one. */
+export function sortParam(sort: ItemSort, otherwise: ItemSort['column'] = 'nom'): string {
+  if (sort.column === otherwise && !sort.descending) return ''
   return `${sort.descending ? '-' : ''}${sort.column}`
 }
 
