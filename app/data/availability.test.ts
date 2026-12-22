@@ -80,6 +80,10 @@ describe('availability and outings (US-1.4.1, US-1.4.2)', () => {
     return (await listAvailability(db, [lyre], first, last)).get(lyre)
   }
 
+  async function over(first: string, last: string) {
+    return (await countFree(db, [lyre], first, last)).get(lyre)
+  }
+
   it('is off for every item until someone turns it on', async () => {
     const cable = await item('Câble', 2)
     assert.deepEqual(
@@ -113,15 +117,15 @@ describe('availability and outings (US-1.4.1, US-1.4.2)', () => {
     await out('2027-04-11', '2027-04-11', { kitIds: [blue] })
     // 3 then 4 free, but no lyre is there on both days.
     assert.deepEqual((await free('2027-04-10', '2027-04-11'))?.free, [3, 4])
-    assert.equal(await countFree(db, lyre, '2027-04-10', '2027-04-11'), 0)
-    assert.equal(await countFree(db, lyre, '2027-04-11', '2027-04-11'), 4)
-    assert.equal(await countFree(db, lyre, '2027-04-12', '2027-04-13'), 7)
+    assert.equal(await over('2027-04-10', '2027-04-11'), 0)
+    assert.equal(await over('2027-04-11', '2027-04-11'), 4)
+    assert.equal(await over('2027-04-12', '2027-04-13'), 7)
   })
 
   it('leaves the loose pieces of the busiest day only', async () => {
     await out('2027-04-10', '2027-04-10', { items: [{ id: lyre, quantity: 1 }] })
     await out('2027-04-11', '2027-04-11', { items: [{ id: lyre, quantity: 2 }] })
-    assert.equal(await countFree(db, lyre, '2027-04-10', '2027-04-11'), 5)
+    assert.equal(await over('2027-04-10', '2027-04-11'), 5)
   })
 
   it('keeps whole days when the clocks change', async () => {

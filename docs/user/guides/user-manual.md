@@ -105,6 +105,10 @@ seulement la ville.
   chacun une liste ; un clic sur un choix l'applique aussitôt. Catégories et villes indiquent entre
   parenthèses combien d'objets elles contiennent. Un filtre appliqué affiche son choix sur son
   bouton ; ils se combinent.
+- **Dates** : choisissez un ou plusieurs jours pour voir ce qui est libre. Aucun objet n'est caché.
+  « 2 / 7 » : 2 exemplaires sur 7 sont libres sur toute la période ; « ? » : le propriétaire ne
+  montre pas la disponibilité. La bande de couleur montre deux semaines autour de vos dates : bleu,
+  tout est libre ; orange, une partie ; rouge, plus rien. Un objet ouvert depuis cette liste garde vos dates.
 - Sur un téléphone, **Filtrer et trier** ouvre ces choix, le tri et l'affichage en listes :
   choisissez, puis **Appliquer**.
 - **Filtres actifs** : chacun s'affiche au-dessus des résultats ; cliquez dessus pour le retirer, ou

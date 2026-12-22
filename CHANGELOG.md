@@ -11,6 +11,7 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 - **Agenda**: a new view of a collectif's equipment, and of yours in **Mon matériel**: how many of each item are free each day over four weeks, which lots are out and for what. **+ Sortie** notes lots or a number of pieces as taken between two dates; a lot already taken is refused.
 - **Availability is your choice**: no item shows it until you turn it on, from its page or for several at once under the agenda.
 - **Free days on an item's page**, once its owner shows them, as a month or as bars: numbers only, never what an outing is for.
+- **Search with dates**, or without as before: each result then says how many are free over the whole period, with two weeks as a coloured line; « ? » when its owner does not show it.
 - **Ask with dates**: choose a quantity and dates, see how many are free over the whole stay, and write to the owner with the message already filled in; your own equipment leads to **+ Sortie** instead.
 
 ### Changed
@@ -32,6 +33,7 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 ### Fixed
 
+- **Retour** on an item shared with you goes back to your search with its filters, instead of an empty one.
 - **Retour** goes to the list you came from or to the parent page: it no longer reopens the form you just left, nor sends you back and forth between an item and its collectif.
 - Every action now shows its result, on lots too, and a refusal looks like an error instead of a success.
 - An unknown address shows « Page introuvable » in French, with the menu.

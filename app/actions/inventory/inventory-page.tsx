@@ -1,7 +1,9 @@
 import type { Handle } from 'remix/component'
 
 import type { InventoryFilters, ItemSort, ItemSummary } from '../../data/items.ts'
+import { type Day, formatDays } from '../../days.ts'
 import { routes } from '../../routes.ts'
+import type { Stay, StayResults } from '../../ui/availability.tsx'
 import type { SelectOption } from '../../ui/form.tsx'
 import { Icon } from '../../ui/icons.tsx'
 import {
@@ -24,6 +26,12 @@ export interface InventoryPageProps {
   page: number
   pageCount: number
   filters: InventoryFilters
+  /** The dates as typed, read when they make sense (US-1.4.6). */
+  dates: { first: string; last: string; earliest: Day; stay: Stay | null; error?: string }
+  /** What is free over these dates; absent without dates. */
+  free?: StayResults
+  /** The current parameters, kept by a choice of dates. */
+  params: URLSearchParams
   sort: ItemSort
   /** `?tri=` of the current sort, kept by a new search; empty for the default. */
   sortValue: string
@@ -52,7 +60,12 @@ export function InventoryPage(handle: Handle<InventoryPageProps>) {
       })),
     })
     return (
-      <Layout title="Rechercher" viewer={p.viewer} section="search">
+      <Layout
+        title="Rechercher"
+        viewer={p.viewer}
+        section="search"
+        invalid={Boolean(p.dates.error)}
+      >
         {/* The navigation already names the page: its title is for screen readers (US-0.10.20). */}
         <h1 class="visually-hidden">Rechercher</h1>
         <search>
@@ -99,14 +112,27 @@ export function InventoryPage(handle: Handle<InventoryPageProps>) {
               allLabel="Toutes les villes"
               {...menu('ville', filters.city, p.cities)}
             />
+            <DatesMenu {...p} />
           </nav>
+          {p.dates.error ? (
+            <p class="error" id="dates-error" role="alert">
+              {p.dates.error}
+            </p>
+          ) : null}
           <div class="results-bar">
             <p class="status" role="status">
               {total} {total > 1 ? 'objets' : 'objet'}
             </p>
             <ActiveFilters
               filters={p.activeFilters}
-              clearHref={p.hrefWith({ q: '', categorie: '', collectif: '', ville: '' })}
+              clearHref={p.hrefWith({
+                q: '',
+                categorie: '',
+                collectif: '',
+                ville: '',
+                du: '',
+                au: '',
+              })}
             />
             <ViewSwitch
               view={p.view}
@@ -138,12 +164,13 @@ export function InventoryPage(handle: Handle<InventoryPageProps>) {
               </div>
             )
           ) : p.view === 'grille' ? (
-            <ItemList items={items} grid thumbnails={p.thumbnails} />
+            <ItemList items={items} grid thumbnails={p.thumbnails} free={p.free} />
           ) : (
             <ItemTable
               items={items}
               caption="Résultats de la recherche"
               sort={p.sort}
+              free={p.free}
               sortHref={(sort) =>
                 p.hrefWith({ tri: `${sort.descending ? '-' : ''}${sort.column}` })
               }
@@ -156,6 +183,62 @@ export function InventoryPage(handle: Handle<InventoryPageProps>) {
           />
         </div>
       </Layout>
+    )
+  }
+}
+
+/** The two date fields; `form` ties them to the search field's form. */
+function DateFields(handle: Handle<{ dates: InventoryPageProps['dates']; form?: string }>) {
+  return () => {
+    const { dates, form } = handle.props
+    const field = (name: 'du' | 'au', label: string, value: string) => {
+      const id = form ? `field-${name}` : `dates-${name}`
+      return (
+        <div class="field">
+          <label for={id}>{label}</label>
+          <input
+            id={id}
+            type="date"
+            name={name}
+            form={form}
+            min={dates.earliest}
+            value={value}
+            aria-invalid={dates.error ? 'true' : undefined}
+            aria-describedby={dates.error ? 'dates-error' : undefined}
+          />
+        </div>
+      )
+    }
+    return (
+      <>
+        {field('du', 'Libre du', dates.first)}
+        {field('au', 'Au', dates.last)}
+      </>
+    )
+  }
+}
+
+/** « Dates » beside the filter menus: a form of its own, which keeps every other choice. */
+function DatesMenu(handle: Handle<InventoryPageProps>) {
+  return () => {
+    const { dates, params } = handle.props
+    const kept = [...params].filter(([name]) => !['du', 'au', 'page'].includes(name))
+    return (
+      <details class="filter-menu" open={Boolean(dates.error)}>
+        <summary class={dates.stay ? 'filter-button filter-set' : 'filter-button'}>
+          {dates.stay ? `Dates : ${formatDays(dates.stay.first, dates.stay.last)}` : 'Dates'}
+          <Icon name="chevronDown" size={14} />
+        </summary>
+        <form method="get" action={routes.inventory.index.href()} class="dates-form">
+          {kept.map(([name, value]) => (
+            <input type="hidden" name={name} value={value} />
+          ))}
+          <DateFields dates={dates} />
+          <button type="submit" class="small">
+            Appliquer
+          </button>
+        </form>
+      </details>
     )
   }
 }
@@ -178,7 +261,8 @@ const sortOptions: SelectOption[] = [
  */
 function SearchPanel(handle: Handle<InventoryPageProps>) {
   return () => {
-    const { filters, view, sortValue, categories, collectifs, cities, activeFilters } = handle.props
+    const { filters, view, sortValue, categories, collectifs, cities, activeFilters, dates } =
+      handle.props
     const list = (name: string, label: string, options: SelectOption[], value = '') => (
       <div class="field">
         <label for={`field-${name}`}>{label}</label>
@@ -196,12 +280,13 @@ function SearchPanel(handle: Handle<InventoryPageProps>) {
     const all = (label: string) => ({ value: '', label })
     const set = activeFilters.length - (filters.query ? 1 : 0)
     return (
-      <details class="search-panel">
+      <details class="search-panel" open={Boolean(dates.error)}>
         <summary class="text-action">
           <Icon name="filter" size={14} />
           Filtrer et trier{set > 0 ? ` (${set})` : ''}
         </summary>
         <div class="search-lists">
+          <DateFields dates={dates} form="recherche" />
           {list('categorie', 'Catégorie', [all('Toutes'), ...categories], filters.categoryId)}
           {collectifs.length > 0 || filters.collectifId
             ? list('collectif', 'Collectif', [all('Tous'), ...collectifs], filters.collectifId)

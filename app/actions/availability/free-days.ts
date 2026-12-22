@@ -18,14 +18,13 @@ import type { AppContext } from '../../middleware/index.ts'
 import { canManageAvailability, canSeeAgenda, canSeeFreeDays } from '../../permissions.ts'
 import { routes } from '../../routes.ts'
 import { agendaHref } from './agenda.ts'
+import { readStay } from './stay.ts'
 
 /** A month as a grid of days, or as one bar per day. */
 export type FreeDaysView = 'mois' | 'barres'
 
 /** How many months ahead the calendar goes: outings further away are rare. */
 const monthsAhead = 24
-/** Longest stay asked for, as for an outing. */
-const maxDays = 366
 
 /** Days and a quantity someone asks about, with what is free over all of them. */
 export interface AskedDays {
@@ -61,22 +60,6 @@ export interface FreeDays {
   agendaHref: string | null
 }
 
-/** The dates typed, or why they cannot be read; nothing at all when none was given. */
-function readDates(
-  first: string,
-  last: string,
-  now: Day,
-): { first: Day; last: Day } | string | null {
-  if (first === '' && last === '') return null
-  const from = parseDay(first)
-  const to = last === '' ? from : parseDay(last)
-  if (from === null || to === null) return 'Indiquez une date.'
-  if (to < from) return 'La fin est avant le début.'
-  if (from < now) return 'Cette date est passée.'
-  if (dayCount(from, to) > maxDays) return 'Un an au maximum.'
-  return { first: from, last: to }
-}
-
 /** Loads the block for an item; null when it does not show when it is free. */
 export async function loadFreeDays(
   context: AppContext,
@@ -92,7 +75,7 @@ export async function loadFreeDays(
     first: query.get('du')?.trim() ?? '',
     last: query.get('au')?.trim() ?? '',
   }
-  const dates = readDates(typed.first, typed.last, now)
+  const dates = readStay(typed.first, typed.last, now)
   const rightQuantity = /^[1-9]\d{0,3}$/.test(typed.quantity || '1')
   const quantity = rightQuantity ? Number(typed.quantity || '1') : 1
   const stay = typeof dates === 'object' ? dates : null
@@ -140,7 +123,11 @@ export async function loadFreeDays(
     })),
     asked:
       stay && !error
-        ? { ...stay, quantity, free: await countFree(db, item.id, stay.first, stay.last) }
+        ? {
+            ...stay,
+            quantity,
+            free: (await countFree(db, [item.id], stay.first, stay.last)).get(item.id) ?? 0,
+          }
         : null,
     form: { ...typed, quantity: typed.quantity || '1', error },
     previousHref: month > earliest ? href({ month: addMonths(month, -1) }) : null,

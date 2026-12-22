@@ -760,7 +760,10 @@ number, a colour, a date.
     - The owner's people get « Noter une sortie » over the same days instead.
 - **US-1.4.6 Search with dates, or without.** As a member, I want to add dates to a search when I
   need them, so that I see what is free; without dates the search only says what exists around me,
-  as before. *(next)*
+  as before.
+    - Dates hide nothing: every result stays, with « 0 / 7 » (free over the whole stay) and two weeks
+      as a thin line, the stay highlighted. « ? » when the owner does not show it.
+    - An item opened from there keeps the dates, ready to ask (US-1.4.5).
 
 ### Compact phone (before V1.4 closes)
 

@@ -316,6 +316,8 @@ export interface ItemSummary {
   /** Set when a collectif owns the item. */
   ownerCollectifId: string | null
   archivedAt: Date | null
+  /** Whether its owner shows when it is free (US-1.4.1). */
+  showsAvailability: boolean
 }
 
 function toSummary(row: Record<string, unknown>): ItemSummary {
@@ -333,12 +335,13 @@ function toSummary(row: Record<string, unknown>): ItemSummary {
     ownerUserId: row.owner_user_id == null ? null : String(row.owner_user_id),
     ownerCollectifId: row.owner_collectif_id == null ? null : String(row.owner_collectif_id),
     archivedAt: row.archived_at == null ? null : new Date(String(row.archived_at)),
+    showsAvailability: row.shows_availability === true,
   }
 }
 
 const summaryColumns = sql`
   i.id, i.name, coalesce(st.quantity, 0) as quantity, st.location_id, i.archived_at,
-  ou.id as owner_user_id,
+  i.shows_availability, ou.id as owner_user_id,
   oc.id as owner_collectif_id,
   cat.name as category_name, l.name as location_name, l.city,
   coalesce(oc.name, ou.name) as owner_name

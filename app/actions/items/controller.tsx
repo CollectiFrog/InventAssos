@@ -35,6 +35,7 @@ import { parseItemView } from '../../ui/item-table.tsx'
 import { formValue, optionalText, parseForm } from '../../validation.ts'
 import { loadAgenda } from '../availability/agenda.ts'
 import { askMessage, loadFreeDays } from '../availability/free-days.ts'
+import { backHref } from '../back-link.ts'
 import { forbidden, notFound, requireUser, tooManyRequests } from '../guards.tsx'
 import { traceStaffView } from '../staff-trace.ts'
 import { viewerOf } from '../viewer.ts'
@@ -64,6 +65,7 @@ async function renderSharedItem(context: AppContext, actor: CurrentUser, item: I
     <SharedItemPage
       viewer={viewerOf(context)}
       item={{ ...item, ownerUserId: null, contactPhone: null }}
+      back={backHref(context, routes.inventory.index.href())}
       freeDays={freeDays}
       photo={
         store && stored && !stored.hidden
