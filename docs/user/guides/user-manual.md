@@ -102,7 +102,8 @@ seulement la ville.
   shure », « barnum 3x6 »). Accents, majuscules, pluriels et petites fautes ne comptent pas. La
   recherche lit le nom, la référence, la marque, le modèle, la description, la catégorie, la ville et le
   propriétaire ; et pour le matériel de vos collectifs et le vôtre, les étiquettes, numéros de série,
-  lots et lieux. Les objets les plus proches de ce que vous tapez viennent en premier. Le code imprimé sous un QR code ouvre directement son exemplaire. Une nouvelle recherche garde les filtres choisis.
+  lots et lieux. Les objets les plus proches de ce que vous tapez viennent en premier ;
+  sous **Proches de votre recherche**, ceux qui portent un autre nom (« enrouleur » pour « rallonge »). Le code imprimé sous un QR code ouvre directement son exemplaire. Une nouvelle recherche garde les filtres choisis.
 - **Filtres**, sous le champ : **Catégorie**, **Collectif** (vos collectifs) et **Ville** ouvrent
   chacun une liste ; un clic sur un choix l'applique aussitôt. Catégories et villes indiquent entre
   parenthèses combien d'objets elles contiennent. Un filtre appliqué affiche son choix sur son

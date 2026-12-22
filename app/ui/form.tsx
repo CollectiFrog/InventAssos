@@ -121,6 +121,8 @@ export interface TextAreaProps {
   hint?: RemixNode
   required?: boolean
   maxLength?: number
+  /** Lines shown; 4 by default. */
+  rows?: number
 }
 
 /** A labelled textarea with its hint and error message. */
@@ -143,7 +145,7 @@ export function TextArea(handle: Handle<TextAreaProps>) {
         <textarea
           id={id}
           name={p.name}
-          rows={4}
+          rows={p.rows ?? 4}
           required={p.required}
           maxLength={p.maxLength}
           title={hoverText(p.hint)}

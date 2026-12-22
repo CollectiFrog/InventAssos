@@ -29,6 +29,7 @@ import {
 } from './data/members.ts'
 import { findItemPhoto, setItemPhoto } from './data/photos.ts'
 import { createReport } from './data/reports.ts'
+import { listSynonyms } from './data/synonyms.ts'
 import { createUser, findUserById, setUserRole, setUserStatus } from './data/users.ts'
 import { routes } from './routes.ts'
 
@@ -756,6 +757,16 @@ const rules: Rule[] = [
     act: (c, w) => c.get(routes.models.show.href({ modelId: w.catalogueModel })),
     happened: async (_db, _w, response) =>
       response.status === 200 && /Alto TS212/.test(response.text),
+  },
+  {
+    row: "Edit the search's synonyms",
+    allowed: ['admin', 'moderator'],
+    act: (c) =>
+      c.post(routes.admin.catalogue.saveSynonyms.href(), {
+        groupes: 'rallonge, touret',
+        avant: '',
+      }),
+    happened: async (db) => (await listSynonyms(db)).length === 1,
   },
   {
     row: 'Validate, correct or merge a catalogue model',

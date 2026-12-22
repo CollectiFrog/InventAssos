@@ -12,6 +12,7 @@ import {
   FilterMenu,
   ItemTable,
   type ItemView,
+  nearTitle,
   ViewSwitch,
 } from '../../ui/item-table.tsx'
 import { Layout, type Viewer } from '../../ui/layout.tsx'
@@ -23,6 +24,8 @@ export interface InventoryPageProps {
   viewer: Viewer
   items: ItemSummary[]
   total: number
+  /** How many of the last items only resemble the search (US-1.5.3). */
+  near: number
   page: number
   pageCount: number
   filters: InventoryFilters
@@ -164,11 +167,32 @@ export function InventoryPage(handle: Handle<InventoryPageProps>) {
               </div>
             )
           ) : p.view === 'grille' ? (
-            <ItemList items={items} grid thumbnails={p.thumbnails} free={p.free} />
+            <>
+              {items.length > p.near ? (
+                <ItemList
+                  items={items.slice(0, items.length - p.near)}
+                  grid
+                  thumbnails={p.thumbnails}
+                  free={p.free}
+                />
+              ) : null}
+              {p.near > 0 ? (
+                <>
+                  <h2 class="near-head">{nearTitle}</h2>
+                  <ItemList
+                    items={items.slice(-p.near)}
+                    grid
+                    thumbnails={p.thumbnails}
+                    free={p.free}
+                  />
+                </>
+              ) : null}
+            </>
           ) : (
             <ItemTable
               items={items}
               caption="Résultats de la recherche"
+              near={p.near}
               sort={p.sort}
               free={p.free}
               sortHref={(sort) =>

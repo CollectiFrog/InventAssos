@@ -10,6 +10,7 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 - **The search understands what you type**: several words in any order, plurals, « 3x6 » as « 3 x 6 », and small typos. It also reads the category, the city and the owner, and for your collectifs' equipment, the lots and places.
 - The closest items come first; the columns still sort.
+- **Synonyms**: « rallonge » also finds an « enrouleur », under « Proches de votre recherche ». Admins and moderators edit the list in Administration › Catalogue.
 
 ### Fixed
 
