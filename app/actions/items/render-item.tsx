@@ -14,6 +14,7 @@ import {
   canChangeItem,
   canDeleteItem,
   canEditItem,
+  canManageAvailability,
   canModerateItem,
   canReportItem,
   canRequestItemDeletion,
@@ -25,6 +26,7 @@ import {
 import { signedPhotoUrl } from '../../photos/store.ts'
 import { routes } from '../../routes.ts'
 import { itemOwnerAccount } from '../account-target.ts'
+import { agendaHref } from '../availability/agenda.ts'
 import { backHref } from '../back-link.ts'
 import { viewerOf } from '../viewer.ts'
 import { storableLocations } from './choices.ts'
@@ -132,6 +134,19 @@ export async function renderItemPage(
               current: item.visibility ?? null,
               ownerDefault: await getDefaultVisibility(db, item.owner_id),
               personal: item.owner_user_id !== null,
+            }
+          : undefined
+      }
+      availabilityForm={
+        !item.archived_at &&
+        canManageAvailability(actor, {
+          ownerCollectifId: item.owner_collectif_id,
+          ownerUserId: item.owner_user_id,
+        })
+          ? {
+              csrfToken: getCsrfToken(context),
+              shown: item.shows_availability,
+              agendaHref: agendaHref({ slug: item.ownerSlug }),
             }
           : undefined
       }

@@ -132,6 +132,13 @@ const activities: Activity[] = [
       'tant que l’objet existe ; les photos remplacées ou supprimées sont effacées dans les minutes qui suivent. La position GPS et les autres informations des photos sont retirées à l’envoi',
   },
   {
+    what: 'Les sorties notées dans un agenda : nom, dates, matériel, qui les a notées',
+    why: 'savoir quand le matériel est libre',
+    basis: 'exécution des conditions d’utilisation',
+    who: 'vous, pour votre matériel perso ; pour celui d’un collectif, ses membres et responsables, les administrateurs et modérateurs',
+    howLong: '12 mois après la fin de la sortie',
+  },
+  {
     what: 'Le catalogue des modèles : marque, modèle, gamme, catégorie, valeur, puissance, poids, dimensions, note, et le compte qui a ajouté le modèle',
     why: 'décrire le matériel avec des fiches communes, et modérer le catalogue',
     basis: 'exécution des conditions d’utilisation',

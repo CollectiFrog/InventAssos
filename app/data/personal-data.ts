@@ -21,6 +21,7 @@ export interface PersonalData {
   signIns: Row[]
   reports: Row[]
   sharing: Row
+  outings: Row[]
   modelsAdded: Row[]
 }
 
@@ -66,6 +67,13 @@ export async function collectPersonalData(db: Database, userId: string): Promise
   // The person's own actions; payloads are left out: they may name other people's objects.
   const actions = await db.exec(sql`
     select action, entity, at from audit_log where actor_id = ${userId} order by at
+  `)
+  // Outings of the person's equipment, and those they noted for a collectif.
+  const outings = await db.exec(sql`
+    select b.purpose, lower(b.period) as starts, upper(b.period) as ends, b.created_at,
+           b.owner_id = ${userId} as own
+    from bookings b where b.owner_id = ${userId} or b.decided_by = ${userId}
+    order by lower(b.period), b.id
   `)
   const signIns = await db.exec(sql`
     select method, at from sign_ins where user_id = ${userId} order by at
@@ -134,6 +142,13 @@ export async function collectPersonalData(db: Database, userId: string): Promise
           ?.default_visibility ?? 'collectifs',
       ),
     },
+    outings: (outings.rows ?? []).map((row) => ({
+      label: text(row.purpose),
+      startsAt: date(row.starts),
+      endsAt: date(row.ends),
+      ofMyEquipment: row.own === true,
+      notedAt: date(row.created_at),
+    })),
     modelsAdded: (
       (
         await db.exec(sql`

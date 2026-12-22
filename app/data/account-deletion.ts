@@ -116,7 +116,7 @@ export class DeletionBlocked extends Error {}
  * - each giftable item listed in `gifts` changes owner (out of the person's kits; a reference or
  *   label the collectif already uses is dropped);
  * - every other item of the person is deleted, with its pieces, photos and reports;
- * - the person's kits go; their places go, or are emptied of name, address and notes when old
+ * - the person's outings and kits go; their places go, or are emptied of name, address and notes when old
  *   pieces of others still point to them;
  * - memberships, requests, imports, sessions and links go;
  * - the account keeps its ID, status `deleted`, and no personal field.
@@ -156,6 +156,9 @@ export async function deleteAccount(
     given.push({ itemId: id, collectifId: to })
   }
 
+  await db.exec(sql`delete from bookings where owner_id = ${userId}`)
+  // Outings the person noted for a collectif stay; who noted them does not.
+  await db.exec(sql`update bookings set decided_by = null where decided_by = ${userId}`)
   const deleted = await db.exec(sql`delete from items where owner_id = ${userId} returning id`)
   await db.exec(sql`delete from kits where owner_id = ${userId}`)
   await db.exec(sql`

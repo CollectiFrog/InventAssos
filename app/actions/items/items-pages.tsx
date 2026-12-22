@@ -11,8 +11,11 @@ import {
   TextField,
 } from '../../ui/form.tsx'
 import { Icon, IconButton, IconLink } from '../../ui/icons.tsx'
+import { ViewSwitch } from '../../ui/item-table.tsx'
 import { Layout, type Viewer } from '../../ui/layout.tsx'
 import { Tabs } from '../../ui/tabs.tsx'
+import { type AgendaData, agendaHref } from '../availability/agenda.ts'
+import { AgendaView } from '../availability/agenda-view.tsx'
 import { ItemFields } from './item-fields.tsx'
 import { type ItemFormValues, newLocationChoice } from './schema.ts'
 
@@ -44,13 +47,15 @@ export interface MyItemsPageProps {
   mine: ItemSummary[]
   collectifs: ItemSummary[]
   borrowed: ItemSummary[]
+  /** Agenda view of the viewer's own equipment, wherever it is stored (US-1.4.2). */
+  agenda?: AgendaData
   notice?: string
 }
 
 /** "Mon matériel": what is stored in my own locations right now, by owner (US-0.7.3). */
 export function MyItemsPage(handle: Handle<MyItemsPageProps>) {
   return () => {
-    const { viewer, csrfToken, mine, collectifs, borrowed, notice } = handle.props
+    const { viewer, csrfToken, mine, collectifs, borrowed, agenda, notice } = handle.props
     const sections = [
       { id: 'a-moi', title: 'À moi', items: mine },
       { id: 'a-mes-collectifs', title: 'À mes collectifs', items: collectifs },
@@ -61,7 +66,11 @@ export function MyItemsPage(handle: Handle<MyItemsPageProps>) {
         <div class="page-head">
           <div>
             <h1 class="visually-hidden">Mon matériel</h1>
-            <p class="status">Ce qui est rangé chez vous en ce moment, et à qui il appartient.</p>
+            <p class="status">
+              {agenda
+                ? 'Ce qui vous appartient, où qu’il soit rangé.'
+                : 'Ce qui est rangé chez vous en ce moment, et à qui il appartient.'}
+            </p>
           </div>
           <div class="icon-toolbar">
             <IconLink
@@ -93,7 +102,18 @@ export function MyItemsPage(handle: Handle<MyItemsPageProps>) {
             {notice}
           </p>
         ) : null}
-        {sections.length === 0 ? (
+        <div class="results-bar">
+          <ViewSwitch
+            view={agenda ? 'agenda' : 'liste'}
+            views={['liste', 'agenda']}
+            hrefFor={(view) =>
+              view === 'agenda' ? agendaHref({ slug: null }) : routes.items.index.href()
+            }
+          />
+        </div>
+        {agenda ? (
+          <AgendaView data={agenda} />
+        ) : sections.length === 0 ? (
           <div class="card empty-state">
             <p>
               Rien n’est rangé chez vous pour l’instant. Ajoutez du matériel : vous pourrez créer le

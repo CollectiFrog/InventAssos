@@ -144,7 +144,13 @@ export function KitPage(
           · {kit.city} · {pieces} exemplaire{pieces > 1 ? 's' : ''}
           {kit.retiredAt ? ' · défait' : null}
         </p>
-        <ErrorSummary errors={errors} />
+        {errors._form ? (
+          <p class="notice notice-error" role="alert">
+            {errors._form}
+          </p>
+        ) : (
+          <ErrorSummary errors={errors} />
+        )}
         {contents.length === 0 ? (
           <p>Ce lot est vide.</p>
         ) : (

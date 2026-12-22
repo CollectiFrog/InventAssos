@@ -234,7 +234,7 @@ collectif ne mènent plus à lui.
 **Mon matériel** montre ce qui est rangé **chez vous** en ce moment, dans vos lieux personnels, en
 trois parties : **À moi**, **À mes collectifs** (le matériel d'un collectif que vous gardez) et
 **Prêté par d'autres**. Le matériel rangé au local d'un collectif est sur la page du collectif ; le
-vôtre rangé ailleurs se retrouve avec **Rechercher**.
+vôtre rangé ailleurs se retrouve avec **Rechercher**, ou dans la vue **Agenda**.
 
 ## Gérer les lieux de stockage
 
@@ -359,6 +359,26 @@ lieu). Sur la page d'un lot : ajouter des exemplaires (ils rejoignent le lieu du
 déplacer le lot avec tout son contenu, le renommer ou le défaire (ses exemplaires restent où ils
 sont). Un exemplaire rangé dans un lot ne se déplace qu'avec lui, ou en sort. Sur la page d'un objet,
 le menu **…** d'un exemplaire fait aussi entrer dans un lot, en sortir et déplacer le lot.
+
+## Disponibilité et agenda
+
+Aucun objet n'affiche sa disponibilité tant que vous ne le décidez pas. Pour l'activer :
+
+- sur la page d'un objet : **Disponibilité › Afficher** ;
+- pour plusieurs objets : vue **Agenda** › **Objets suivis**, cochez, enregistrez.
+
+La vue **Agenda** est à côté de **Liste** et **Grille**, sur la page de votre collectif, et dans **Mon
+matériel** pour ce qui vous appartient. Chaque ligne donne le nombre d'exemplaires libres par jour :
+bleu, tout est libre ; orange, une partie ; rouge, plus rien. La flèche déplie les lots et montre
+pourquoi ils sont pris. Les exemplaires à réparer ou hors service ne comptent pas.
+
+**+ Sortie** note du matériel pris : un nom (« Bal de printemps », plutôt que le nom d'une
+personne), deux dates, les lots, et un nombre pour ce qui n'est pas dans un lot. Un lot déjà pris à
+ces dates est refusé. Pour corriger une sortie, supprimez-la et notez-la à nouveau. Un lot avec une
+sortie à venir ne peut pas être défait.
+
+Les membres et responsables d'un collectif tiennent son agenda. Les sorties sont effacées 12 mois
+après leur fin.
 
 ## Signaler un contenu
 

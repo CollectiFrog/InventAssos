@@ -183,7 +183,7 @@ From V0.8, a request to join a collectif is approved by its responsibles, not by
 URLs are a contract: V0.7 changes what the pages show and how they are reached, not their URLs.
 It adds a few ([ADR 0022](../../adr/0022-sidebar-navigation-on-computers/)):
 
-- `?vue=liste|grille` and `?tri=<column>` on `/inventaire` and on a collectif's equipment; a filter
+- `?vue=liste|grille` (and `agenda` where one owner's equipment is listed) and `?tri=<column>` on `/inventaire` and on a collectif's equipment; a filter
   is a GET parameter, so an active filter is a link that removes it;
 - `/collectifs/:slug/lieux` and `/collectifs/:slug/responsables`, the tabs of a collectif's page
   (`/collectifs/:slug` is its Matériel tab);
@@ -212,6 +212,9 @@ the same DOM order.
 - Lists are **dense tables by default on computers** (`?vue=liste`), cards with `?vue=grille`;
   photos may change the default later. Below 720 px they are cards. When photos are on, a grid
   card shows the item's small photo (signed URL, ADR 0041) or a placeholder; the table shows none.
+- Equipment owned by one collectif or person has a third view, `?vue=agenda` ([ADR 0044](../../adr/0044-availability-and-outings/)):
+  one line per item, 28 days from a Monday (`debut`), lots folded under it. It scrolls sideways on a
+  phone, names fixed.
 - No modal window: a confirmation is a page or a `<details>` in place.
 
 ## Components

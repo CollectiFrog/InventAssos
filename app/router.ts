@@ -10,6 +10,7 @@ import adminController from './actions/admin/controller.tsx'
 import adminReportsController from './actions/admin/reports/controller.tsx'
 import adminResponsiblesController from './actions/admin/responsibles/controller.tsx'
 import adminTeamController from './actions/admin/team/controller.tsx'
+import availabilityController from './actions/availability/controller.ts'
 import collectifsController from './actions/collectifs/controller.tsx'
 import deletionRequestsController from './actions/collectifs/deletions/controller.tsx'
 import editCollectifController from './actions/collectifs/edit/controller.tsx'
@@ -68,6 +69,7 @@ export function createAppRouter(deps: AppDependencies) {
   router.map(routes.admin.reports, adminReportsController)
   router.map(routes.admin.responsibles, adminResponsiblesController)
   router.map(routes.admin.team, adminTeamController)
+  router.map(routes.availability, availabilityController)
   router.map(routes.collectifs, collectifsController)
   router.map(routes.collectifs.members, collectifMembersController)
   router.map(routes.collectifs.deletions, deletionRequestsController)

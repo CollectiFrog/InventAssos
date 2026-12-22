@@ -192,6 +192,8 @@ export const items = table({
     model_id: c.uuid().nullable(),
     /** Who sees it, overriding its owner's default (US-1.3.3); null: the owner's default. */
     visibility: c.enum(['private', 'collectifs', 'public'] as const).nullable(),
+    /** Whether it shows when it is free (US-1.4.1); off until its owner turns it on. */
+    shows_availability: c.boolean(),
     ref: c.text().nullable(),
     replacement_value: c.decimal(10, 2).nullable(),
     /** The owning actor: a collectif or a person (ADR 0040). */
