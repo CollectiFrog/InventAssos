@@ -23,6 +23,7 @@ three forms, Mon compte explained itself in paragraphs. Three densities were com
 - **What is seen shrinks, what is tapped does not.** Under 720 px a button looks 32 px tall and its
   `::after` brings its tap area to 44 px; gaps of 12 px keep two areas from crossing. Fields are
   40 px. Text sizes do not change.
+- **The top bar keeps its full size**, 61 px, the same on every page that has one.
 - **The agenda is the exception**: rows of 32 px, the bar or the name filling the whole row. Above
   the 24 px of WCAG 2.5.8 (AA), under the 44 px of 2.5.5 (AAA).
 - **These rules live in `public/phone.css`**, loaded under 720 px only; sizes come from

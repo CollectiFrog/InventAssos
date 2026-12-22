@@ -17,14 +17,13 @@ main {
 .phone-only {
   display: inline;
 }
+/* The top bar keeps its full size, the same on every page. */
 .top-bar {
-  min-height: var(--touch);
-  padding-block: 0;
+  min-height: calc(var(--touch) + 2 * var(--space-2) + 1px);
 }
 .header-links .avatar {
-  position: relative;
-  width: var(--button);
-  height: var(--button);
+  width: var(--touch);
+  height: var(--touch);
 }
 .page-nav {
   min-height: 36px;
@@ -50,15 +49,13 @@ button,
 .chip,
 .chips a:not(.chip),
 .filter-button,
-.view-switch a,
-.header-links .avatar {
+.view-switch a {
   position: relative;
 }
 button::after,
 .button::after,
 .chip::after,
-.chips a:not(.chip)::after,
-.header-links .avatar::after {
+.chips a:not(.chip)::after {
   position: absolute;
   inset: calc(-1 * var(--tap));
   border-radius: inherit;

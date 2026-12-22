@@ -128,6 +128,11 @@ async function audit(page: Page, paths: string[]): Promise<void> {
     for (const line of await violations(page)) found.push(`${path} → ${line}`)
     if ((page.viewportSize()?.width ?? 0) < 720) {
       for (const line of await tapAreaFaults(page)) found.push(`${path} → ${line}`)
+      // One top bar for the whole phone site: 44 px of account link, 8 around, 1 of border.
+      const bar = await page.evaluate(
+        () => document.querySelector('.top-bar')?.getBoundingClientRect().height ?? null,
+      )
+      if (bar !== null && bar !== 61) found.push(`${path} → top bar of ${bar} px, not 61`)
     }
   }
   assert.equal(found.length, 0, `\n${found.join('\n')}`)
