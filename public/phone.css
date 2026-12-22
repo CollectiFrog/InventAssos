@@ -341,6 +341,18 @@ h2 {
 .kit-table td.num::before {
   content: "× ";
 }
+/* « 0 / 7 » ends the first line, like the number; the strip is the last one. */
+.item-table td.stay-count {
+  order: 0;
+  font-size: var(--text-sm);
+  line-height: 18px;
+}
+.item-table td + td.stay-count::before {
+  content: none;
+}
+.item-table td.strip-cell {
+  order: 3;
+}
 /* Members, a lot's contents: one line, what is done or counted at its end. */
 .members-table tr:has(.cell-name),
 .kit-table tr:has(.cell-name) {

@@ -112,7 +112,7 @@ describe('Rechercher and a collectif’s equipment as dense tables (US-0.7.13)',
     assert.match(panel, /Filtrer et trier \(1\)/)
     assert.deepEqual(
       [...panel.matchAll(/name="([^"]+)" form="recherche"/g)].map((list) => list[1]),
-      ['categorie', 'collectif', 'ville', 'tri', 'vue'],
+      ['du', 'au', 'categorie', 'collectif', 'ville', 'tri', 'vue'],
     )
     assert.match(panel, /<option value="quantite" selected>Quantité, croissante</)
   })

@@ -1742,7 +1742,8 @@ kbd {
 .filter-menu[open] > .filter-button svg {
   transform: rotate(180deg);
 }
-.filter-options {
+.filter-options,
+.dates-form {
   position: absolute;
   top: calc(100% + var(--space-1));
   left: 0;
@@ -2053,6 +2054,16 @@ kbd {
   .item-table td.num::before,
   .item-table td + td.num::before {
     content: "· × ";
+  }
+  .item-table td.strip-cell {
+    flex-basis: 100%;
+    width: 100%;
+  }
+  .item-table td + td.strip-cell::before {
+    content: none;
+  }
+  .item-table .free-strip {
+    height: 16px;
   }
 }
 
@@ -2956,6 +2967,61 @@ html:has(.form-footer) {
 .free-some,
 .free-none {
   font-weight: var(--weight-semibold);
+}
+/* A search with dates: « 0 / 7 », then two weeks as a thin line. */
+.stay-count {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.stay-count .free-all {
+  font-weight: var(--weight-semibold);
+}
+.free-unknown {
+  color: var(--text-tertiary);
+}
+.free-strip {
+  display: block;
+  width: 100%;
+  height: 32px;
+}
+.strip-stay {
+  fill: var(--accent-tonal);
+}
+.bar-unknown {
+  fill: var(--border-strong);
+}
+.data-table .strip-cell {
+  width: 40%;
+  padding: 0;
+}
+.strip-days {
+  display: flex;
+}
+.strip-days > span {
+  flex: 1;
+  line-height: 32px;
+  text-align: center;
+}
+.strip-days > .free-asked {
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+}
+.item-card-body:has(.free-strip) {
+  flex: 1;
+}
+.item-grid .free-strip {
+  height: 16px;
+  margin-top: var(--space-1);
+}
+.dates-form {
+  display: flex;
+  gap: var(--space-3);
+  align-items: end;
+  padding: var(--space-3);
+  overflow: visible;
+}
+.dates-form .field {
+  margin: 0;
 }
 /* « Disponibilité » on an item's page: a month or bars, then dates to check. */
 .free-days {

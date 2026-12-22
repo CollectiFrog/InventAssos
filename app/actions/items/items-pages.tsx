@@ -3,6 +3,8 @@ import type { Handle } from 'remix/component'
 import type { ItemSummary } from '../../data/items.ts'
 import { routes } from '../../routes.ts'
 import { ActionMenu } from '../../ui/action-menu.tsx'
+import type { StayResults } from '../../ui/availability.tsx'
+import { FreeInStayCount, FreeStrip } from '../../ui/availability.tsx'
 import {
   CsrfField,
   ErrorSummary,
@@ -13,7 +15,7 @@ import {
   TextField,
 } from '../../ui/form.tsx'
 import { Icon, IconLink } from '../../ui/icons.tsx'
-import { ViewSwitch } from '../../ui/item-table.tsx'
+import { itemHref, ViewSwitch } from '../../ui/item-table.tsx'
 import { Layout, type Viewer } from '../../ui/layout.tsx'
 import { Tabs } from '../../ui/tabs.tsx'
 import { type AgendaData, agendaHref } from '../availability/agenda.ts'
@@ -136,12 +138,14 @@ export interface ItemListProps {
    * placeholder when it has none; absent (photos off on this server), cards stay text only.
    */
   thumbnails?: ReadonlyMap<string, string>
+  /** Grid only: what is free over chosen dates (US-1.4.6). */
+  free?: StayResults
 }
 
 /** A list of item summaries; the whole card opens the item, like a collectif's (`card-link`). */
 export function ItemList(handle: Handle<ItemListProps>) {
   return () => {
-    const { items, grid, thumbnails } = handle.props
+    const { items, grid, thumbnails, free } = handle.props
     const withPhotos = grid === true && thumbnails !== undefined
     return (
       <ul class={grid ? 'cards item-grid' : 'cards'}>
@@ -149,14 +153,22 @@ export function ItemList(handle: Handle<ItemListProps>) {
           const thumbnail = thumbnails?.get(item.id)
           const text = (
             <>
-              <a class="card-link" href={routes.items.show.href({ itemId: item.id })}>
+              <a class="card-link" href={itemHref(item.id, free)}>
                 <strong>{item.name}</strong>
               </a>
-              {item.quantity > 1 ? <span class="count"> × {item.quantity}</span> : null}
+              {free ? (
+                <span class="stay-count">
+                  {' '}
+                  <FreeInStayCount free={free.byItem.get(item.id)} quantity={item.quantity} />
+                </span>
+              ) : item.quantity > 1 ? (
+                <span class="count"> × {item.quantity}</span>
+              ) : null}
               <br />
               <span class="status">
                 {item.categoryName} · {item.city} · {item.ownerName}
               </span>
+              {free ? <FreeStrip results={free} free={free.byItem.get(item.id)} /> : null}
             </>
           )
           if (!withPhotos) {

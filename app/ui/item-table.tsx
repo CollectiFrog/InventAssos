@@ -2,6 +2,7 @@ import type { Handle } from 'remix/component'
 
 import { type ItemSort, type ItemSummary, itemSortColumns } from '../data/items.ts'
 import { routes } from '../routes.ts'
+import { FreeInStayCount, FreeStrip, type StayResults, StripDays } from './availability.tsx'
 import { Icon } from './icons.tsx'
 
 /**
@@ -45,6 +46,15 @@ export interface ItemTableProps {
   sort: ItemSort
   /** URL of the same list sorted otherwise. */
   sortHref: (sort: ItemSort) => string
+  /** What is free over chosen dates (US-1.4.6): two columns in place of the category and quantity. */
+  free?: StayResults
+}
+
+/** The item's page, with the dates searched when it shows its availability. */
+export function itemHref(itemId: string, results?: StayResults): string {
+  const path = routes.items.show.href({ itemId })
+  if (!results?.byItem.has(itemId)) return path
+  return `${path}?${new URLSearchParams({ du: results.stay.first, au: results.stay.last })}`
 }
 
 /**
@@ -53,13 +63,16 @@ export interface ItemTableProps {
  */
 export function ItemTable(handle: Handle<ItemTableProps>) {
   return () => {
-    const { items, caption, sort, sortHref } = handle.props
+    const { items, caption, sort, sortHref, free } = handle.props
+    const shown = free
+      ? headers.filter(({ column }) => column !== 'categorie' && column !== 'quantite')
+      : headers
     return (
       <table class="data-table item-table">
         <caption class="visually-hidden">{caption}</caption>
         <thead>
           <tr>
-            {headers.map((header) => {
+            {shown.map((header) => {
               const current = sort.column === header.column
               const next = { column: header.column, descending: current && !sort.descending }
               return (
@@ -75,22 +88,42 @@ export function ItemTable(handle: Handle<ItemTableProps>) {
                 </th>
               )
             })}
+            {free ? (
+              <>
+                <th scope="col">Libres</th>
+                <th scope="col" class="strip-cell">
+                  <span class="visually-hidden">Libres par jour</span>
+                  <StripDays results={free} />
+                </th>
+              </>
+            ) : null}
           </tr>
         </thead>
         <tbody>
           {items.map((item) => (
             <tr key={item.id}>
               <td data-label="Nom" class="cell-name">
-                <a href={routes.items.show.href({ itemId: item.id })}>
+                <a href={itemHref(item.id, free)}>
                   <strong>{item.name}</strong>
                 </a>
               </td>
-              <td data-label="Catégorie">{item.categoryName}</td>
+              {free ? null : <td data-label="Catégorie">{item.categoryName}</td>}
               <td data-label="Appartient à">{item.ownerName}</td>
               <td data-label="Ville">{item.city}</td>
-              <td data-label="Quantité" class="num">
-                {item.quantity}
-              </td>
+              {free ? (
+                <>
+                  <td data-label="Libres" class="stay-count">
+                    <FreeInStayCount free={free.byItem.get(item.id)} quantity={item.quantity} />
+                  </td>
+                  <td class="strip-cell">
+                    <FreeStrip results={free} free={free.byItem.get(item.id)} />
+                  </td>
+                </>
+              ) : (
+                <td data-label="Quantité" class="num">
+                  {item.quantity}
+                </td>
+              )}
             </tr>
           ))}
         </tbody>

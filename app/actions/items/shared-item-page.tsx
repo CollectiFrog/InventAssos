@@ -13,6 +13,8 @@ import { PhotoFrame, type ShownPhoto } from './photo-frame.tsx'
 export interface SharedItemPageProps {
   viewer: Viewer
   item: ItemDetails
+  /** « Retour » on phones (`backHref`). */
+  back: string
   photo: ShownPhoto | null
   /** Its free days, once its owner shows them (US-1.4.4). */
   freeDays: FreeDays | null
@@ -27,7 +29,7 @@ export interface SharedItemPageProps {
  */
 export function SharedItemPage(handle: Handle<SharedItemPageProps>) {
   return () => {
-    const { viewer, item, photo, freeDays, contact, reportHref } = handle.props
+    const { viewer, item, back, photo, freeDays, contact, reportHref } = handle.props
     const model =
       item.model && item.model_id ? (
         <a href={routes.models.show.href({ modelId: item.model_id })}>{item.model}</a>
@@ -43,12 +45,7 @@ export function SharedItemPage(handle: Handle<SharedItemPageProps>) {
       ['Ville', item.city],
     ]
     return (
-      <Layout
-        title={item.name}
-        invalid={Boolean(contact.error)}
-        viewer={viewer}
-        back={routes.inventory.index.href()}
-      >
+      <Layout title={item.name} invalid={Boolean(contact.error)} viewer={viewer} back={back}>
         <h1 class="item-title">{item.name}</h1>
         <div class="detail">
           <div class={photo ? 'item-sheet with-photo' : 'item-sheet'}>

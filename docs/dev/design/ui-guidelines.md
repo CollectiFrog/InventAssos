@@ -107,6 +107,9 @@ of it, **red** none. The number always says the same, so colour is never alone; 
 semibold. Text uses the status colours; fills use `--free-all`, `--free-some`, `--free-none`. No
 sentence beside a number that repeats it.
 
+In a search with dates (`FreeStrip`), two weeks as a thin line: thick when some are free, a hair when
+none, grey when the owner does not show it. Screen readers get the numbers.
+
 On an item's page (`FreeDaysSection`), a month (a 3 px gauge under each day, struck through when none is
 left) or one bar per day; the chosen days sit on `--accent-tonal`, a dashed line marks the quantity
 asked for. Sizes are SVG attributes: the CSP refuses `style=`.
