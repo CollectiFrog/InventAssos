@@ -14,6 +14,8 @@ bar") and the "content centred, at most 60 rem" rule of [UI](../../architecture/
 else in 0019 stands: one responsive interface, four entries, bottom tab bar on phones, no client
 JavaScript, WCAG AA.
 
+Accueil is superseded by [0047](../0047-fewer-pages-no-field-hints/): one starts on Rechercher.
+
 ## Context
 
 The V0.7 mock-up laid out computers as a phone column widened then centred: at 1440 px the pages

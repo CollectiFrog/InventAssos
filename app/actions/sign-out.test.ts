@@ -54,6 +54,6 @@ describe('sign-out (US-0.2.8)', () => {
 
     const response = await client.post(routes.signOut.href(), {}, { csrf: false })
     assert.equal(response.status, 403)
-    assert.match((await client.get(routes.home.href())).text, /mon compte : Camille/)
+    assert.match((await client.get(routes.inventory.index.href())).text, /mon compte : Camille/)
   })
 })

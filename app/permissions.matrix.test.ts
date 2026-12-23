@@ -421,7 +421,7 @@ const rules: Rule[] = [
     // The effect is the next page's theme; the redirect of the POST tells who was refused.
     act: async (c) => {
       const posted = await c.post(routes.appearance.href(), { theme: 'dark' })
-      const page = await c.get(routes.home.href())
+      const page = await c.get(routes.inventory.index.href())
       return { ...posted, text: page.text }
     },
     happened: async (_db, _w, response) => response.text.includes('data-theme="dark"'),

@@ -9,9 +9,9 @@ sidebar:
 
 ## Se repérer
 
-Quatre entrées mènent partout : **Accueil**, **Rechercher**, **Mon matériel** et **Collectifs**.
-Sur un téléphone, elles sont dans la barre en bas de l'écran ; sur un ordinateur, dans la colonne à
-gauche (réduite à des icônes sur un écran étroit). L'entrée de la section où vous êtes est mise en
+Trois entrées mènent partout : **Rechercher**, où vous arrivez une fois connecté, **Mon matériel** et
+**Collectifs**. Sur un téléphone, elles sont dans la barre en bas de l'écran, avec **Mon compte** ; sur un
+ordinateur, dans la colonne à gauche (réduite à des icônes sur un écran étroit). L'entrée de la section où vous êtes est mise en
 évidence.
 
 Sur un ordinateur, la colonne de gauche liste aussi **Mes collectifs** (les cinq premiers, puis
@@ -22,8 +22,8 @@ du titre montre où vous êtes (Collectifs › Collecti'FROG › Console) sur un
 téléphone, **Retour** ramène à la page précédente.
 
 Le rond avec vos initiales ouvre **votre compte** : en haut à droite sur un téléphone, en bas du
-menu de gauche sur un ordinateur. Les administrateurs et les modérateurs ont une cinquième entrée,
-**Administration**.
+menu de gauche sur un ordinateur. Les administrateurs et les modérateurs ont une entrée de plus,
+**Administration**, avec le nombre de demandes et de signalements qui attendent.
 
 On ajoute là où l'on regarde : **+ Matériel** dans **Mon matériel** et dans l'onglet **Matériel**
 d'un collectif (le collectif est alors déjà choisi comme propriétaire), **+ Lieu** dans **Mon
@@ -48,15 +48,6 @@ téléphone, une fois connecté, ces pages sont en bas de **Mon compte**.
 **Créer un compte** demande votre nom, votre e-mail et de cocher **J'ai 15 ans ou plus** : la
 plateforme est ouverte à partir de 15 ans. La date de naissance n'est pas demandée. Un
 administrateur valide ensuite la demande ; vous recevez un e-mail quand c'est fait.
-
-## L'accueil
-
-**Accueil** commence par un champ de recherche dans le matériel de vos collectifs, qui mène à
-**Rechercher**. Dessous, le
-matériel **ajouté récemment** que vous pouvez voir, et **vos collectifs** avec leur ville et leur
-nombre d'objets. Si vous ne faites partie d'aucun collectif, l'accueil vous propose l'annuaire des
-collectifs ou d'en déclarer un. Les administrateurs y voient aussi le nombre de **demandes à
-valider**, qui mène à la file d'attente.
 
 ## Qui voit quoi
 

@@ -2,6 +2,7 @@ import type { Handle } from 'remix/component'
 
 import type { InventoryFilters, ItemSort, ItemSummary } from '../../data/items.ts'
 import { type Day, formatDays } from '../../days.ts'
+import { legalNews } from '../../legal.ts'
 import { routes } from '../../routes.ts'
 import type { Stay, StayResults } from '../../ui/availability.tsx'
 import type { SelectOption } from '../../ui/form.tsx'
@@ -66,6 +67,16 @@ const noFilters = {
   au: '',
 }
 
+/** What changed in the terms or the privacy policy, until its date (US-1.0.1). */
+function LegalNews() {
+  return () =>
+    legalNews && new Date() < new Date(legalNews.until) ? (
+      <p class="notice" role="status">
+        {legalNews.text} <a href={routes.privacy.href()}>Confidentialité</a>
+      </p>
+    ) : null
+}
+
 /** Rechercher (US-0.6.2, US-0.10.21): the search field, filter menus, then the results. */
 export function InventoryPage(handle: Handle<InventoryPageProps>) {
   return () => {
@@ -88,6 +99,7 @@ export function InventoryPage(handle: Handle<InventoryPageProps>) {
       >
         {/* The navigation already names the page: its title is for screen readers (US-0.10.20). */}
         <h1 class="visually-hidden">Rechercher</h1>
+        <LegalNews />
         <search>
           <form
             method="get"

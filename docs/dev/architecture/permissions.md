@@ -38,7 +38,7 @@ Visibility ([ADR 0021](../../adr/0021-inventory-within-collectifs/), superseded 
 people who keep it; from V1.3 its owner may also show it to partner collectifs or the whole
 platform, as a card (see below). "A person of C" is a responsible of
 C, and from V0.8 a member too; a user who belongs to several collectifs gets the union of their
-rows. Every listing (dashboard, search, collectif page, person page, history, export) filters with
+rows. Every listing (search, Mon matériel, collectif page, person page, history, export) filters with
 the same rule as `canSeeItem`, in SQL; a page for an item or a person one may not see answers 404,
 not 403, so that its existence does not leak. `itemScopeOf(actor)` gives the listings the same
 rule, and `app/data/items.visibility.test.ts` checks both sides agree on every branch. Admins and

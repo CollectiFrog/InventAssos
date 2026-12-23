@@ -9,6 +9,7 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 ### Changed
 
 - **Retirer de l'inventaire…** replaces « Archiver… » and « Supprimer… » on an item: one page asks why; deleting for good is below, for an entry made by mistake.
+- **No more home page**: you start on **Rechercher**. On a phone the menu is Rechercher, Mon matériel, Collectifs, Mon compte. **Administration** shows how many requests and reports wait.
 - **Mon matériel** lists everything that is yours, wherever it is, with its place; then what you keep for others.
 - **Forms only show their fields**: no more explanations under them or behind an « i ».
 

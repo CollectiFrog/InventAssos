@@ -191,8 +191,11 @@ describe('sharing beyond one’s collectifs (US-1.3)', () => {
     const settings = (await miac.get(routes.account.profile.index.href())).text
     assert.match(settings, /Mon matériel visible par/)
     assert.match(settings, /selected>Tous les membres \(mon nom, photos, ville\)/)
-    // The home page announces the change while it is new.
-    assert.match((await zoec.get(routes.home.href())).text, /Nouveau : vous pouvez partager/)
+    // Rechercher announces the change while it is new.
+    assert.match(
+      (await zoec.get(routes.inventory.index.href())).text,
+      /Nouveau : vous pouvez partager/,
+    )
     // Mia's data copy says what she chose.
     await miac.get(routes.account.profile.index.href())
     const copy = await miac.post(routes.account.data.href())

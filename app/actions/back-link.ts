@@ -12,7 +12,6 @@ for (const [depth, pages] of [
   [
     1,
     [
-      routes.home,
       routes.inventory.index,
       routes.items.index,
       routes.collectifs.index,

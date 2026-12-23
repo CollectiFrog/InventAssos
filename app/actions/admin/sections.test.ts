@@ -53,7 +53,7 @@ describe('Administration sections at their own URLs (US-0.7.13)', () => {
       assert.match(html, /Comptes à valider[\s\S]*Pat/)
       assert.doesNotMatch(html, /Comptes actifs/)
       assert.deepEqual(tabs(html), [
-        '*Demandes /admin/demandes',
+        '*Demandes · 1 /admin/demandes',
         'Signalements /admin/signalements',
         'Comptes /admin/comptes',
         'Collectifs /admin/collectifs',

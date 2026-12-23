@@ -38,48 +38,45 @@ flowchart TB
   subgraph pending[Pending or rejected account]
     statut["/compte/statut"]
   end
-  insc_env -. approval by an admin or a moderator .-> accueil
+  insc_env -. approval by an admin or a moderator .-> rechercher
   subgraph app[Validated user · navigation bar]
-    accueil["Accueil /"]
     rechercher["Rechercher /inventaire"]
     mon["Mon matériel /materiel · /lieux"]
     collectifs["Collectifs /collectifs"]
   end
   rechercher --> fiche["/materiel/:id"]
-  accueil --> fiche
   mon --> ajouter["/materiel/nouveau"]
   ajouter --> fiche
   collectifs --> collectif["/collectifs/:slug"]
   fiche --> collectif
   fiche --> personne["/personnes/:id"]
-  accueil -. account link .-> compte["/compte/profil"]
-  accueil -. sidebar, admins and moderators .-> admin["/admin"]
+  rechercher -. account link .-> compte["/compte/profil"]
+  rechercher -. admins and moderators .-> admin["/admin"]
 ```
 
 ## Navigation
 
 | Entry        | URL                        | Holds                                                                              |
 |--------------|----------------------------|------------------------------------------------------------------------------------|
-| Accueil      | `/`                        | search field, pending requests (admins, moderators), my collectifs, recent in them |
 | Rechercher   | `/inventaire`              | search field, then menus (category, collectif, city, condition, need) over the results |
 | Mon matériel | `/materiel`, tabs `/lots`, `/lieux` | what is mine wherever it is, then what I keep for others; Lots; Lieux |
 | Collectifs   | `/collectifs`              | my collectifs, then the directory of all (name, city); request a new one           |
 | Administration | `/admin`                 | admins and moderators only: requests, accounts, collectifs, team, categories       |
 | *Top bar*    | `/compte/profil`           | phones only: the brand and the account (initials)                                  |
 
-- **Phone (< 720 px):** a tab bar fixed at the bottom with the four entries, icon and label. No
+- **Phone (< 720 px):** a tab bar fixed at the bottom with the three entries and Mon compte, icon and label. No
   footer once signed in: the legal pages end Mon compte (`siteLinks` in `app/ui/layout.tsx`).
-- **Computer (≥ 720 px):** the same `<nav>` becomes a left rail of 84 px (icon and label) up to
+- **Computer (≥ 720 px):** the same `<nav>` becomes a left rail of 88 px (icon and label) up to
   1099 px, then a sidebar of 240 px with "Mes collectifs" shortcuts (5 at most, then "Tous").
   Computers have no top bar: search is the Rechercher entry, adding is in the pages, Mon compte is
   at the foot of the rail and the sidebar, under the theme switch
   ([ADR 0034](../../adr/0034-mon-compte-in-one-column/),
   [ADR 0037](../../adr/0037-no-top-bar-on-computers/)).
-- **Page titles**: a page reached from a navigation entry (Accueil, Rechercher, Mon matériel,
+- **Page titles**: a page reached from a navigation entry (Rechercher, Mon matériel,
   Collectifs, Administration) keeps its `<h1>` for screen readers only (`visually-hidden`): the
   current entry already says where one is. Other pages (a collectif, an item, a form) show theirs.
-- **Administration** is a fifth navigation entry for admins and moderators only, in the sidebar,
-  the rail and the phone's tab bar ([ADR 0033](../../adr/0033-administration-in-the-navigation/)).
+- **Administration** is one more navigation entry for admins and moderators only, with how much waits
+  there (`countStaffQueue`), in the sidebar, the rail and the phone's tab bar ([ADR 0033](../../adr/0033-administration-in-the-navigation/)).
 - **Actions on an object** are in one « ⋯ » (`ActionMenu`, `app/ui/action-menu.tsx`) on the
   « Retour » or breadcrumb row (`actions` of `Layout`): links and one-button forms, only those the
   viewer may use, the destructive one last, in red and confirmed in place. A rarely used form opens
@@ -165,14 +162,14 @@ flowchart LR
     d1[Collectifs directory] --> d2[Request or join] --> d3{{Approval}} --> d4[Collectif page] --> d5[Locations and equipment]
   end
   subgraph j5[5 · Approve · admin or moderator]
-    e1[Badge on the dashboard] --> e2[Queue] --> e3[Accept or refuse] --> e4[E-mail to the person]
+    e1[Number on Administration] --> e2[Queue] --> e3[Accept or refuse] --> e4[E-mail to the person]
   end
 ```
 
 | Journey     | Stories                                  | What must hold                                                         |
 |-------------|------------------------------------------|------------------------------------------------------------------------|
 | 1 Join      | US-0.2.1 → US-0.2.5                      | the pending page says how long it takes and whom to contact            |
-| 2 Find      | US-0.6.1 → US-0.6.3, US-0.7.6, US-0.7.11 | three taps at most from the dashboard to the keeper's phone            |
+| 2 Find      | US-0.6.1 → US-0.6.3, US-0.7.6, US-0.7.11 | three taps at most from Rechercher to the keeper's phone               |
 | 3 List      | US-0.4.2, US-0.5.1, US-0.7.4             | a location is created without leaving the add form                     |
 | 4 Collectif | US-0.3.1 → US-0.3.5, US-0.8.3            | a responsible lands on the collectif page, « + Matériel » in its tab   |
 | 5 Approve   | US-0.2.4, US-0.3.7, US-0.8.4             | one table in `/admin`, Accept and Refuse on each row, undo right after |
@@ -186,7 +183,6 @@ From V0.8, a request to join a collectif is approved by its responsibles, not by
 | Visitor      | `/` (landing page, ADR 0039), `/connexion`, `/connexion/envoyee`, `/connexion/lien/:token`, `/inscription`, `/inscription/envoyee`, `/mentions-legales` |
 | Password     | POST `/connexion/mot-de-passe`; `/mot-de-passe`, `/mot-de-passe/envoye`, `/mot-de-passe/nouveau/:token`                      |
 | Pending      | `/compte/statut`, `/compte/statut/redemander`                                                                                |
-| Accueil      | `/`                                                                                                                          |
 | Rechercher   | `/inventaire`                                                                                                                |
 | Item         | `/materiel/:itemId` and its `/modifier` (photo included), `/deplacer`, `/retirer` (`/archiver` and `/supprimer` lead to it), `/contacter`, POST `/exemplaires` (GET leads to the list) |
 | Mon matériel | `/materiel`, `/materiel/nouveau`, `/lieux`, `/lieux/nouveau`, `/lieux/:locationId` (+ `/modifier`, `/supprimer`)             |

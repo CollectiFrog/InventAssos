@@ -1,5 +1,6 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { appName } from '../brand.ts'
+import type { StaffQueue } from '../data/staff-queue.ts'
 import { routes } from '../routes.ts'
 import { type Theme, themeLabels, themes } from '../theme.ts'
 import { Icon, type IconName } from './icons.tsx'
@@ -13,6 +14,8 @@ export type Viewer = {
   isStaff: boolean
   /** Only active accounts get the navigation; pending and rejected ones see their status page. */
   isActive: boolean
+  /** What waits for the staff, on Administration. */
+  queue?: StaffQueue
   csrfToken: string
   /** Collectifs the person belongs to, by name, for the sidebar's "Mes collectifs". */
   collectifs: readonly { name: string; slug: string }[]
@@ -25,7 +28,7 @@ export type Viewer = {
 } | null
 
 /** The navigation entries (US-0.7.1), plus Administration for staff; a page names its own. */
-export type Section = 'home' | 'search' | 'mine' | 'collectifs' | 'admin'
+export type Section = 'search' | 'mine' | 'collectifs' | 'admin'
 
 /** One step of the breadcrumb; the last one is the page itself and has no link. */
 export interface Crumb {
@@ -68,8 +71,10 @@ export function initialsOf(name: string): string {
   return letters.map((word = '') => word.charAt(0).toLocaleUpperCase('fr')).join('')
 }
 
+/** Where a signed-in person starts: there is no home page (ADR 0047). */
+export const startHref = routes.inventory.index.href()
+
 const entries: { section: Section; label: string; href: string; icon: IconName }[] = [
-  { section: 'home', label: 'Accueil', href: routes.home.href(), icon: 'home' },
   { section: 'search', label: 'Rechercher', href: routes.inventory.index.href(), icon: 'search' },
   { section: 'mine', label: 'Mon matériel', href: routes.items.index.href(), icon: 'equipment' },
   {
@@ -81,8 +86,8 @@ const entries: { section: Section; label: string; href: string; icon: IconName }
 ]
 
 /**
- * The fifth entry, for admins and moderators only (ADR 0033). A soft hyphen lets the label break
- * in the 72 px rail and the phone's tab bar, where « Administration » is wider than its column.
+ * For admins and moderators only (ADR 0033). A soft hyphen lets the label break
+ * in the 88 px rail and the phone's tab bar, where « Administration » is wider than its column.
  */
 const adminEntry = {
   section: 'admin',
@@ -156,7 +161,7 @@ export function Layout(handle: Handle<LayoutProps>) {
               ) : null}
               <div class="shell-body">
                 <header class="top-bar">
-                  <a class="brand" href={routes.home.href()}>
+                  <a class="brand" href={navigates ? startHref : routes.home.href()}>
                     <span class="logo" aria-hidden="true" />
                     {appName}
                   </a>
@@ -229,8 +234,8 @@ export function Layout(handle: Handle<LayoutProps>) {
 }
 
 /**
- * The four entries, Administration for staff, "Mes collectifs", then the theme and Mon compte at
- * the foot. styles.css makes it a bottom tab bar below 720 px (the foot hidden: the account stays
+ * The three entries, Administration for staff, "Mes collectifs", then the theme and Mon compte at
+ * the foot; on a phone Mon compte is an entry too (ADR 0047). styles.css makes it a bottom tab bar below 720 px (the foot hidden: the account stays
  * in the top bar), a rail up to 1099 px, then a sidebar (ADR 0022, ADR 0033, ADR 0034).
  */
 function Sidebar(
@@ -240,10 +245,11 @@ function Sidebar(
     const { viewer, section, onAccount } = handle.props
     const shown = viewer.collectifs.slice(0, sidebarCollectifLimit)
     const links = viewer.isStaff ? [...entries, adminEntry] : entries
+    const waiting = viewer.queue ? viewer.queue.requests + viewer.queue.reports : 0
 
     return (
       <aside class="sidebar">
-        <a class="brand side-brand" href={routes.home.href()}>
+        <a class="brand side-brand" href={startHref}>
           <span class="logo" aria-hidden="true" />
           <span class="brand-name">{appName}</span>
         </a>
@@ -252,8 +258,22 @@ function Sidebar(
             <a href={entry.href} aria-current={entry.section === section ? 'page' : undefined}>
               <Icon name={entry.icon} />
               <span>{entry.label}</span>
+              {entry.section === 'admin' && waiting > 0 ? (
+                <span class="nav-count">
+                  {waiting}
+                  <span class="visually-hidden"> en attente</span>
+                </span>
+              ) : null}
             </a>
           ))}
+          <a
+            class="nav-account"
+            href={routes.account.profile.index.href()}
+            aria-current={onAccount ? 'page' : undefined}
+          >
+            <Icon name="account" />
+            <span>Mon compte</span>
+          </a>
         </nav>
         {shown.length > 0 ? (
           <>
