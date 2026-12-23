@@ -1,3 +1,4 @@
+import { getCspNonce } from 'remix/middleware/csp'
 import { getCsrfToken } from 'remix/middleware/csrf'
 
 import { itemHistoryActions, readHistory } from '../../data/audit-log.ts'
@@ -112,6 +113,7 @@ async function sheetFor(
   const tooLarge = searchParams.get('erreur') === 'taille'
   return {
     csrfToken: getCsrfToken(context),
+    nonce: getCspNonce(context),
     action: routes.items.edit.action.href({ itemId: item.id }),
     values: submitted?.values ?? sheetOf(item),
     errors:

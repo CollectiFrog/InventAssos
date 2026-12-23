@@ -7,6 +7,8 @@ description: Pages are Remix components rendered on the server; forms are plain 
 |----------|------------|-----------------------|
 | Proposed | 2026-11-08 | @claude (nightly run) |
 
+Amended by [0049](../0049-one-script-photo-preview/): one script previews a chosen photo.
+
 ## Context
 
 The V0.x screens are lists and forms used from a laptop or a phone in a storage room. Remix 3 can

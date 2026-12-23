@@ -135,6 +135,16 @@ const itemFormPath = new RegExp(
     .replace('ITEM', '[0-9a-f-]{36}')})$`,
 )
 
+const itemPath = new RegExp(
+  `^${routes.items.show.href({ itemId: 'ITEM' }).replace('ITEM', '[0-9a-f-]{36}')}$`,
+)
+
+/** Whether a page may show an item's form: a new item, `?modifier=fiche`, or either one refused. */
+export function showsItemForm(url: URL): boolean {
+  if (itemFormPath.test(url.pathname)) return true
+  return itemPath.test(url.pathname) && url.searchParams.get('modifier') === 'fiche'
+}
+
 /**
  * The upload allowance of an item's form, new or not, for an active account only; whether this
  * person may add or change it is checked by the action. A refusal lands back on the page, explained.

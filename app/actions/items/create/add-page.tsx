@@ -34,6 +34,8 @@ export interface AddItemPageProps {
   /** Who a new location may belong to: me, or a collectif I manage. */
   locationOwners: SelectOption[]
   owners: SelectOption[]
+  /** For the photo's preview (`getCspNonce`). */
+  nonce?: string
   /** Whether this server stores photos. */
   photos: boolean
   /** « Ajouter et continuer » just added the one before. */
@@ -66,6 +68,7 @@ export function AddItemPage(handle: Handle<AddItemPageProps>) {
           categories={categories}
           catalogue={catalogue}
           photo={photos ? null : undefined}
+          nonce={handle.props.nonce}
           focusName={continued}
           owner={
             <>

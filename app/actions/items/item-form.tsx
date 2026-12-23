@@ -24,6 +24,8 @@ export interface ItemFormProps {
   categories: SelectOption[]
   /** The shared catalogue's brands and models, suggested as one types (US-1.2.1). */
   catalogue?: { brands: string[]; models: string[] }
+  /** Lets the photo's preview run under the content policy (`getCspNonce`). */
+  nonce?: string
   /** Its photo, null when it has none; undefined when this server stores no photos. */
   photo?: ShownPhoto | null
   /** Whether it has one piece, whose serial number is then the item's. */
@@ -38,13 +40,19 @@ export interface ItemFormProps {
 
 /**
  * The photo and its two buttons, in its corner (US-1.6.10): labels of a file field and of a checkbox,
- * both visually hidden, so they work without script. Nothing changes before the sheet is saved.
+ * both visually hidden, so they work without the script that previews the photo. Nothing changes before the sheet is saved.
  */
 function PhotoField(
-  handle: Handle<{ name: string; photo: ShownPhoto | null; removes: boolean; error?: string }>,
+  handle: Handle<{
+    name: string
+    photo: ShownPhoto | null
+    removes: boolean
+    error?: string
+    nonce?: string
+  }>,
 ) {
   return () => {
-    const { name, photo, removes, error } = handle.props
+    const { name, photo, removes, error, nonce } = handle.props
     const change = photo ? 'Changer la photo' : 'Ajouter une photo'
     return (
       <div class="photo-field" id="photo">
@@ -91,6 +99,7 @@ function PhotoField(
             {error}
           </p>
         ) : null}
+        <script type="module" src="/photo-preview.js" nonce={nonce} />
       </div>
     )
   }
@@ -117,6 +126,7 @@ export function ItemForm(handle: Handle<ItemFormProps>) {
               photo={photo}
               removes={values.photoRemove === '1'}
               error={errors.photo}
+              nonce={p.nonce}
             />
           )}
           <div class="item-fields">
