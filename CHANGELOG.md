@@ -6,6 +6,8 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-23
+
 ### Added
 
 - **The search understands what you type**: several words in any order, plurals, « 3x6 » as « 3 x 6 », and small typos. It also reads the category, the city and the owner, and for your collectifs' equipment, the lots and places.
@@ -321,7 +323,8 @@ Includes the catalogue of models planned for V1.2, which has no release of its o
 [X.Y.Z]: https://github.com/CollectiFrog/InventAssos/compare/vX.Y.(Z-1)...vX.Y.Z
 -->
 
-[Unreleased]: https://github.com/CollectiFrog/InventAssos/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/CollectiFrog/InventAssos/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/CollectiFrog/InventAssos/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/CollectiFrog/InventAssos/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/CollectiFrog/InventAssos/compare/v1.1.0...v1.3.0
 [1.1.0]: https://github.com/CollectiFrog/InventAssos/compare/v1.0.0...v1.1.0
