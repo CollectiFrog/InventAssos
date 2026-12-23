@@ -42,7 +42,7 @@ describe('item form and page after field feedback', () => {
 
   it('keeps the browser from filling the item name with the person’s own', async () => {
     const form = (await client.get(routes.items.create.index.href())).text
-    assert.match(form, /<label for="field-name">Nom du matériel<\/label>/)
+    assert.match(form, /<label for="field-name">Nom de l’objet<\/label>/)
     assert.match(form, /<input id="field-name" name="name"[^>]*autocomplete="off"/)
   })
 

@@ -19,6 +19,7 @@ export const itemHistoryActions = [
   'item.updated',
   'item.moved',
   'item.archived',
+  'item.pieces_added',
   'item.pieces_moved',
   'item.piece_labelled',
   'item.piece_unlabelled',

@@ -256,28 +256,30 @@ sur la page du lieu ; l'adresse et les notes restent réservées aux personnes q
 
 ## Ajouter du matériel
 
-Le **+** en haut de chaque page ouvre le formulaire **Ajouter du matériel**.
-Le formulaire décrit d'abord l'objet, puis rappelle, juste au-dessus du bouton **Ajouter**, où il
-sera rangé et à qui il appartient : vérifiez ces deux choix avant d'enregistrer.
+**+ Matériel**, dans **Mon matériel** ou sur la page d'un collectif, ouvre une page **Nouvel objet**
+vide. Seul le nom manque : le reste est déjà choisi ou peut rester vide. Tant qu'un champ marqué « * »
+est vide, **Ajouter** est grisé ; cliquez dessus pour aller au champ qui manque.
+
+**Ajouter et continuer** enregistre, puis ouvre une nouvelle page vide avec le même lieu, le même
+propriétaire et la même catégorie : pratique pour saisir une étagère entière.
 
 - **Lieu** : un lieu que vous gérez (le vôtre, ou celui d'un collectif dont vous êtes
-  responsable ou membre), ou **Un nouveau lieu** : décrivez-le dans **Créer un nouveau lieu** (à qui il est,
-  son nom, sa ville) et il est créé en même temps que l'objet. Sans aucun lieu, le formulaire
+  responsable ou membre), ou **Un nouveau lieu** : donnez alors son nom, sa ville et à
+  qui il appartient, il est créé en même temps que l'objet. Sans aucun lieu, le formulaire
   commence par là. L'adresse et les notes se complètent ensuite depuis la page du lieu.
 - **Appartient à** : vous, ou un collectif dont vous êtes responsable ou membre. Le propriétaire et le lieu
   peuvent être différents : votre ampli peut être rangé au local du collectif.
 - **Dépôt d'une personne** : un responsable peut ranger au local de son collectif un objet qui
-  appartient à quelqu'un d'autre. Choisissez « Une autre personne » et indiquez son e-mail ; son
+  appartient à quelqu'un d'autre. Choisissez « Une autre personne » : son e-mail est alors demandé ; son
   compte doit être validé. La personne retrouve l'objet avec **Rechercher** et peut le modifier.
-- Le reste décrit l'objet : nom, catégorie, quantité (le nombre d'exemplaires identiques, 9 999 au
-  plus), marque, modèle, numéro de série, référence, état, valeur à neuf et description. Un numéro
-  de série ne vaut que pour un exemplaire : avec une quantité de plus de 1, laissez-le vide et
-  étiquetez les exemplaires un par un (voir plus bas).
-- **Référence** (facultative) : votre code ou numéro d'inventaire, par exemple celui de
+- **Exemplaires** : combien d'identiques (9 999 au plus), et dans quel état. Un numéro de série ne vaut
+  que pour un exemplaire : à partir de 2, laissez-le vide et étiquetez-les un par un (voir plus bas).
+- **Photo** : vous pouvez la choisir tout de suite (voir plus bas).
+- **Référence** : votre code ou numéro d'inventaire, par exemple celui de
   l'étiquette. Deux objets du même propriétaire ne peuvent pas porter la même référence (les
   majuscules et les accents ne comptent pas), même si l'un est archivé. Elle sert à réimporter un
   fichier sans créer de doublons, et **Rechercher** la trouve.
-- **Valeur à neuf** (facultative) : le prix de l'objet neuf, même s'il a servi.
+- **Valeur à neuf** : le prix de l'objet neuf, même s'il a servi.
 - Une adresse web collée dans la description (la page du fabricant, par exemple) s'affiche sur la
   page de l'objet comme un lien court vers le site, « fr.exemple.com ↗ ».
 
@@ -297,7 +299,12 @@ neuf, si vous l'avez saisie, passe avant celle de la fiche. Une erreur dans une 
 
 ## Modifier du matériel
 
-Sur la page d'un objet, **⋯ › Modifier** est proposé à son propriétaire (vous, ou les responsables du
+Sur la page d'un objet, **⋯ › Modifier** transforme ses informations en champs, au même endroit ;
+**Enregistrer** et **Annuler** sont en haut à droite, en bas sur un téléphone. Le nombre d'exemplaires,
+leur état et leur lieu se changent dans la liste **Exemplaires**, juste en dessous ; l'ouvrir pendant
+que vous modifiez enregistre d'abord ce que vous avez tapé.
+
+**Modifier** est proposé à son propriétaire (vous, ou les responsables du
 collectif propriétaire) et à ceux qui gèrent le lieu où il est rangé. Un objet que vous avez déposé
 au local d'un collectif reste donc modifiable par vous. Les responsables du collectif peuvent aussi le
 modifier (son état comme ses autres informations), le déplacer vers un autre lieu qu'ils gèrent,
@@ -305,8 +312,8 @@ y compris chez eux, ou l'archiver ; vous en restez le propriétaire.
 
 ## Déplacer du matériel
 
-Sur la page d'un objet, **Tout déplacer**, au-dessus de la liste des exemplaires, range tous les
-exemplaires au même endroit, sauf ceux d'un lot. Pour en déplacer une partie, ou un seul, utilisez
+Sur la page d'un objet, **Tout déplacer**, au-dessus de la liste des exemplaires, les range tous
+au même endroit, sauf ceux d'un lot. Pour en déplacer une partie, ou un seul, utilisez
 le menu **…** de sa ligne (voir ci-dessous). Il faut pouvoir modifier l'objet **et** gérer le lieu
 de destination : un responsable déplace le matériel entre les lieux de son collectif ; une personne
 peut reprendre chez elle l'objet qu'elle avait déposé au local. Chaque déplacement est noté dans
@@ -318,7 +325,8 @@ Un objet en plusieurs exemplaires (10 lyres, 200 câbles) n'est pas forcément r
 ni dans le même état. Sa page les liste par lieu : ceux **en vrac** (sans étiquette), puis ceux qui
 ont une étiquette, puis ceux d'un lot, avec leur état et leur nombre.
 
-Ceux qui peuvent modifier l'objet ont un menu **…** au bout de chaque ligne. Il ne montre que ce qui
+Ceux qui peuvent modifier l'objet en ajoutent avec **+ Exemplaires**, au-dessus de la liste : le lieu,
+l'état et combien. Ils ont aussi un menu **…** au bout de chaque ligne. Il ne montre que ce qui
 est possible, et le formulaire s'ouvre sous la ligne :
 
 - **Déplacer** : pour le vrac, dites combien ; un exemplaire étiqueté part seul.
@@ -410,10 +418,10 @@ décision.
 
 ## La photo d'un objet
 
-Une photo aide à reconnaître un objet. Elle se choisit dans **Modifier**, en bas du formulaire
+Une photo aide à reconnaître un objet. Elle se choisit en ajoutant l'objet, ou dans **Modifier**
 (**Ajouter une photo**, sur la page de l'objet, y mène) : une image JPEG, PNG ou WebP de 10 Mo au
 plus. Depuis un téléphone, vous pouvez la prendre directement. Un objet a une photo à la fois : une
-nouvelle remplace l'ancienne, la case **Retirer la photo** l'enlève.
+nouvelle remplace l'ancienne, la case **Retirer** l'enlève.
 
 La photo est redimensionnée, et la position GPS que le téléphone y écrit est retirée, comme toutes
 les autres informations du fichier : elle ne révèle pas où le matériel est rangé. Ceux qui voient

@@ -1,5 +1,3 @@
-import type { Handle } from 'remix/component'
-import { getCsrfToken } from 'remix/middleware/csrf'
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 
@@ -8,183 +6,25 @@ import { listCategories } from '../../../data/categories.ts'
 import {
   findItemById,
   findItemDetails,
-  type ItemDetails,
   isRefConflict,
   refTaken,
   updateItemFields,
 } from '../../../data/items.ts'
-import { listCatalogueSuggestions } from '../../../data/models.ts'
-import { findItemPhoto } from '../../../data/photos.ts'
-import type { AppContext } from '../../../middleware/index.ts'
 import { canChangeItem, canSeeItem, canSetItemRef } from '../../../permissions.ts'
-import { removePhotoFiles, signedPhotoUrl } from '../../../photos/store.ts'
+import { removePhotoFiles } from '../../../photos/store.ts'
 import { hitPhotoUpload } from '../../../rate-limits.ts'
 import { routes } from '../../../routes.ts'
-import { CsrfField, type FieldErrors, hasErrors, refused } from '../../../ui/form.tsx'
-import { Layout, type Viewer } from '../../../ui/layout.tsx'
+import type { FieldErrors } from '../../../ui/form.tsx'
 import { formValue, parseForm } from '../../../validation.ts'
 import { forbidden, notFound, requireUser, tooManyRequests } from '../../guards.tsx'
-import { viewerOf } from '../../viewer.ts'
-import { ItemFields } from '../item-fields.tsx'
-import {
-  applyPhotoChange,
-  photoMegabytes,
-  readPhotoChange,
-  sentPhoto,
-  storePhotoFiles,
-} from '../photo.ts'
-import { PhotoFrame, type ShownPhoto } from '../photo-frame.tsx'
-import {
-  type ItemFormValues,
-  itemFieldNames,
-  itemFieldsSchema,
-  refOwnerOnlyMessage,
-  refTakenMessage,
-  serialNumberQuantityMessage,
-  serialNumberShared,
-} from '../schema.ts'
+import { applyPhotoChange, readPhotoChange, sentPhoto, storePhotoFiles } from '../photo.ts'
+import { renderItemPage } from '../render-item.tsx'
+import { itemSheetSchema, refOwnerOnlyMessage, refTakenMessage, submittedSheet } from '../schema.ts'
 
-/** The photo in the edit form (US-0.12.1): the current one, its replacement, or none. */
-function PhotoField(handle: Handle<{ name: string; photo: ShownPhoto | null; error?: string }>) {
-  return () => {
-    const { name, photo, error } = handle.props
-    return (
-      <fieldset class="photo-field" id="photo">
-        <legend>Photo</legend>
-        {photo ? <PhotoFrame photo={photo} name={name} /> : null}
-        <div class={error ? 'field field-invalid' : 'field'}>
-          <label for="field-photo">{photo ? 'Remplacer la photo' : 'Ajouter une photo'}</label>
-          <input
-            id="field-photo"
-            name="photo"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            {...refused('field-photo', error)}
-          />
-          {error ? (
-            <p class="error" id="field-photo-error">
-              {error}
-            </p>
-          ) : null}
-          {photo ? (
-            <label class="check">
-              <input type="checkbox" name="photoRemove" value="1" /> Retirer la photo
-            </label>
-          ) : null}
-        </div>
-      </fieldset>
-    )
-  }
-}
-
-/** Edit form of an item (US-0.5.3). */
-function EditItemPage(
-  handle: Handle<{
-    viewer: Viewer
-    csrfToken: string
-    item: ItemDetails
-    values: ItemFormValues
-    errors?: FieldErrors
-    categories: { value: string; label: string }[]
-    catalogue?: { brands: string[]; models: string[] }
-    /** Its photo, null when it has none; undefined when this server stores no photos. */
-    photo?: ShownPhoto | null
-  }>,
-) {
-  return () => {
-    const {
-      viewer,
-      csrfToken,
-      item,
-      values,
-      errors = {},
-      categories,
-      catalogue,
-      photo,
-    } = handle.props
-    return (
-      <Layout invalid={hasErrors(errors)} title={`Modifier ${item.name}`} viewer={viewer}>
-        <h1>Modifier « {item.name} »</h1>
-        <form
-          method="post"
-          action={routes.items.edit.action.href({ itemId: item.id })}
-          encType="multipart/form-data"
-          class="stack form-wide"
-        >
-          <CsrfField token={csrfToken} />
-          <ItemFields
-            values={values}
-            errors={errors}
-            categories={categories}
-            catalogue={catalogue}
-          />
-          {photo === undefined ? null : (
-            <PhotoField name={item.name} photo={photo} error={errors.photo} />
-          )}
-          <div class="actions form-footer">
-            <button type="submit">Enregistrer</button>
-            <a class="button secondary" href={routes.items.show.href({ itemId: item.id })}>
-              Annuler
-            </a>
-          </div>
-        </form>
-      </Layout>
-    )
-  }
-}
-
-function valuesOf(item: ItemDetails): ItemFormValues {
-  return {
-    name: item.name,
-    categoryId: item.category_id,
-    quantity: String(item.quantity),
-    brand: item.brand ?? '',
-    model: item.model ?? '',
-    serialNumber: item.serial_number ?? '',
-    ref: item.ref ?? '',
-    condition: item.condition ?? '',
-    replacementValue:
-      item.replacement_value === null ? '' : String(item.replacement_value).replace('.', ','),
-    description: item.description ?? '',
-  }
-}
-
-async function render(
-  context: AppContext,
-  item: ItemDetails,
-  values: ItemFormValues,
-  errors?: FieldErrors,
-) {
-  const store = context.photos
-  const stored = store ? await findItemPhoto(context.db, item.id) : null
-  const categories = (await listCategories(context.db)).map((c) => ({ value: c.id, label: c.name }))
-  return context.render(
-    <EditItemPage
-      viewer={viewerOf(context)}
-      csrfToken={getCsrfToken(context)}
-      item={item}
-      values={values}
-      errors={errors}
-      categories={categories}
-      catalogue={await listCatalogueSuggestions(context.db)}
-      photo={
-        // A photo hidden after a report shows to the staff only (US-1.0.8), but can be replaced.
-        store
-          ? stored && !stored.hidden
-            ? {
-                url: signedPhotoUrl(store.urlSecret, stored.storageKey, 'large'),
-                width: stored.width,
-                height: stored.height,
-              }
-            : null
-          : undefined
-      }
-    />,
-    { status: errors ? 400 : 200 },
-  )
-}
-
-/** Edit an item: its owner or the manager of its location (US-0.5.3). */
+/**
+ * Edit an item: its owner or the manager of its location (US-0.5.3). The form is the item's page
+ * itself (US-1.6.7); the former page leads to it.
+ */
 export default createController(routes.items.edit, {
   actions: {
     async index(context) {
@@ -193,15 +33,10 @@ export default createController(routes.items.edit, {
       const item = await findItemDetails(context.db, context.params.itemId)
       if (item === null || item.archived_at || !canSeeItem(actor, item)) return notFound(context)
       if (!canChangeItem(actor, item)) return forbidden(context)
-      const tooLarge = context.url.searchParams.get('erreur') === 'taille'
-      return render(
-        context,
-        item,
-        valuesOf(item),
-        tooLarge
-          ? { photo: `La photo dépasse ${photoMegabytes} Mo : rien n’a été enregistré.` }
-          : undefined,
-      )
+      const query = new URLSearchParams({ modifier: 'fiche' })
+      const error = context.url.searchParams.get('erreur')
+      if (error) query.set('erreur', error)
+      return redirect(`${routes.items.show.href({ itemId: item.id })}?${query}`, 303)
     },
 
     async action(context) {
@@ -212,14 +47,11 @@ export default createController(routes.items.edit, {
       if (item === null || item.archived_at || !canSeeItem(actor, item)) return notFound(context)
       if (!canChangeItem(actor, item)) return forbidden(context)
 
-      const parsed = parseForm(itemFieldsSchema, formData)
+      const parsed = parseForm(itemSheetSchema, formData)
       const categoryIds = new Set((await listCategories(db)).map((c) => c.id))
       const errors: FieldErrors = parsed.ok ? {} : { ...parsed.errors }
       if (parsed.ok && !categoryIds.has(parsed.value.categoryId)) {
         errors.categoryId = 'Catégorie inconnue.'
-      }
-      if (parsed.ok && serialNumberShared(parsed.value)) {
-        errors.serialNumber = serialNumberQuantityMessage
       }
       // US-0.10.3: a reference names one object of its owner, archived ones included.
       const owner = item.owner_collectif_id
@@ -245,8 +77,7 @@ export default createController(routes.items.edit, {
       const redisplay = () => {
         // A browser never sends a chosen file back to its field.
         if (store && sentPhoto(formData)) errors.photo ??= 'Choisissez de nouveau la photo.'
-        const values = Object.fromEntries(itemFieldNames.map((n) => [n, formValue(formData, n)]))
-        return render(context, item, values as ItemFormValues, errors)
+        return renderItemPage(context, actor, item, { values: submittedSheet(formData), errors })
       }
       if (!parsed.ok || typeof photoChange === 'string' || Object.keys(errors).length > 0) {
         return redisplay()
@@ -258,7 +89,16 @@ export default createController(routes.items.edit, {
           const current = await findItemById(tx, item.id)
           if (current === null) return
           await applyPhotoChange(tx, actor.id, item.id, photoChange, photoKey)
-          const changed = await updateItemFields(tx, current, parsed.value)
+          const changed = await updateItemFields(tx, current, {
+            ...parsed.value,
+            // Its pieces list changes these; the serial number of a single piece shows here.
+            quantity: current.quantity,
+            condition: current.condition,
+            serialNumber:
+              current.quantity === 1 && formData.has('serialNumber')
+                ? parsed.value.serialNumber
+                : current.serial_number,
+          })
           if (changed.length === 0) return
           // Field names only: the values may be free text typed by a person (ADR 0010).
           await logAction(tx, {
@@ -282,7 +122,15 @@ export default createController(routes.items.edit, {
         )
       if (!saved) return redisplay()
       session.flash('notice', 'Modifications enregistrées.')
-      return redirect(routes.items.show.href({ itemId: item.id }), 303)
+      const show = routes.items.show.href({ itemId: item.id })
+      // A pieces form was asked for while editing: the sheet is saved, then it opens (US-1.6.8).
+      const next = new URLSearchParams(formValue(formData, 'suite'))
+      const action = next.get('action')
+      if (action === null) return redirect(show, 303)
+      const query = new URLSearchParams({ action })
+      const row = next.get('exemplaire')
+      if (row !== null) query.set('exemplaire', row)
+      return redirect(`${show}?${query}#exemplaire`, 303)
     },
   },
 })

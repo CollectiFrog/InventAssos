@@ -23,7 +23,7 @@ const removalLabels: Record<PieceRemovalReason, string> = {
   error: 'Saisi par erreur (effacé)',
 }
 
-const conditionOptions = itemConditions.map((c) => ({ value: c, label: conditionLabels[c] }))
+export const conditionOptions = itemConditions.map((c) => ({ value: c, label: conditionLabels[c] }))
 
 /** The choices the forms offer to this person. */
 export interface PieceChoices {

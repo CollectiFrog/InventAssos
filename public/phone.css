@@ -450,25 +450,58 @@ textarea {
 .field {
   gap: 0;
 }
-.field-grid {
+/* The sheet as a form: the photo and its field on one line, then two fields to a line. */
+.item-form .item-sheet.with-photo {
+  display: grid;
+  gap: var(--space-3);
+}
+.photo-field {
+  grid-template-columns: 5rem minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.item-form .item-sheet.with-photo .photo-frame {
+  float: none;
+  width: auto;
+  margin: 0;
+}
+.item-fields,
+.new-pieces .piece-fields {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3) var(--space-4);
 }
-.field-grid > .field:first-child,
-.field-grid > .field:has(textarea) {
+.item-fields > :is(.field:first-child, .field:has(textarea), .if-person),
+.new-pieces .piece-fields > .field:first-child {
   grid-column: 1 / -1;
 }
-.field-grid textarea {
+.item-fields textarea {
   height: 72px;
 }
-.recap,
-.new-location {
+.item-buttons {
+  position: fixed;
+  inset: auto 0 calc(var(--nav-height) + env(safe-area-inset-bottom, 0px));
+  z-index: 5;
+  flex-direction: row;
   gap: var(--space-3);
-  padding-inline: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+}
+@media (max-width: 359px) {
+  .item-buttons {
+    padding-inline: var(--space-2);
+  }
+  .item-buttons > :is(button, .button) {
+    padding-inline: var(--space-2);
+  }
+}
+main:has(.item-buttons) {
+  padding-bottom: 8rem;
+}
+html:has(.item-buttons) {
+  scroll-padding-bottom: 9.5rem;
 }
 
 label.check,
-.new-location summary,
 .confirm summary {
   min-height: var(--touch);
 }

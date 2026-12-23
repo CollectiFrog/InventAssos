@@ -78,9 +78,9 @@ describe('member rights (US-0.8.5)', () => {
     const itemId = /\/materiel\/([0-9a-f-]{36})$/.exec(response.location ?? '')?.[1] ?? ''
     await nina.post(
       routes.items.edit.action.href({ itemId }),
-      itemFormFields({ name: 'Lyre DMX 2', condition: 'repair' }),
+      itemFormFields({ name: 'Lyre DMX 2' }),
     )
-    assert.equal((await findItemById(db, itemId))?.condition, 'repair')
+    assert.equal((await findItemById(db, itemId))?.name, 'Lyre DMX 2')
     await nina.post(routes.items.archive.action.href({ itemId }), { reason: 'broken' })
     assert.equal((await findItemById(db, itemId))?.archive_reason, 'broken')
   })

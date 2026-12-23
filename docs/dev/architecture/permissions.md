@@ -73,6 +73,7 @@ and sign out; pending and rejected ones may also sign in again and choose a pass
 | Add an item to a location                                 | yes                              | if own location                     | if C's location                                       | if C's location or own location                       | if own location              |
 | Edit, move, archive an item                               | yes                              | if owner, or in own location        | if in C's location or owned by C                      | if owned by C, or owner, or in own location           | if owner, or in own location |
 | Move an item to a location                                | yes                              | if own location                     | if C's location                                       | if C's location or own location                       | if own location              |
+| Add pieces to an item                                     | yes                              | if owner, or in own location        | if in C's location or owned by C                      | if owned by C, or owner, or in own location           | if owner, or in own location |
 | Move, re-state, label or remove some of an item's pieces  | yes                              | if owner, or in own location        | if in C's location or owned by C                      | if owned by C, or owner, or in own location           | if owner, or in own location |
 | Add, replace or remove an item's photo                    | yes                              | if owner, or in own location        | if in C's location or owned by C                      | if owned by C, or owner, or in own location           | if owner, or in own location |
 | Edit, move or archive an archived item                    | no                               | no                                  | no                                                    | no                                                    | no                           |
@@ -111,6 +112,9 @@ and sign out; pending and rejected ones may also sign in again and choose a pass
 | See a location's full address                             | yes                              | if own location                     | if C's location                                       | if C's location or own location                       | if own location              |
 | Import a file into a location                             | any collectif's location, or own | if own location                     | if C's location or own location                       | if own location                                       | if own location              |
 | Export an owner's equipment (CSV)                         | any collectif's, or own          | own only                            | C's, or own                                           | own only                                              | own only                     |
+
+Pieces are added or moved only to a location the person may store items in (`canStoreItemsIn`), besides
+changing their item.
 
 Nobody but an admin gives themselves a collectif: a moderator never approves their own request to
 become responsible or their own collectif, never names themselves as a replacement, and never

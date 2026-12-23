@@ -129,18 +129,20 @@ export const photoUploadLimits = {
   maxHeaderSize: 1024,
 } satisfies ParseFormDataOptions
 
-const editPath = new RegExp(
-  `^${routes.items.edit.action.href({ itemId: 'ITEM' }).replace('ITEM', '[0-9a-f-]{36}')}$`,
+const itemFormPath = new RegExp(
+  `^(${routes.items.create.action.href()}|${routes.items.edit.action
+    .href({ itemId: 'ITEM' })
+    .replace('ITEM', '[0-9a-f-]{36}')})$`,
 )
 
 /**
- * The upload allowance of an item's edit form, for an active account only; whether this person
- * may change this item is checked by the action. A refusal lands back on the page, explained.
+ * The upload allowance of an item's form, new or not, for an active account only; whether this
+ * person may add or change it is checked by the action. A refusal lands back on the page, explained.
  */
 export function photoUpload(context: RequestContext): UploadAllowance | null {
   const user = context.get(CurrentUserKey)
   if (context.method !== 'POST' || user?.status !== 'active') return null
-  if (!editPath.test(context.url.pathname)) return null
+  if (!itemFormPath.test(context.url.pathname)) return null
   return {
     limits: photoUploadLimits,
     tooLargeRedirect: `${context.url.pathname}?erreur=taille`,

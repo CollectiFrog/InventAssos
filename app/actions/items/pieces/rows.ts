@@ -16,6 +16,10 @@ export const pieceActions = [
 ] as const
 export type PieceAction = (typeof pieceActions)[number]
 
+/** What concerns the whole list (US-1.6.8): add pieces, or move all those outside a kit. */
+export const listActions = ['ajouter', 'tout-deplacer'] as const
+export type ListAction = (typeof listActions)[number]
+
 /** One row: the bulk of a place, condition and kit, or one piece followed on its own. */
 export interface PieceRow {
   /** Names the row in URLs and forms. */

@@ -11,8 +11,9 @@ import {
   moveKit,
 } from '../../../data/kits.ts'
 import { findLocationById } from '../../../data/locations.ts'
-import { type ItemCondition, itemConditions } from '../../../data/tables.ts'
+import { type ItemCondition, itemConditions, maxItemQuantity } from '../../../data/tables.ts'
 import {
+  addPieces,
   labelPiece,
   moveSomePieces,
   type PieceRemovalReason,
@@ -70,6 +71,50 @@ function parseCount(row: PieceRow, value: string): number | string {
   const count = Number(value.trim())
   if (count < 1) return 'Au moins 1.'
   return count > row.count ? `Il n’y en a que ${row.count}.` : count
+}
+
+/**
+ * Adds pieces to an item, in a place and a state (US-1.6.8). The caller checked that the actor may
+ * change the item; the place chosen is checked here.
+ */
+export async function runAddPieces(
+  context: AppContext,
+  actor: CurrentUser,
+  item: ItemDetails,
+): Promise<PieceOutcome> {
+  const { db, formData } = context
+  const read = (name: string) => formValue(formData, name).trim()
+  const target = await findLocationById(db, read('to'))
+  if (target === null || !canStoreItemsIn(actor, target)) return forbidden(context)
+  const errors: FieldErrors = {}
+  const count = /^\d{1,6}$/.test(read('count')) ? Number(read('count')) : null
+  const room = maxItemQuantity - item.quantity
+  if (count === null) errors.count = 'Indiquez un nombre entier.'
+  else if (count < 1) errors.count = 'Au moins 1.'
+  else if (count > room) errors.count = `Au plus ${room} de plus.`
+  const condition = itemConditions.find((one) => one === read('condition')) ?? null
+  if (condition === null && read('condition') !== '') errors.condition = 'Choisissez un état.'
+  if (count === null || Object.keys(errors).length > 0) return { errors }
+  await db.transaction(async (tx) => {
+    await addPieces(tx, [
+      {
+        itemId: item.id,
+        ownerId: item.owner_id,
+        locationId: target.id,
+        quantity: count,
+        condition,
+        serialNumber: null,
+      },
+    ])
+    await logAction(tx, {
+      actorId: actor.id,
+      action: 'item.pieces_added',
+      entity: 'item',
+      entityId: item.id,
+      payload: { count, toLocationId: target.id },
+    })
+  })
+  return { notice: `${done(count, 'ajouté')} à « ${target.name} ».` }
 }
 
 /** The form's intent, when the row offers it to this person; null otherwise. */

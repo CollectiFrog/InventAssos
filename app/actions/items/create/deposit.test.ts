@@ -65,6 +65,18 @@ describe("a person's item stored at a collectif (US-0.5.2)", () => {
     assert.match((await maxClient.get(routes.items.index.href())).text, /Console Yamaha/)
   })
 
+  it('continues for another person without their e-mail in the address (US-1.6.9)', async () => {
+    const { client, response } = await deposit('rita@example.org', {
+      locationId: local.id,
+      owner: 'person',
+      ownerEmail: 'max@example.org',
+      suite: '1',
+    })
+    assert.doesNotMatch(response.location ?? '', /max/)
+    const next = (await client.get(response.location ?? '')).text
+    assert.match(next, /<option value="person" selected>/)
+  })
+
   it('requires a validated account as owner', async () => {
     for (const email of ['pat@example.org', 'nobody@example.org']) {
       const { response } = await deposit('rita@example.org', {

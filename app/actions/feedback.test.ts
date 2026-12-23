@@ -113,15 +113,15 @@ describe('clear feedback (US-0.7.7)', () => {
     assert.match(none, /<a href="\/inventaire" class="button secondary">Tout afficher<\/a>/)
   })
 
-  it('recalls owner and location last, right above « Ajouter »', async () => {
+  it('starts a new item on its name, with the rest filled in already (US-1.6.9)', async () => {
     const client = app.client()
     await signIn(app, client, 'camille@example.org')
     const form = (await client.get(routes.items.create.index.href())).text
-    const recap = form.indexOf('<legend>Vérifiez avant d’ajouter</legend>')
-    assert.ok(recap > form.indexOf('name="name"'), 'after the item fields')
-    assert.ok(form.indexOf('name="locationId"') > recap)
-    assert.ok(form.indexOf('name="owner"') > recap)
-    assert.ok(form.indexOf('<button type="submit">Ajouter</button>') > form.indexOf('name="owner"'))
+    // The first button answers « Enter »; it looks greyed until the name is typed.
+    assert.match(form, /<button type="submit" form="fiche" class="waits">Ajouter<\/button>/)
+    assert.match(form, /<option value="me" selected>/)
+    assert.match(form, /<option value="other" selected>/)
+    assert.match(form, /name="quantity" type="number"[^>]*value="1"/)
   })
 
   it('shows each error once, under its field, and opens on the first one (US-1.6.6)', async () => {

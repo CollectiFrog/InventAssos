@@ -1,16 +1,30 @@
-import type { Handle } from 'remix/component'
+import type { Handle, RemixNode } from 'remix/component'
 
 import { routes } from '../../../routes.ts'
 import { Icon } from '../../../ui/icons.tsx'
 import { conditionLabels } from '../../../ui/labels.ts'
 import { itemStatusOf, StatusBadge } from '../../../ui/status-badge.tsx'
+import { sheetFormId } from '../schema.ts'
+import { ListForm } from './list-form.tsx'
 import { type PieceChoices, PieceForm, type PieceFormState } from './piece-form.tsx'
-import { actionLabel, actionsOf, type PieceAction, type PiecePlace, type PieceRow } from './rows.ts'
+import {
+  actionLabel,
+  actionsOf,
+  type ListAction,
+  type PieceAction,
+  type PiecePlace,
+  type PieceRow,
+} from './rows.ts'
 
 /** The form open under a row. */
 export interface OpenPieceForm extends PieceFormState {
   row: string
   action: PieceAction
+}
+
+/** The form open above the list, about all of it. */
+export interface OpenListForm extends PieceFormState {
+  action: ListAction
 }
 
 /** Props of an item's pieces list. */
@@ -24,6 +38,11 @@ export interface PiecesListProps {
   /** Null when the viewer may only look. */
   choices: PieceChoices | null
   open?: OpenPieceForm
+  openList?: OpenListForm
+  /** The item's sheet is being edited: opening a form saves it first. */
+  editing?: boolean
+  /** Where most of them are: the first choice for new ones. */
+  usualPlace?: string | null
 }
 
 /** What a row is: a label, or the bulk; with its kit when it is in one. */
@@ -53,16 +72,57 @@ function PieceName(handle: Handle<{ row: PieceRow; only: boolean; seesKits: bool
   }
 }
 
+/** Opens a pieces form; from a sheet being edited, by saving it first (US-1.6.8). */
+function OpenForm(
+  handle: Handle<{
+    itemId: string
+    ask: Record<string, string>
+    editing: boolean
+    class?: string
+    label?: string
+    children: RemixNode
+  }>,
+) {
+  return () => {
+    const { itemId, ask, editing, label, children } = handle.props
+    const query = new URLSearchParams(ask).toString()
+    if (editing) {
+      return (
+        <button
+          type="submit"
+          form={sheetFormId}
+          name="suite"
+          value={query}
+          class={handle.props.class}
+          aria-label={label}
+        >
+          {children}
+        </button>
+      )
+    }
+    const href = `${routes.items.show.href({ itemId })}?${query}#exemplaire`
+    return (
+      <a class={handle.props.class} href={href} aria-label={label}>
+        {children}
+      </a>
+    )
+  }
+}
+
 /**
  * An item's pieces by place (US-0.11.2), and what its managers do with them: each row's « … » menu
  * lists what applies to it, and the chosen form opens under the row. Links and a form, no script.
  */
 export function PiecesList(handle: Handle<PiecesListProps>) {
   return () => {
-    const { itemId, itemName, quantity, places, seesKits, choices, open } = handle.props
+    const { itemId, itemName, quantity, places, seesKits, choices, open, openList } = handle.props
+    const editing = handle.props.editing === true
     const show = routes.items.show.href({ itemId })
     const managesKits = choices !== null && choices.kits !== null
-    const loose = places.flatMap((place) => place.rows).filter((row) => row.kit === null)
+    const loose = places
+      .flatMap((place) => place.rows)
+      .filter((row) => row.kit === null)
+      .reduce((sum, row) => sum + row.count, 0)
     const columns = choices ? 4 : 3
     return (
       <section class="pieces" id="exemplaires" aria-labelledby="exemplaires-titre">
@@ -70,12 +130,41 @@ export function PiecesList(handle: Handle<PiecesListProps>) {
           <h2 id="exemplaires-titre">
             Exemplaires <span class="count">{quantity}</span>
           </h2>
-          {choices && loose.reduce((sum, row) => sum + row.count, 0) > 1 ? (
-            <a class="text-action" href={routes.items.move.index.href({ itemId })}>
-              Tout déplacer
-            </a>
+          {choices && !openList ? (
+            <div class="section-actions">
+              {loose > 1 ? (
+                <OpenForm
+                  itemId={itemId}
+                  ask={{ action: 'tout-deplacer' }}
+                  editing={editing}
+                  class="text-action"
+                >
+                  Tout déplacer
+                </OpenForm>
+              ) : null}
+              <OpenForm
+                itemId={itemId}
+                ask={{ action: 'ajouter' }}
+                editing={editing}
+                class="text-action"
+                label="Ajouter des exemplaires"
+              >
+                <Icon name="add" size={14} />
+                Exemplaires
+              </OpenForm>
+            </div>
           ) : null}
         </div>
+        {choices && openList ? (
+          <ListForm
+            itemId={itemId}
+            choices={choices}
+            loose={loose}
+            usualPlace={handle.props.usualPlace ?? null}
+            only={places.length === 1 ? (places[0]?.location.id ?? null) : null}
+            {...openList}
+          />
+        ) : null}
         <table class="data-table pieces-table">
           <caption class="visually-hidden">Exemplaires de {itemName}, par lieu</caption>
           <thead>
@@ -128,12 +217,14 @@ export function PiecesList(handle: Handle<PiecesListProps>) {
                             <ul class="filter-options">
                               {actionsOf(row, managesKits).map((action) => (
                                 <li class={action === 'retirer' ? 'menu-last' : undefined}>
-                                  <a
+                                  <OpenForm
+                                    itemId={itemId}
+                                    ask={{ exemplaire: row.key, action }}
+                                    editing={editing}
                                     class={action === 'retirer' ? 'danger-link' : undefined}
-                                    href={`${show}?exemplaire=${row.key}&action=${action}#exemplaire`}
                                   >
                                     {actionLabel(action, row)}
-                                  </a>
+                                  </OpenForm>
                                 </li>
                               ))}
                             </ul>
