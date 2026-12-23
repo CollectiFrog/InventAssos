@@ -122,11 +122,7 @@ export function ProfilePage(handle: Handle<ProfilePageProps>) {
               </form>
             </SettingRow>
           )}
-          <SettingRow
-            id="visibilite"
-            label="Mon matériel visible par"
-            note="Les administrateurs et modérateurs voient tout."
-          >
+          <SettingRow id="visibilite" label="Mon matériel visible par">
             <form method="post" action={routes.account.profile.action.href()} class="inline-form">
               <CsrfField token={csrfToken} />
               <input type="hidden" name="intent" value="visibilite" />

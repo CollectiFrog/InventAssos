@@ -54,18 +54,13 @@ function PhotoField(handle: Handle<{ name: string; photo: ShownPhoto | null; err
         {photo ? <PhotoFrame photo={photo} name={name} /> : null}
         <div class={error ? 'field field-invalid' : 'field'}>
           <label for="field-photo">{photo ? 'Remplacer la photo' : 'Ajouter une photo'}</label>
-          <p class="hint" id="field-photo-hint">
-            JPEG, PNG ou WebP, {photoMegabytes} Mo au plus. Depuis un téléphone, vous pouvez la
-            prendre directement. La position GPS et les autres informations du fichier sont
-            retirées.
-          </p>
           <input
             id="field-photo"
             name="photo"
             type="file"
             accept="image/jpeg,image/png,image/webp"
             aria-invalid={error ? 'true' : undefined}
-            aria-describedby={error ? 'field-photo-hint field-photo-error' : 'field-photo-hint'}
+            aria-describedby={error ? 'field-photo-error' : undefined}
           />
           {error ? (
             <p class="error" id="field-photo-error">

@@ -118,7 +118,6 @@ export function TeamPage(handle: Handle<TeamPageProps>) {
             required
             autoComplete="off"
             maxLength={254}
-            hint="Celle d’un compte validé. La personne garde son matériel et ses collectifs."
           />
           <SelectField
             name="role"

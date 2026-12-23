@@ -79,11 +79,6 @@ function ArchiveItemPage(handle: Handle<ArchivePageProps>) {
               error={errors.message}
               required={onlyModerates}
               maxLength={maxMessage}
-              hint={
-                onlyModerates
-                  ? 'Envoyé par e-mail au propriétaire : expliquez pourquoi le matériel est retiré.'
-                  : 'Obligatoire pour « Retiré par la modération » : envoyé par e-mail au propriétaire.'
-              }
             />
           ) : null}
           <div class="actions">

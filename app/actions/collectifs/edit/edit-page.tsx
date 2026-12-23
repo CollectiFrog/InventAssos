@@ -51,7 +51,6 @@ export function EditCollectifPage(handle: Handle<EditCollectifPageProps>) {
             required
             autoComplete="off"
             maxLength={120}
-            hint="Son adresse dans l’application suit le nom : les anciens liens ne mènent plus à lui."
           />
           <TextField
             name="city"
@@ -61,7 +60,6 @@ export function EditCollectifPage(handle: Handle<EditCollectifPageProps>) {
             required
             maxLength={120}
             autoComplete="address-level2"
-            hint="Montrée dans l’annuaire des collectifs."
           />
           <TextArea
             name="description"
@@ -77,7 +75,6 @@ export function EditCollectifPage(handle: Handle<EditCollectifPageProps>) {
             value={values.contactPhone}
             error={errors.contactPhone}
             maxLength={25}
-            hint="Souvent le portable d’un responsable : il n’est montré que si vous cochez ci-dessous."
           />
           <label class="check">
             <input

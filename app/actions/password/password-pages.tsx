@@ -1,6 +1,6 @@
 import type { Handle } from 'remix/component'
 
-import { passwordMaxLength, passwordMinLength } from '../../passwords.ts'
+import { passwordMaxLength } from '../../passwords.ts'
 import { routes } from '../../routes.ts'
 import { CsrfField, ErrorSummary, type FieldErrors, hasErrors, TextField } from '../../ui/form.tsx'
 import { Layout, type Viewer } from '../../ui/layout.tsx'
@@ -78,7 +78,6 @@ export function PasswordChoosePage(
             required
             autoComplete="new-password"
             maxLength={passwordMaxLength}
-            hint={`Au moins ${passwordMinLength} caractères. Une phrase facile à retenir convient très bien.`}
           />
           <TextField
             name="confirmation"

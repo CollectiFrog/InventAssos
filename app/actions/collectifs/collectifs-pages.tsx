@@ -183,7 +183,6 @@ export function RequestCollectifPage(handle: Handle<RequestCollectifPageProps>) 
             required
             maxLength={120}
             autoComplete="address-level2"
-            hint="Montrée dans l’annuaire des collectifs, pour qu’on vous trouve."
           />
           <TextArea
             name="description"
@@ -191,7 +190,6 @@ export function RequestCollectifPage(handle: Handle<RequestCollectifPageProps>) 
             value={values?.description}
             error={errors.description}
             maxLength={2000}
-            hint="Activité, type de matériel… visible par tous les utilisateurs validés."
           />
           <TextField
             name="contactPhone"
@@ -200,7 +198,6 @@ export function RequestCollectifPage(handle: Handle<RequestCollectifPageProps>) 
             value={values?.contactPhone}
             error={errors.contactPhone}
             maxLength={25}
-            hint="Souvent le portable d’un responsable : il n’est montré que si vous cochez ci-dessous."
           />
           <label class="check">
             <input

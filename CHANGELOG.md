@@ -6,6 +6,10 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 ## [Unreleased]
 
+### Changed
+
+- **Forms only show their fields**: no more explanations under them or behind an « i ».
+
 ## [1.5.0] - 2026-12-23
 
 ### Added

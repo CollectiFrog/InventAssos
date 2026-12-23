@@ -78,15 +78,9 @@ function StartPage(handle: Handle<StartPageProps>) {
               }))}
               value={locationId}
               required
-              hint="Le matériel du fichier appartiendra au propriétaire de ce lieu. Une colonne « Lieu » peut en désigner un autre du même propriétaire."
             />
             <div class={error ? 'field field-invalid' : 'field'}>
               <label for="field-fichier">Fichier CSV</label>
-              <p class="hint" id="field-fichier-hint">
-                2 Mo et {maxImportRows.toLocaleString('fr-FR')} lignes au plus. La première ligne
-                contient les titres des colonnes. Depuis Excel ou LibreOffice : Enregistrer sous ›
-                CSV.
-              </p>
               <input
                 id="field-fichier"
                 name="fichier"
@@ -94,9 +88,7 @@ function StartPage(handle: Handle<StartPageProps>) {
                 accept=".csv,text/csv"
                 required
                 aria-invalid={error ? 'true' : undefined}
-                aria-describedby={
-                  error ? 'field-fichier-hint field-fichier-error' : 'field-fichier-hint'
-                }
+                aria-describedby={error ? 'field-fichier-error' : undefined}
               />
               {error ? (
                 <p class="error" id="field-fichier-error">

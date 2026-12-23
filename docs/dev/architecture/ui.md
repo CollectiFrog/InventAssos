@@ -88,8 +88,7 @@ flowchart TB
   Places keep icon buttons (`IconLink`, `IconButton` in `app/ui/icons.tsx`), as does a field edited
   in its own settings row: pencil, then ✓ and ✕ (ADR 0034). A page adds with a labelled `IconLink`
   (`text`) where the list is: « + Matériel » in Mon matériel and a collectif's Matériel tab (preset
-  to that owner), « + Lieu » in the Lieux tabs (ADR 0037). Text field hints show on hover behind an
-  « i ».
+  to that owner), « + Lieu » in the Lieux tabs (ADR 0037).
   Cards keep a frame only in grids; lists, panels and settings sections are flat
   ([ADR 0031](../../adr/0031-icon-actions-and-fewer-frames/)).
 - **Content is fluid**: no page-wide `max-width`, only running text (`68ch`) and form fields are
@@ -253,7 +252,7 @@ and `/dev/ui` shows them all outside production:
 | Piece       | Rule                                                                                                                          |
 |-------------|-------------------------------------------------------------------------------------------------------------------------------|
 | Button      | a pill; one primary per screen; a verb ("Enregistrer"); 30 px with a mouse, 44 px on touch screens, 32 px seen and 44 px tapped on phones (ADR 0045)      |
-| Field       | underlined; visible label above, hint under it, error in French under it, `aria-describedby`                                  |
+| Field       | underlined; visible label above, error in French under it (`aria-describedby`); no hint (ADR 0047)                            |
 | Item card   | name, quantity, category, owner · city; the whole card is the link                                                            |
 | Collectif card | name, city, description; the whole card is the link (the name's `card-link` stretches over the card)                     |
 | Action menu | « ⋯ », one per object, one open at a time (`ActionMenu`)                                                                       |
@@ -264,7 +263,6 @@ and `/dev/ui` shows them all outside production:
 | Notice      | confirmation after every action (flash message), `role="status"`                                                              |
 | State badge | an item's state as icon, word and tint (`StatusBadge`): « Archivé », « À réparer », « Hors service »                          |
 | Theme       | Automatique, Clair, Sombre: Mon compte › Apparence and the sidebar's foot; a cookie, rendered by the server (ADR 0032)        |
-| Field hint  | a text hint shows on hover behind an ⓘ after the label (`title`), and stays read through `aria-describedby` (ADR 0031)      |
 
 ## Lessons from the Matosthèque audit
 

@@ -106,7 +106,6 @@ export function NewKitPage(
             error={errors.label}
             required
             maxLength={60}
-            hint="Ce qui est écrit sur la valise : « LOT-A valise rouge »."
           />
           <SelectField
             name="locationId"

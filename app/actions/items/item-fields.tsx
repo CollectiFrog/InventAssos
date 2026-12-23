@@ -54,7 +54,6 @@ export function ItemFields(
           value={values.quantity}
           error={errors.quantity}
           required
-          hint="Pour un lot d’objets identiques."
         />
         <TextField
           name="brand"
@@ -71,7 +70,6 @@ export function ItemFields(
           error={errors.model}
           maxLength={120}
           list={catalogue ? 'catalogue-models' : undefined}
-          hint="Suggéré par le catalogue partagé ; un nouveau modèle y est ajouté."
         />
         {catalogue ? (
           <>
@@ -100,7 +98,6 @@ export function ItemFields(
           value={values.ref}
           error={errors.ref}
           maxLength={60}
-          hint="Votre code ou numéro d’inventaire. Il sert à réimporter un fichier sans doublon."
         />
         <SelectField
           name="condition"
@@ -113,7 +110,6 @@ export function ItemFields(
         <TextField
           name="replacementValue"
           label="Valeur à neuf (€)"
-          hint="Son prix neuf, même s’il a servi."
           value={values.replacementValue}
           error={errors.replacementValue}
           maxLength={12}

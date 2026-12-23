@@ -58,7 +58,6 @@ export function LocationForm(handle: Handle<LocationFormProps>) {
             required
             autoComplete="off"
             maxLength={120}
-            hint="Par exemple : « Local de la rue Dupont », « Garage de Camille »."
           />
           <TextField
             name="city"
@@ -67,7 +66,6 @@ export function LocationForm(handle: Handle<LocationFormProps>) {
             error={errors.city}
             required
             maxLength={120}
-            hint="La seule information visible par ceux qui voient le matériel rangé ici."
           />
           <TextField
             name="address"
@@ -75,7 +73,6 @@ export function LocationForm(handle: Handle<LocationFormProps>) {
             value={values.address}
             error={errors.address}
             maxLength={300}
-            hint="Visible seulement par les gestionnaires de ce lieu et les administrateurs."
           />
           <TextArea
             name="notes"
@@ -83,7 +80,6 @@ export function LocationForm(handle: Handle<LocationFormProps>) {
             value={values.notes}
             error={errors.notes}
             maxLength={2000}
-            hint="Accès, horaires, code… visible par les gestionnaires de ce lieu."
           />
           <button type="submit">{submitLabel}</button>
         </form>

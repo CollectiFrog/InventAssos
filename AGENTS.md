@@ -113,5 +113,7 @@ Project-specific rules go below this line, kept short.
 - **Design tokens only.** Colours, sizes, radii and durations come from `public/tokens.css`, never
   hard-coded; check new components on `/dev/ui` in both themes (`docs/dev/design/ui-guidelines.md`,
   `docs/adr/0032-linear-style-design-system.md`).
+- **No field hint.** A field has a label and an error, no help text under it nor behind an icon. If one
+  seems needed, propose it and wait for the maintainer's explicit approval, one at a time (`docs/adr/0047-fewer-pages-no-field-hints.md`).
 - **Specs live in `docs/dev/product/`.** Work on a user story only once it is listed there; if a
   story is ambiguous, ask instead of guessing.
