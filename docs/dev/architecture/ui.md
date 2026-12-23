@@ -248,7 +248,7 @@ and `/dev/ui` shows them all outside production:
 | Piece       | Rule                                                                                                                          |
 |-------------|-------------------------------------------------------------------------------------------------------------------------------|
 | Button      | a pill; one primary per screen; a verb ("Enregistrer"); 30 px with a mouse, 44 px on touch screens, 32 px seen and 44 px tapped on phones (ADR 0045)      |
-| Field       | underlined; visible label above, error in French under it (`aria-describedby`); no hint (ADR 0047)                            |
+| Field       | underlined; visible label above, error in French under it (`aria-describedby`); no hint but the approved ones: « 12 caractères minimum » (ADR 0047)                            |
 | Item card   | name, quantity, category, owner · city; the whole card is the link                                                            |
 | Collectif card | name, city, description; the whole card is the link (the name's `card-link` stretches over the card)                     |
 | Action menu | « ⋯ », one per object, one open at a time (`ActionMenu`)                                                                       |

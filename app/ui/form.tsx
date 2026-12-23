@@ -14,6 +14,8 @@ export interface TextFieldProps {
   label: string
   value?: string | null
   error?: string
+  /** Under the field; only one the maintainer approved (ADR 0047). An error takes its place. */
+  hint?: string
   type?: 'text' | 'email' | 'tel' | 'number' | 'search' | 'password'
   required?: boolean
   /** Required only when its section is used: no "(facultatif)", and the server checks it. */
@@ -61,11 +63,15 @@ export function TextField(handle: Handle<TextFieldProps>) {
           placeholder={p.placeholder}
           list={p.list}
           aria-invalid={p.error ? 'true' : undefined}
-          aria-describedby={p.error ? `${id}-error` : undefined}
+          aria-describedby={p.error ? `${id}-error` : p.hint ? `${id}-hint` : undefined}
         />
         {p.error ? (
           <p class="error" id={`${id}-error`}>
             {p.error}
+          </p>
+        ) : p.hint ? (
+          <p class="hint" id={`${id}-hint`}>
+            {p.hint}
           </p>
         ) : null}
       </div>

@@ -1,6 +1,6 @@
 import type { Handle } from 'remix/component'
 
-import { passwordMaxLength } from '../../passwords.ts'
+import { passwordMinLength } from '../../passwords.ts'
 import { routes } from '../../routes.ts'
 import { CsrfField, ErrorSummary, type FieldErrors, hasErrors, TextField } from '../../ui/form.tsx'
 import { Layout, type Viewer } from '../../ui/layout.tsx'
@@ -58,7 +58,10 @@ export function PasswordSentPage(handle: Handle<{ viewer?: Viewer }>) {
   )
 }
 
-/** The new password, twice; sent from the e-mailed link (US-0.10.8). */
+/**
+ * The new password, twice; sent from the e-mailed link (US-0.10.8). No `maxLength`: the browser would
+ * cut a pasted password without a word, the server says it is too long.
+ */
 export function PasswordChoosePage(
   handle: Handle<{ csrfToken: string; token: string; errors?: FieldErrors }>,
 ) {
@@ -74,10 +77,10 @@ export function PasswordChoosePage(
             name="password"
             label="Mot de passe"
             type="password"
+            hint={`${passwordMinLength} caractères minimum`}
             error={errors.password}
             required
             autoComplete="new-password"
-            maxLength={passwordMaxLength}
           />
           <TextField
             name="confirmation"
@@ -86,7 +89,6 @@ export function PasswordChoosePage(
             error={errors.confirmation}
             required
             autoComplete="new-password"
-            maxLength={passwordMaxLength}
           />
           <button type="submit">Enregistrer et me connecter</button>
         </form>
