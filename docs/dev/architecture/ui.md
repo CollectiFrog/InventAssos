@@ -188,7 +188,7 @@ From V0.8, a request to join a collectif is approved by its responsibles, not by
 | Pending      | `/compte/statut`, `/compte/statut/redemander`                                                                                |
 | Accueil      | `/`                                                                                                                          |
 | Rechercher   | `/inventaire`                                                                                                                |
-| Item         | `/materiel/:itemId` and its `/modifier` (photo included), `/deplacer`, `/archiver`, `/contacter`, POST `/exemplaires` (GET leads to the list) |
+| Item         | `/materiel/:itemId` and its `/modifier` (photo included), `/deplacer`, `/retirer` (`/archiver` and `/supprimer` lead to it), `/contacter`, POST `/exemplaires` (GET leads to the list) |
 | Mon matériel | `/materiel`, `/materiel/nouveau`, `/lieux`, `/lieux/nouveau`, `/lieux/:locationId` (+ `/modifier`, `/supprimer`)             |
 | Exports     | POST `/materiel/exporter` (one's own), POST `/collectifs/:slug/exporter` (its responsibles): CSV files, never links (US-0.10.4) |
 | Import      | `/import` (file), `/import/:importId/colonnes`, `/valeurs`, `/apercu` (preview, force an archived row, confirm), POST `/abandonner`; wizard steps, one import per person (US-0.10.1) |

@@ -91,6 +91,8 @@ export const routes = route({
     move: form('/materiel/:itemId/deplacer'),
     /** What to do with some of its pieces (US-0.11.2 to US-0.11.6); the item page lists them. */
     pieces: form('/materiel/:itemId/exemplaires'),
+    /** « Retirer de l'inventaire » (US-1.6.2); the two pages it replaces lead to it. */
+    withdraw: get('/materiel/:itemId/retirer'),
     archive: form('/materiel/:itemId/archiver'),
     remove: form('/materiel/:itemId/supprimer'),
     contact: post('/materiel/:itemId/contacter'),

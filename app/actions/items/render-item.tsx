@@ -168,14 +168,13 @@ export async function renderItemPage(
           ? `${routes.items.edit.index.href({ itemId: item.id })}#photo`
           : undefined
       }
-      canModerate={canModerateItem(actor, item, owner)}
-      canDelete={canDeleteItem(actor, item, owner)}
+      canWithdraw={
+        canDeleteItem(actor, item, owner) ||
+        (!item.archived_at && (editable || canModerateItem(actor, item, owner)))
+      }
       deletion={
         canRequestItemDeletion(actor, item)
-          ? {
-              csrfToken: getCsrfToken(context),
-              requested: await hasDeletionRequest(db, item.id),
-            }
+          ? { requested: await hasDeletionRequest(db, item.id) }
           : undefined
       }
       contact={

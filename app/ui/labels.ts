@@ -14,7 +14,7 @@ export const conditionLabels: Record<ItemCondition, string> = {
 
 /** Why an item was archived, as shown in the interface. */
 export const archiveReasonLabels: Record<ArchiveReason, string> = {
-  sold: 'Vendu',
+  sold: 'Vendu ou donné',
   lost: 'Perdu',
   broken: 'Cassé',
   other: 'Autre raison',

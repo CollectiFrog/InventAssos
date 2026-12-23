@@ -33,7 +33,7 @@ matériel › Lieux** et dans l'onglet **Lieux** d'un collectif.
 
 Ce que vous pouvez faire d'un objet, d'un lot, d'un collectif ou d'un membre est dans son menu
 **⋯**, en haut à droite de la page ou au bout de la ligne : **Modifier**, **Déplacer**,
-**Archiver**, **Exporter**… Ce qui supprime est en rouge, tout en bas, et demande confirmation. Vous
+**Retirer de l'inventaire**, **Exporter**… Ce qui supprime est en rouge, tout en bas, et demande confirmation. Vous
 n'y voyez que ce qui vous est permis.
 
 Dans les formulaires, un **i** après le nom d'un champ signale une aide : passez la souris dessus
@@ -430,24 +430,18 @@ Si votre photo est signalée, les modérateurs peuvent la masquer pendant qu'ils
 signalement : la page de l'objet vous le dit. Vous pouvez la changer en attendant ; la nouvelle photo
 est visible tout de suite.
 
-## Archiver du matériel
+## Retirer du matériel de l'inventaire
 
-Un objet vendu, perdu ou cassé s'**archive** depuis le menu **⋯** de sa page (mêmes droits que pour le modifier) :
-choisissez la raison. Il disparaît de l'inventaire et des listes, mais n'est pas supprimé : sa page
-et son historique restent consultables par ceux qui le gèrent. Un objet archivé ne peut plus être
-modifié ni déplacé.
+**⋯ › Retirer de l'inventaire…** sur la page d'un objet demande pourquoi : vendu ou donné, perdu, cassé,
+autre. L'objet est **archivé** : il disparaît de l'inventaire et des listes, sa page et son historique
+restent consultables par ceux qui le gèrent. Il ne peut plus être modifié ni déplacé. Il faut les mêmes
+droits que pour le modifier.
 
-## Supprimer du matériel
-
-Pour du matériel saisi par erreur (un doublon, une fausse manipulation), **⋯ › Supprimer…** sur sa page
-ouvre une page de confirmation ; **Supprimer définitivement** efface l'objet et son historique. Ce
-bouton apparaît pour la personne propriétaire, pour les responsables du collectif propriétaire, et
-pour les administrateurs et modérateurs. Pour du matériel vendu, perdu ou cassé, archivez-le
-plutôt : il garde son historique.
-
-Un membre du collectif choisit **Demander la suppression** : la demande apparaît dans l'onglet
-**Membres**, sans e-mail. Un responsable la **supprime** ou la **refuse** ; une seule demande à la
-fois par objet.
+Un objet **saisi par erreur** (un doublon, une fausse manipulation) ? En bas de la même page, **Supprimer
+définitivement** efface l'objet et son historique. C'est réservé à la personne propriétaire, aux
+responsables du collectif propriétaire, aux administrateurs et aux modérateurs. Un membre du collectif
+y trouve **Demander la suppression** : la demande apparaît dans l'onglet **Membres**, sans e-mail ; un
+responsable l'accepte ou la refuse.
 
 ## Importer un fichier
 

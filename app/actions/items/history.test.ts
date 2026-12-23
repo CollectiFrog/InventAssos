@@ -58,7 +58,7 @@ describe('item history (US-0.5.6)', () => {
 
     await client.post(routes.items.archive.action.href({ itemId }), { reason: 'sold' })
     const owner = (await client.get(routes.items.show.href({ itemId }))).text
-    assert.match(owner, /Archivé \(vendu\)/)
+    assert.match(owner, /Archivé \(vendu ou donné\)/)
   })
 
   it('never writes a name, e-mail or free text into the audit log', async () => {

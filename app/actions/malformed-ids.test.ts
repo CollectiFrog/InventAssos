@@ -32,7 +32,7 @@ describe('malformed IDs and page numbers (review F7)', () => {
       routes.items.show.href({ itemId: bad }),
       routes.items.edit.index.href({ itemId: bad }),
       routes.items.move.index.href({ itemId: bad }),
-      routes.items.archive.index.href({ itemId: bad }),
+      routes.items.withdraw.href({ itemId: bad }),
       routes.locations.show.href({ locationId: bad }),
       routes.locations.edit.index.href({ locationId: bad }),
       routes.people.show.href({ userId: bad }),

@@ -256,6 +256,7 @@ describe('accessibility of the key pages (US-0.7.9)', () => {
         lyreForm.replace('sortir', 'etat'),
         `${itemPath}/modifier`,
         `${itemPath}/signaler`,
+        `${itemPath}/retirer`,
         `${itemPath}/etiquettes`,
         piecePath,
         `${piecePath}?action=deplacer`,

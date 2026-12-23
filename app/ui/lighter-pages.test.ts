@@ -58,11 +58,10 @@ describe('lighter pages (ADR 0031)', () => {
           'Visibilité et disponibilité…',
           `${routes.items.show.href({ itemId })}?regler=partage#partage`,
         ],
-        ['Archiver…', routes.items.archive.index.href({ itemId })],
-        ['Supprimer…', routes.items.remove.index.href({ itemId })],
+        ['Retirer de l’inventaire…', routes.items.withdraw.href({ itemId })],
       ],
     )
-    assert.match(menu, /<li class="menu-last"><a href="[^"]+" class="danger-link">Supprimer…/)
+    assert.match(menu, /<li class="menu-last"><a href="[^"]+" class="danger-link">Retirer de/)
   })
 
   it('adds equipment with « + Matériel » in the page, and the top bar has no « + » (ADR 0037)', async () => {
