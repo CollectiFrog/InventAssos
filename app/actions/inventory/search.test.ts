@@ -185,6 +185,19 @@ describe('search and filter the inventory (US-0.6.2)', () => {
     assert.doesNotMatch(nothing, /Proches de votre recherche/)
   })
 
+  it('answers whatever the address holds', async () => {
+    for (const query of [
+      'tri=-pertinence',
+      'tri=-pertinence&q=console',
+      'q=%00',
+      'q=con%00sole&ville=%00&categorie=%00&etat=%00&combien=%00',
+      'q=%7C%25%5C(%5B%22%27',
+    ]) {
+      const response = await lou.get(`${routes.inventory.index.href()}?${query}`)
+      assert.equal(response.status, 200, query)
+    }
+  })
+
   it('shows the last page for a number past the end', async () => {
     const url = `${routes.inventory.index.href()}?page=9`
     assert.match((await lou.get(url)).text, /<strong>Console numérique/)

@@ -100,15 +100,16 @@ seulement la ville.
 
 - **Champ de recherche**, en haut : tapez un ou plusieurs mots, dans n'importe quel ordre (« micro
   shure », « barnum 3x6 »). Accents, majuscules, pluriels et petites fautes ne comptent pas. La
-  recherche lit le nom, la référence, la marque, le modèle, la description, la catégorie, la ville et le
-  propriétaire ; et pour le matériel de vos collectifs et le vôtre, les étiquettes, numéros de série,
-  lots et lieux. Les objets les plus proches de ce que vous tapez viennent en premier ;
-  sous **Proches de votre recherche**, ceux qui portent un autre nom (« enrouleur » pour « rallonge »). Le code imprimé sous un QR code ouvre directement son exemplaire. Une nouvelle recherche garde les filtres choisis.
+  recherche lit le nom, la marque, le modèle, la catégorie, la ville et le propriétaire ; et pour le
+  matériel de vos collectifs et le vôtre, la référence, la description, les étiquettes, numéros de
+  série, lots et lieux. Les objets les plus proches de ce que vous tapez viennent en premier ;
+  sous **Proches de votre recherche**, ceux qui portent un autre nom (« enrouleur » pour « rallonge ») ou
+  un nom voisin, si vous avez fait une faute. Le code imprimé sous un QR code ouvre directement son exemplaire. Une nouvelle recherche garde les filtres choisis.
 - **Rien de trouvé** ? La page propose les objets les plus proches, et dit combien il y en aurait sans
   vos filtres. Au-dessus des objets, elle montre aussi vos lots et les collectifs qui portent ce nom.
 - **Filtres**, sous le champ : **Catégorie**, **Collectif** (vos collectifs), **Ville** et **État** ouvrent
   chacun une liste ; un clic sur un choix l'applique aussitôt. Entre parenthèses, le nombre
-  d'objets que donnerait ce choix. Un filtre appliqué affiche son choix sur son
+  d'objets que donnerait ce choix. L'état d'un objet est celui de la plupart de ses exemplaires. Un filtre appliqué affiche son choix sur son
   bouton ; ils se combinent.
 - **Dates et quantité** : choisissez un ou plusieurs jours pour voir ce qui est libre ; seuls, ils ne
   cachent aucun objet. **Au moins 6** cache ceux dont on sait qu'il n'y en a pas assez.

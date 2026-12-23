@@ -7,7 +7,8 @@ import { openTestDatabase, resetDatabase } from '../../test/database.ts'
 import { createTestItem } from '../../test/items.ts'
 import { createTestLocation } from '../../test/locations.ts'
 import { createActiveUser } from '../../test/users.ts'
-import { type ItemScope, listInventory } from './items.ts'
+import { parseItemSort } from '../ui/item-table.tsx'
+import { type ItemScope, itemSortColumns, listInventory } from './items.ts'
 import { addPiecesToKit, createKit, findKit } from './kits.ts'
 import { readWords } from './search.ts'
 import { listSynonyms, readTerms, saveSynonyms } from './synonyms.ts'
@@ -32,6 +33,8 @@ describe('the words of a search (US-1.5.1)', () => {
       ['barnum 3x6', ['barnum', '3x6']],
       ['PAR LED 18x10 W', ['par', 'led', '18x10']],
       ['de la', ['de', 'la']],
+      ['tente 3 × 3 m', ['tente', '3x3']],
+      ['2 x 3 x 4', ['2x3x4']],
       ['% | \' ";--', []],
     ]
     for (const [typed, words] of cases) assert.deepEqual(await readWords(db, typed), words, typed)
@@ -135,11 +138,76 @@ describe('the inventory search (US-1.5.1, US-1.5.2)', () => {
   it('does not cut numbers', async () => {
     assert.deepEqual(await search('lyre 50'), [])
     assert.deepEqual(await search('barnum 3x60'), [])
+    assert.deepEqual(await search('barnum 3 x 60'), [])
   })
 
-  it('looks for a typo only when no item holds the word', async () => {
+  it('forgives one letter wrong, missing, added or swapped, and says so', async () => {
+    for (const typed of ['mirco', 'micto', 'enceite', 'micrro', 'pratiquable', 'barnun']) {
+      const page = await listInventory(db, {
+        scope: everything,
+        page: 1,
+        pageSize: 50,
+        filters: { query: typed },
+      })
+      assert.ok(page.total > 0, typed)
+      assert.equal(page.near, page.total, typed)
+    }
+    // Four letters resemble too much.
+    assert.deepEqual(await search('pide'), [])
+  })
+
+  it('looks for a typo only when no item holds the word, whatever the filters', async () => {
     assert.deepEqual(await search('praticable'), ['Praticable 2 x 1 m'])
-    assert.deepEqual(await search('pratiquable'), ['Praticable 2 x 1 m'])
+    const elsewhere = await listInventory(db, {
+      scope: everything,
+      page: 1,
+      pageSize: 50,
+      filters: { query: 'cable', quantity: 3 },
+    })
+    assert.equal(elsewhere.total, 0)
+  })
+
+  it('never searches a card on what it does not show', async () => {
+    await db.exec(sql`
+      update items set ref = 'SECRET-77', description = 'Code du cadenas 4821' where name = 'Micro voix'
+    `)
+    const outsider: ItemScope = { everything: false, userId: zoe, collectifIds: [] }
+    for (const typed of ['secret', '77', 'cadenas', '4821', 'micro cadenas']) {
+      assert.deepEqual(await search(typed, outsider), [], typed)
+      assert.deepEqual(await search(typed), ['Micro voix'], typed)
+    }
+    await db.exec(sql`update items set ref = null, description = null where name = 'Micro voix'`)
+  })
+
+  it('sorts by every column, both ways', async () => {
+    for (const column of itemSortColumns) {
+      for (const value of [column, `-${column}`]) {
+        for (const query of [undefined, 'micro']) {
+          const { total } = await listInventory(db, {
+            scope: everything,
+            page: 1,
+            pageSize: 5,
+            filters: { query },
+            sort: parseItemSort(value),
+          })
+          assert.equal(total, query ? 2 : 8, value)
+        }
+      }
+    }
+  })
+
+  it('counts a city once, however it is spelled', async () => {
+    await createTestLocation(db, { collectifId: frog }, 'Annexe')
+    await db.exec(sql`update locations set city = 'RENNES' where name = 'Annexe'`)
+    await db.exec(sql`
+      update item_units set location_id = (select id from locations where name = 'Annexe')
+      where item_id = (select id from items where name = 'Vidéoprojecteur')
+    `)
+    const page = await listInventory(db, { scope: everything, page: 1, pageSize: 1 })
+    assert.deepEqual([...page.counts.byCity], [['Rennes', 8]])
+    await db.exec(sql`
+      update item_units set location_id = (select id from locations where name = 'Hangar bleu')
+    `)
   })
 
   it('reads lots and places for whoever sees the item, never for a card', async () => {
@@ -231,6 +299,18 @@ describe('the inventory search (US-1.5.1, US-1.5.2)', () => {
       ['Enceinte active'],
     )
     assert.equal(loose.near, 1)
+    // Within the category chosen, even when an item elsewhere holds more words.
+    const chosen = await listInventory(db, {
+      scope: everything,
+      page: 1,
+      pageSize: 50,
+      filters: { query: 'enceinte alto barnum', categoryId: 'structure' },
+      loose: true,
+    })
+    assert.deepEqual(
+      chosen.items.map((item) => item.name),
+      ['Barnum 3 x 6 m'],
+    )
   })
 
   it('knows the total on a page past the end', async () => {

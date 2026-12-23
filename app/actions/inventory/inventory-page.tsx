@@ -103,7 +103,7 @@ export function InventoryPage(handle: Handle<InventoryPageProps>) {
               id="field-q"
               name="q"
               value={filters.query ?? ''}
-              placeholder="Nom, marque, modèle ou description…"
+              placeholder="Nom, marque, catégorie, ville…"
               maxLength={100}
             />
             <button type="submit">
@@ -302,12 +302,12 @@ function NeedMenu(handle: Handle<InventoryPageProps>) {
     const kept = [...params].filter(([name]) => !['du', 'au', 'combien', 'page'].includes(name))
     const set = [
       dates.stay ? formatDays(dates.stay.first, dates.stay.last) : null,
-      filters.quantity ? `au moins ${filters.quantity}` : null,
+      filters.quantity ? `Au moins ${filters.quantity}` : null,
     ].filter(Boolean)
     return (
       <details class="filter-menu" open={Boolean(dates.error)}>
         <summary class={set.length > 0 ? 'filter-button filter-set' : 'filter-button'}>
-          {set.length > 0 ? set.join(', ') : 'Dates et quantité'}
+          {set.length > 0 ? set.join(' · ') : 'Dates et quantité'}
           <Icon name="chevronDown" size={14} />
         </summary>
         <form method="get" action={routes.inventory.index.href()} class="dates-form">

@@ -18,14 +18,15 @@ who gets an item's card must not learn its place, its lots or its pieces by tryi
 
 - **Words.** `search_fold()` writes both sides the same way. Each word must be found: whole, at the
   start of a word, inside one, or in a size written without spaces. Small words are left out.
-- **Typos** through `strict_word_similarity` (`pg_trgm`, already installed), from five letters, only for a word
-  that no visible item holds: a right spelling never brings lookalikes.
+- **Typos**, from five letters: one letter wrong, or `strict_word_similarity` (`pg_trgm`, already
+  installed) for longer words. Only for a word that no visible item holds, and said to be near: a right
+  spelling never brings lookalikes.
 - **Order.** A word is worth more in the name than in the model, then the category, city, owner or
   lot, then the description or place. The sum ranks; a column chosen by the person wins.
 - **Nothing found**: the items that hold the most words, said to be near.
 - **Synonyms** are groups of words that moderators edit; they widen a search but rank after.
-- **Visibility first.** The query starts from the items the person may see; labels, serial numbers,
-  lots and places are read only where they see the item itself.
+- **Visibility first.** The query starts from the items the person may see. Someone who gets a card is
+  searched on what it shows: never the reference, the description, labels, serial numbers, lots, places.
 - **Computed at each search**, on the rows the person may see, in one query. No stored search column:
   half of the text comes from other tables.
 
@@ -41,5 +42,6 @@ who gets an item's card must not learn its place, its lots or its pieces by tryi
 ## Consequences
 
 - Booking, announced as V1.5 in earlier ADRs, moves to V1.6.
-- A search costs about 50 ms per 1,000 items the person may see. Past 10,000, store the folded text.
+- A search costs 50 to 100 ms per 1,000 items the person may see, up to three times more when it finds
+  nothing or holds many words. Past 5,000, store the folded text.
 - The collectifs' directory and the catalogue use the same words, without typos or order.

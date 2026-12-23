@@ -644,10 +644,11 @@ const weights = { name: 10, model: 7, about: 4, rest: 2 }
 
 /**
  * `hits` (id, score, near, full_access, and the choices of the filters that show counts): the active
- * items the scope may see or gets the card of, that match every word and the filters without counts. Labels, serial numbers, lots and places are read only for whoever
- * sees the item, never for someone who gets its card (US-1.3.4). A typo is accepted only for a word
- * that no item holds and no synonym knows; what matches through a synonym is `near`. `loose` keeps
- * instead the items that hold the most terms, all `near` (US-1.5.4).
+ * items the scope may see or gets the card of, that match every word and the filters without counts.
+ * Whoever gets a card is searched on what it shows: never the reference, the description, the labels,
+ * serial numbers, lots nor places (US-1.3.4). A typo is accepted only for a word that no item holds
+ * and no synonym knows; what matches through a typo or a synonym is `near`. `loose` keeps instead
+ * the items that hold the most terms, all `near` (US-1.5.4).
  */
 function inventoryHits(
   scope: ItemScope,
@@ -655,11 +656,12 @@ function inventoryHits(
   terms: readonly SearchTerm[],
   loose: boolean,
 ) {
-  let where = sql`i.archived_at is null and (vis.full_access or ${sharedIn(scope)})`
-  if (filters.collectifId) where = sql`${where} and i.owner_id = ${filters.collectifId}::uuid`
-  if (filters.quantity) where = sql`${where} and st.quantity >= ${filters.quantity}`
+  const where = sql`i.archived_at is null and (vis.full_access or ${sharedIn(scope)})`
+  let kept = sql`true`
+  if (filters.collectifId) kept = sql`${kept} and i.owner_id = ${filters.collectifId}::uuid`
+  if (filters.quantity) kept = sql`${kept} and st.quantity >= ${filters.quantity}`
   if (filters.withoutIds?.length) {
-    where = sql`${where} and i.id <> all(${sqlArray(filters.withoutIds)}::uuid[])`
+    kept = sql`${kept} and i.id <> all(${sqlArray(filters.withoutIds)}::uuid[])`
   }
   const choices = sql`i.category_id, l.city, st.condition`
   const from = sql`
@@ -669,7 +671,7 @@ function inventoryHits(
   if (terms.length === 0) {
     return sql`hits as (
       select i.id, 0::numeric as score, false as near, vis.full_access, ${choices}
-      ${from} where ${where}
+      ${from} where ${where} and ${kept}
     )`
   }
   const texts = [
@@ -688,6 +690,7 @@ function inventoryHits(
   terms.forEach((term, index) => {
     const synonym = rawSql(`synonym_${index}`)
     let held = sql`true`
+    let exact = sql`true`
     for (const word of term.words) {
       const [found, typo, any] = columnNames(++n)
       columns = sql`${columns}, ${wordScore(texts, word)} as ${found},
@@ -695,21 +698,24 @@ function inventoryHits(
           as ${typo}`
       maxima = sql`${maxima}, max(${found}) over () as ${any}`
       held = sql`${held} and (${found} > 0 or (${any} = 0 and ${typo} > 0))`
+      exact = sql`${exact} and ${found} > 0`
       score = sql`${score} + ${found} + ${typo}`
     }
     columns = sql`${columns},
       ${holdsTerm(sql`(t.name || ' | ' || t.model)`, term.others)} as ${synonym}`
     every = sql`${every} and (${synonym} or (${held}))`
-    near = sql`${near} or not (${held})`
+    near = sql`${near} or not (${exact})`
     count = sql`${count} + (${synonym} or (${held}))::int`
   })
   // Materialised: each text is folded once, not once per comparison.
   return sql`texts as materialized (
-    select i.id, vis.full_access, ${choices},
+    select i.id, vis.full_access, ${choices}, (${kept}) as kept,
       search_fold(i.name) as name,
-      search_fold(concat_ws('|', i.brand, m.product_line, i.model, i.ref, pieces.marks)) as model,
+      search_fold(concat_ws('|', i.brand, m.product_line, i.model,
+        case when vis.full_access then i.ref end, pieces.marks)) as model,
       search_fold(concat_ws('|', cat.name, l.city, coalesce(oc.name, ou.name), pieces.lots)) as about,
-      search_fold(concat_ws('|', i.description, pieces.places)) as rest
+      search_fold(concat_ws('|',
+        case when vis.full_access then i.description end, pieces.places)) as rest
     ${from}
     left join models m on m.id = i.model_id
     left join lateral (
@@ -721,15 +727,31 @@ function inventoryHits(
     ) pieces on true
     where ${where}
   ), scored as materialized (
-    select t.id, t.full_access, t.category_id, t.city, t.condition ${columns} from texts t
+    select t.id, t.full_access, t.category_id, t.city, t.condition, t.kept ${columns} from texts t
   ), known as materialized (select scored.* ${maxima} from scored
-  ), counted as (select known.*, ${count} as held from known
+  ), counted as (
+    select known.*, ${count} as held from known
+    where kept and ${loose ? chosenOf(filters) : sql`true`}
   ), hits as (
     select id, ${score} as score, ${loose ? sql`true` : near} as near, full_access,
       category_id, city, condition
     from counted
     where ${loose ? sql`held > 0 and held = (select max(held) from counted)` : every}
   )`
+}
+
+/** The filters whose menus show counts, each over the columns of `hits`. */
+function choicesOf(filters: InventoryFilters) {
+  return {
+    category: filters.categoryId ? sql`category_id = ${filters.categoryId}` : sql`true`,
+    city: filters.city ? sql`inv_fold(city) = inv_fold(${filters.city})` : sql`true`,
+    condition: filters.condition ? sql`condition = ${filters.condition}` : sql`true`,
+  }
+}
+
+function chosenOf(filters: InventoryFilters) {
+  const { category, city, condition } = choicesOf(filters)
+  return sql`(${category} and ${city} and ${condition})`
 }
 
 /** The columns of the nth word: found, close to a typo, best of all items. */
@@ -761,14 +783,12 @@ export async function listInventory(
     return { items: [], total: 0, near: 0, counts }
   }
   const hits = inventoryHits(scope, filters, await readTerms(db, words), loose)
-  const category = filters.categoryId ? sql`category_id = ${filters.categoryId}` : sql`true`
-  const city = filters.city ? sql`inv_fold(city) = inv_fold(${filters.city})` : sql`true`
-  const condition = filters.condition ? sql`condition = ${filters.condition}` : sql`true`
+  const { category, city, condition } = choicesOf(filters)
   const offset = (Math.max(1, options.page) - 1) * pageSize
   // The numbers come on a row of their own, so that a page past the end still knows them.
   const result = await db.exec(sql`
     with ${hits},
-    chosen as (select * from hits where ${category} and ${city} and ${condition}),
+    chosen as (select * from hits where ${chosenOf(filters)}),
     page as (
       select ${summaryColumns}, h.full_access, h.near,
         row_number() over (${orderBy(options.sort, true)}) as rank
@@ -782,8 +802,8 @@ export async function listInventory(
           select category_id as k, count(*)::int as n from hits where ${city} and ${condition} group by 1
         ) c) as by_category,
         (select json_object_agg(k, n) from (
-          select city as k, count(*)::int as n from hits where ${category} and ${condition} group by 1
-          order by 1
+          select mode() within group (order by city) as k, count(*)::int as n from hits
+          where ${category} and ${condition} group by inv_fold(city) order by inv_fold(city)
         ) c) as by_city,
         (select json_object_agg(k, n) from (
           select condition as k, count(*)::int as n from hits

@@ -82,7 +82,7 @@ export async function findModel(db: Database, id: string): Promise<CatalogueMode
 
 /**
  * The catalogue for Administration › Catalogue: proposed models first, then validated ones, by
- * name; merged ones left out. `query` keeps those whose brand, range or model contains it.
+ * name; merged ones left out. `query` keeps those whose brand, range, model or category hold its words.
  */
 export async function listModels(db: Database, query = ''): Promise<CatalogueModel[]> {
   const typed = query.trim()

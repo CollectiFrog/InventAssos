@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import * as assert from 'remix/assert'
 import { type Database, sql } from 'remix/data-table'
 import { after, before, beforeEach, describe, it } from 'remix/test'
@@ -73,14 +74,28 @@ describe('Administration › Catalogue › Synonymes (US-1.5.3)', () => {
     const response = await save('rallonge, touret')
     assert.equal(response.status, 400)
     assert.match(response.text, /La liste a changé entre-temps/)
+    // A wrong line first does not hide it: the page keeps the list it was opened on.
+    const wrong = await save('seul')
+    assert.match(wrong.text, /name="avant" value=""/)
     assert.equal((await save('rallonge, touret', 'projo, beamer')).status, 303)
   })
 
-  it('writes the starting list so that it reads the same', () => {
-    const groups = [
-      { terms: ['sono', 'table de mixage'], oneWay: true },
-      { terms: ['DI', 'boîtier de direct'], oneWay: false },
-    ]
+  it('lets one of two saves at the same moment through, and warns the other', async () => {
+    const [one, two] = await Promise.all([save('rallonge, touret'), save('projo, beamer')])
+    assert.deepEqual([one.status, two.status].sort(), [303, 400])
+    assert.equal((await listSynonyms(db)).length, 1)
+  })
+
+  it('refuses a control character', async () => {
+    assert.match((await save('a\u0000, b')).text, /caractère invisible/)
+  })
+
+  it('reads the starting list of the migration as it writes it', async () => {
+    const file = new URL('../../../../db/migrations/0032_search_synonyms/up.sql', import.meta.url)
+    const script = await readFile(file, 'utf8')
+    await db.executeScript(script.slice(script.indexOf('insert into search_synonyms')))
+    const groups = await listSynonyms(db)
+    assert.equal(groups.length, 34)
     assert.deepEqual(parseSynonyms(writeSynonyms(groups)), { groups })
   })
 })

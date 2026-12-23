@@ -30,6 +30,9 @@ import { InventoryPage } from './inventory-page.tsx'
 // Far beyond any real inventory; keeps the SQL offset a small number (review F7).
 const maxPage = 10_000
 
+/** Items offered when none holds every word: a few leads, not a list to go through. */
+const nearestShown = 12
+
 /** Items per page of the inventory. */
 export const pageSize = 24
 
@@ -44,7 +47,13 @@ export default createController(routes.inventory, {
       const requested = Number.parseInt(context.url.searchParams.get('page') ?? '1', 10)
       const page = Number.isFinite(requested) && requested > 0 ? Math.min(requested, maxPage) : 1
       const params = context.url.searchParams
-      const read = (name: string) => params.get(name)?.trim().slice(0, 100) || undefined
+      // Without the control characters, which PostgreSQL refuses.
+      const read = (name: string) =>
+        params
+          .get(name)
+          ?.replace(/\p{Cc}+/gu, ' ')
+          .trim()
+          .slice(0, 100) || undefined
       const filters: InventoryFilters = {
         query: read('q'),
         categoryId: read('categorie'),
@@ -85,9 +94,13 @@ export default createController(routes.inventory, {
       // Nothing holds every word: what holds the most of them, and what the filters hide (US-1.5.4).
       const { query } = filters
       const nothing = total === 0
-      const hidden = nothing ? (await list({ page: 1, pageSize: 1, filters: { query } })).total : 0
+      const { query: _, ...narrowed } = filters
+      const hidden =
+        nothing && Object.values(narrowed).some(Boolean)
+          ? (await list({ page: 1, pageSize: 1, filters: { query } })).total
+          : 0
       if (nothing && query) {
-        const loose = await list({ page: 1, loose: true })
+        const loose = await list({ page: 1, pageSize: nearestShown, loose: true })
         items = loose.items
         near = loose.near
       }
@@ -140,10 +153,11 @@ export default createController(routes.inventory, {
       const collectifs = (
         isActiveStaff(actor) ? await listCollectifs(db, 'active') : actor.collectifs
       ).map((c) => ({ value: c.id, label: c.name }))
-      const chosenCity = filters.city?.toLowerCase()
+      const same = (city: string) =>
+        city.localeCompare(filters.city ?? '', 'fr', { sensitivity: 'base' }) === 0
       const cities = [...counts.byCity].map(([city, count]) => ({
         // Typed « saint-malo » in the address, it is still the city of the list.
-        value: city.toLowerCase() === chosenCity ? (filters.city ?? city) : city,
+        value: filters.city && same(city) ? filters.city : city,
         label: `${city} (${count})`,
       }))
       if (filters.city && !cities.some(({ value }) => value === filters.city)) {

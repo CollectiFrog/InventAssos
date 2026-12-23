@@ -4,6 +4,7 @@ import type { SynonymGroup } from '../../../data/synonyms.ts'
 import { routes } from '../../../routes.ts'
 import { CsrfField, TextArea } from '../../../ui/form.tsx'
 import { Layout, type Viewer } from '../../../ui/layout.tsx'
+import { hasControlCharacter } from '../../../validation.ts'
 
 const maxGroups = 300
 const maxTerms = 20
@@ -24,6 +25,7 @@ export function parseSynonyms(text: string): { groups: SynonymGroup[] } | { erro
   for (const [index, line] of text.split(/\r\n|\r|\n/).entries()) {
     if (line.trim() === '') continue
     const wrong = (what: string) => ({ error: `Ligne ${index + 1} : ${what}` })
+    if (hasControlCharacter(line)) return wrong('un caractère invisible, à effacer.')
     const [first = '', ...rest] = line.split(':')
     if (rest.length > 1) return wrong('un seul « : » par ligne.')
     const oneWay = rest.length === 1
