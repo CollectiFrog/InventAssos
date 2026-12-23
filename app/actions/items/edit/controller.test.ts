@@ -69,6 +69,8 @@ describe('edit an item (US-0.5.3)', () => {
     return client.post(routes.items.edit.action.href({ itemId: item.id }), itemFormFields({ name }))
   }
 
+  const sheet = (item: Item) => `${routes.items.show.href({ itemId: item.id })}?modifier=fiche`
+
   const allowed: [string, () => Item, string][] = [
     ['the person who owns it, even stored at a collectif', () => deposited, 'max@example.org'],
     [
@@ -123,11 +125,60 @@ describe('edit an item (US-0.5.3)', () => {
       await signIn(app, client, email)
       return (await client.get(routes.items.show.href({ itemId: deposited.id }))).text
     }
-    assert.match(await page('max@example.org'), /\/modifier"/)
+    assert.match(await page('max@example.org'), /\?modifier=fiche"/)
     const client = app.client()
     await signIn(app, client, 'rita@example.org')
     const seenOnly = await client.get(routes.items.show.href({ itemId: corasOwn.id }))
     assert.equal(seenOnly.status, 200)
-    assert.doesNotMatch(seenOnly.text, /\/modifier"/)
+    assert.doesNotMatch(seenOnly.text, /modifier=fiche/)
+    const asked = await client.get(sheet(corasOwn))
+    assert.doesNotMatch(asked.text, /id="fiche"/)
+  })
+
+  it('edits on the item page itself, where the former page leads (US-1.6.7)', async () => {
+    const client = app.client()
+    await signIn(app, client, 'max@example.org')
+    const former = await client.get(routes.items.edit.index.href({ itemId: deposited.id }))
+    assert.equal(former.location, sheet(deposited))
+    const page = (await client.get(sheet(deposited))).text
+    assert.match(page, /<h1 class="item-title">Ampli de Max<\/h1>/)
+    assert.match(page, /<input id="field-name"[^>]*value="Ampli de Max"/)
+    assert.match(page, /id="exemplaires"/)
+    // How many and in which state is the pieces list's.
+    assert.doesNotMatch(page, /id="field-(quantity|condition)"/)
+    assert.doesNotMatch(page, /Autres actions sur cet objet/)
+  })
+
+  it('leaves the number and the state of the pieces alone', async () => {
+    const client = app.client()
+    await signIn(app, client, 'max@example.org')
+    await client.post(
+      routes.items.edit.action.href({ itemId: deposited.id }),
+      itemFormFields({ quantity: '7', condition: 'repair', serialNumber: 'SN-1' }),
+    )
+    const item = await findItemById(db, deposited.id)
+    assert.deepEqual([item?.quantity, item?.condition, item?.serial_number], [1, null, 'SN-1'])
+  })
+
+  it('shows the page again with what was typed when a field is refused', async () => {
+    const response = await edit('max@example.org', deposited, '')
+    assert.equal(response.status, 400)
+    assert.match(response.text, /<title>Erreur : /)
+    assert.match(response.text, /id="field-name-error"/)
+    assert.match(response.text, /value="150,50"/)
+  })
+
+  it('saves the sheet before opening a pieces form (US-1.6.8)', async () => {
+    const client = app.client()
+    await signIn(app, client, 'max@example.org')
+    const page = (await client.get(sheet(deposited))).text
+    assert.match(page, /<button type="submit" form="fiche" name="suite" value="action=ajouter"/)
+    const response = await client.post(
+      routes.items.edit.action.href({ itemId: deposited.id }),
+      itemFormFields({ name: 'Ampli', suite: 'action=ajouter&evil=https://evil.example' }),
+    )
+    const show = routes.items.show.href({ itemId: deposited.id })
+    assert.equal(response.location, `${show}?action=ajouter#exemplaire`)
+    assert.equal((await findItemById(db, deposited.id))?.name, 'Ampli')
   })
 })

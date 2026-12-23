@@ -12,6 +12,7 @@ replaces values, not pages"). Amends 0019 on where the values live and on button
 wizard template of [0022](../0022-sidebar-navigation-on-computers/) for the item form. Keeps
 [0015](../0015-server-rendered-html/) (no client JavaScript) and the "no modal window" rule of 0022. Control sizes on phones are superseded by
 [0045](../0045-compact-phone-and-action-menu/).
+The item forms (560 px, sticky footer) are superseded by [0048](../0048-item-page-is-its-form/).
 
 ## Context
 

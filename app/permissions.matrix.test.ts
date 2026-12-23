@@ -683,6 +683,18 @@ const rules: Rule[] = [
     happened: async (db, w) => (await findItemById(db, w.item.id))?.condition === 'repair',
   },
   {
+    // US-1.6.8: the item's rule, and the place's.
+    row: 'Add pieces to an item',
+    allowed: ['admin', 'responsibleOfC', 'memberOfC'],
+    act: (c, w) =>
+      c.post(routes.items.pieces.action.href({ itemId: w.item.id }), {
+        intent: 'ajouter',
+        to: w.local.id,
+        count: '1',
+      }),
+    happened: async (db, w) => (await findItemById(db, w.item.id))?.quantity === 2,
+  },
+  {
     // The same rule from the piece's QR page.
     row: "Move, re-state, label or remove some of an item's pieces (scanned)",
     allowed: ['admin', 'responsibleOfC', 'memberOfC'],
@@ -1032,9 +1044,9 @@ const rules: Rule[] = [
     act: (c, w) =>
       c.post(
         routes.items.edit.action.href({ itemId: w.valAtC.id }),
-        itemFormFields({ name: 'Ampli révisé', condition: 'repair' }),
+        itemFormFields({ name: 'Ampli révisé' }),
       ),
-    happened: async (db, w) => (await findItemById(db, w.valAtC.id))?.condition === 'repair',
+    happened: async (db, w) => (await findItemById(db, w.valAtC.id))?.name === 'Ampli révisé',
   },
   {
     row: "Edit, move, archive an item (C's item stored at Val's home)",

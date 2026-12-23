@@ -848,6 +848,21 @@ The four choices left open by the interface audit, decided on 2026-12-23
 - **US-1.6.6 Read an error once.** As anyone whose form is refused, I want each error once, under its
   field, so that nothing is said twice.
     - No red box above the form; the page opens on the first field to correct.
+- **US-1.6.7 Edit where I read.** As whoever may change an item, I want « Modifier » to turn its page into the
+  form, so that I do not leave it ([ADR 0048](../../adr/0048-item-page-is-its-form/)).
+    - Each fact becomes a field on its line, the photo included; the rest of the page stays put.
+    - How many pieces, where and in which state is changed in Exemplaires only. The serial number shows when
+      there is one piece.
+    - « * » marks a field to fill in; the button looks greyed until it is, and a click leads to it.
+- **US-1.6.8 Add and move pieces in the list.** As whoever may change an item, I want « + Exemplaires » and
+  « Tout déplacer » above its list, so that everything about pieces is in one place.
+    - Adding asks the place (one I may store in), the condition and how many.
+    - Opened while the sheet is being edited, they save it first.
+- **US-1.6.9 Add with the same page.** As a validated user, I want the page of a new item to be the item page,
+  empty, so that I learn one page.
+    - The name is the only field to type; place, owner, category and number are filled in.
+    - The photo can be sent at once. A new place or another person's e-mail is asked only when chosen.
+    - « Ajouter et continuer » keeps the place, the owner and the category.
 
 ## Open points
 

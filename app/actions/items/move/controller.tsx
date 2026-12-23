@@ -1,23 +1,17 @@
-import type { Handle } from 'remix/component'
 import type { Database } from 'remix/data-table'
-import { getCsrfToken } from 'remix/middleware/csrf'
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 
 import { logAction } from '../../../data/audit-log.ts'
-import { findItemDetails, type ItemDetails, moveItem } from '../../../data/items.ts'
+import { findItemDetails, moveItem } from '../../../data/items.ts'
 import { findLocationById } from '../../../data/locations.ts'
 import { listStockGroups } from '../../../data/units.ts'
 import { canChangeItem, canSeeItem, canStoreItemsIn } from '../../../permissions.ts'
 import { routes } from '../../../routes.ts'
-import { CsrfField, SelectField, type SelectOption } from '../../../ui/form.tsx'
-import { Layout, type Viewer } from '../../../ui/layout.tsx'
 import { formValue } from '../../../validation.ts'
 import { forbidden, notFound, requireUser } from '../../guards.tsx'
-import { viewerOf } from '../../viewer.ts'
-import { storableLocations } from '../choices.ts'
 
-/** Names of the places where the item has pieces outside kits: the ones this page moves. */
+/** Names of the places where the item has pieces outside kits: the ones this moves. */
 async function placesLeft(db: Database, itemId: string): Promise<Map<string, string>> {
   const groups = await listStockGroups(db, itemId)
   return new Map(
@@ -25,56 +19,7 @@ async function placesLeft(db: Database, itemId: string): Promise<Map<string, str
   )
 }
 
-/** Choose the new location of all an item's pieces (US-0.5.4). */
-function MoveItemPage(
-  handle: Handle<{
-    viewer: Viewer
-    csrfToken: string
-    item: ItemDetails
-    /** Where its pieces are now, by name. */
-    places: string[]
-    locations: SelectOption[]
-  }>,
-) {
-  return () => {
-    const { viewer, csrfToken, item, places, locations } = handle.props
-    const cancel = (
-      <a class="button secondary" href={routes.items.show.href({ itemId: item.id })}>
-        Annuler
-      </a>
-    )
-    return (
-      <Layout title={`Déplacer ${item.name}`} viewer={viewer}>
-        <h1>Déplacer « {item.name} »</h1>
-        <p>
-          Actuellement rangé à <strong>{places.join(', ')}</strong>. Tous les exemplaires iront au
-          même endroit, sauf ceux d’un lot : ils se déplacent avec lui.
-        </p>
-        {locations.length === 0 ? (
-          <>
-            <p>Vous ne gérez aucun autre lieu où le ranger.</p>
-            {cancel}
-          </>
-        ) : (
-          <form
-            method="post"
-            action={routes.items.move.action.href({ itemId: item.id })}
-            class="stack"
-          >
-            <CsrfField token={csrfToken} />
-            <SelectField name="locationId" label="Nouveau lieu" options={locations} required />
-            <div class="actions">
-              <button type="submit">Déplacer</button>
-              {cancel}
-            </div>
-          </form>
-        )}
-      </Layout>
-    )
-  }
-}
-
-/** Move an item to another location the actor manages (US-0.5.4). */
+/** Move all an item's pieces to another location the actor manages (US-0.5.4), from its list. */
 export default createController(routes.items.move, {
   actions: {
     async index(context) {
@@ -84,20 +29,8 @@ export default createController(routes.items.move, {
       if (item === null || item.archived_at || !canSeeItem(actor, item)) return notFound(context)
       if (!canChangeItem(actor, item)) return forbidden(context)
 
-      // A place that already holds some of the pieces stays a choice, to bring the others there.
-      const places = await placesLeft(context.db, item.id)
-      const locations = (await storableLocations(context.db, actor)).filter(
-        (option) => places.size > 1 || !places.has(option.value),
-      )
-      return context.render(
-        <MoveItemPage
-          viewer={viewerOf(context)}
-          csrfToken={getCsrfToken(context)}
-          item={item}
-          places={[...places.values()]}
-          locations={locations}
-        />,
-      )
+      const show = routes.items.show.href({ itemId: item.id })
+      return redirect(`${show}?action=tout-deplacer#exemplaire`, 303)
     },
 
     async action(context) {
@@ -126,7 +59,7 @@ export default createController(routes.items.move, {
         })
       })
       session.flash('notice', `Déplacé vers « ${target.name} ».`)
-      return redirect(routes.items.show.href({ itemId: item.id }), 303)
+      return redirect(`${routes.items.show.href({ itemId: item.id })}#exemplaires`, 303)
     },
   },
 })

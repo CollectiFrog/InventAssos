@@ -37,10 +37,9 @@ describe('create a location while adding (US-0.7.4)', () => {
     await db.close()
   })
 
-  it('starts on « Un nouveau lieu », open, for someone without any location', async () => {
+  it('starts on « Un nouveau lieu » for someone without any location', async () => {
     const html = (await louClient.get(routes.items.create.index.href())).text
-    assert.match(html, /<option value="nouveau" selected>Un nouveau lieu \(à décrire\)<\/option>/)
-    assert.match(html, /<details open class="new-location"/)
+    assert.match(html, /<option value="nouveau" selected>Un nouveau lieu<\/option>/)
     assert.match(html, /<label for="field-newLocationName">Nom du lieu/)
   })
 
@@ -92,12 +91,34 @@ describe('create a location while adding (US-0.7.4)', () => {
       itemFormFields({ locationId: 'nouveau', newLocationOwner: 'me', owner: 'me' }),
     )
     assert.equal(response.status, 400)
-    assert.match(response.text, /<details open class="new-location"/)
+    assert.match(response.text, /<option value="nouveau" selected>/)
     assert.match(response.text, /field-newLocationName-error/)
     assert.match(response.text, /field-newLocationCity-error/)
     const n = await db.exec(sql`select (select count(*)::int from items) as i,
       (select count(*)::int from locations) as l`)
     assert.deepEqual(n.rows?.[0], { i: 0, l: 0 })
+  })
+
+  it('« Ajouter et continuer » keeps the place, the owner and the category (US-1.6.9)', async () => {
+    const response = await louClient.post(
+      routes.items.create.action.href(),
+      itemFormFields({
+        locationId: 'nouveau',
+        newLocationOwner: 'me',
+        newLocationName: 'Cave de Lou',
+        newLocationCity: 'Vitré',
+        owner: 'me',
+        suite: '1',
+      }),
+    )
+    const place = await db.exec(sql`select id from locations`)
+    const next = (await louClient.get(response.location ?? '')).text
+    assert.match(next, /« Console Yamaha » ajouté\./)
+    assert.match(next, new RegExp(`<option value="${place.rows?.[0]?.id}" selected>`))
+    assert.match(next, /<option value="sound" selected>/)
+    assert.match(next, /<option value="me" selected>/)
+    assert.match(next, /<input id="field-name"[^>]*autofocus/)
+    assert.doesNotMatch(next, /<input id="field-brand"[^>]*value="Yamaha"/)
   })
 
   it('refuses a new location for a collectif I do not manage', async () => {

@@ -5,22 +5,12 @@ import { routes } from '../../routes.ts'
 import { ActionMenu } from '../../ui/action-menu.tsx'
 import type { StayResults } from '../../ui/availability.tsx'
 import { FreeInStayCount, FreeStrip } from '../../ui/availability.tsx'
-import {
-  CsrfField,
-  type FieldErrors,
-  hasErrors,
-  SelectField,
-  type SelectOption,
-  TextField,
-} from '../../ui/form.tsx'
 import { Icon, IconLink } from '../../ui/icons.tsx'
 import { itemHref, ViewSwitch } from '../../ui/item-table.tsx'
 import { Layout, type Viewer } from '../../ui/layout.tsx'
 import { Tabs } from '../../ui/tabs.tsx'
 import { type AgendaData, agendaHref } from '../availability/agenda.ts'
 import { AgendaView } from '../availability/agenda-view.tsx'
-import { ItemFields } from './item-fields.tsx'
-import { type ItemFormValues, newLocationChoice } from './schema.ts'
 
 /** The two tabs of Mon matériel: what I hold, and my own locations (US-0.7.3). */
 export function MyStuffTabs(handle: Handle<{ current: 'items' | 'kits' | 'locations' }>) {
@@ -198,131 +188,6 @@ export function ItemList(handle: Handle<ItemListProps>) {
           )
         })}
       </ul>
-    )
-  }
-}
-
-/** Props of the add-item page. */
-export interface AddItemPageProps {
-  viewer: Viewer
-  csrfToken: string
-  values: ItemFormValues & {
-    owner: string
-    locationId: string
-    ownerEmail: string
-    newLocationOwner: string
-    newLocationName: string
-    newLocationCity: string
-  }
-  errors?: FieldErrors
-  categories: SelectOption[]
-  /** Suggestions from the shared catalogue (US-1.2.1). */
-  catalogue?: { brands: string[]; models: string[] }
-  /** Existing locations, then « Un nouveau lieu ». */
-  locations: SelectOption[]
-  /** Who a new location may belong to: me, or a collectif I manage. */
-  locationOwners: SelectOption[]
-  owners: SelectOption[]
-}
-
-/** Form to add an item (US-0.5.1). */
-export function AddItemPage(handle: Handle<AddItemPageProps>) {
-  return () => {
-    const {
-      viewer,
-      csrfToken,
-      values,
-      errors = {},
-      categories,
-      catalogue,
-      locations,
-      locationOwners,
-      owners,
-    } = handle.props
-    const describesNewLocation =
-      values.locationId === newLocationChoice ||
-      Boolean(errors.newLocationName || errors.newLocationCity)
-    return (
-      <Layout
-        invalid={hasErrors(errors)}
-        title="Ajouter du matériel"
-        viewer={viewer}
-        section="mine"
-      >
-        <h1>Ajouter du matériel</h1>
-        <form method="post" action={routes.items.create.action.href()} class="stack form-wide">
-          <CsrfField token={csrfToken} />
-          <ItemFields
-            values={values}
-            errors={errors}
-            categories={categories}
-            catalogue={catalogue}
-          />
-          {/* US-0.7.7: where it goes and whose it is, last, right above the button. */}
-          <fieldset class="recap">
-            <legend>Vérifiez avant d’ajouter</legend>
-            <SelectField
-              name="locationId"
-              label="Lieu"
-              options={locations}
-              value={values.locationId}
-              error={errors.locationId}
-              required
-            />
-            <details class="new-location" open={describesNewLocation}>
-              <summary>Créer un nouveau lieu</summary>
-              <SelectField
-                name="newLocationOwner"
-                label="Lieu de"
-                options={locationOwners}
-                value={values.newLocationOwner}
-                error={errors.newLocationOwner}
-                required
-              />
-              <TextField
-                name="newLocationName"
-                label="Nom du lieu"
-                value={values.newLocationName}
-                error={errors.newLocationName}
-                requiredIfUsed
-                autoComplete="off"
-                maxLength={120}
-              />
-              <TextField
-                name="newLocationCity"
-                label="Ville"
-                value={values.newLocationCity}
-                error={errors.newLocationCity}
-                requiredIfUsed
-                maxLength={120}
-                autoComplete="address-level2"
-              />
-            </details>
-            <SelectField
-              name="owner"
-              label="Appartient à"
-              options={owners}
-              value={values.owner}
-              error={errors.owner}
-              required
-            />
-            <TextField
-              name="ownerEmail"
-              label="E-mail de la personne propriétaire"
-              type="email"
-              value={values.ownerEmail}
-              error={errors.ownerEmail}
-              maxLength={254}
-            />
-          </fieldset>
-          <div class="actions form-footer">
-            <button type="submit">Ajouter</button>
-            <a class="button secondary" href={routes.items.index.href()}>
-              Annuler
-            </a>
-          </div>
-        </form>
-      </Layout>
     )
   }
 }

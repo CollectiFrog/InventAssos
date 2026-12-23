@@ -52,7 +52,7 @@ describe('lighter pages (ADR 0031)', () => {
     assert.deepEqual(
       [...menu.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)</g)].map((link) => [link[2], link[1]]),
       [
-        ['Modifier', routes.items.edit.index.href({ itemId })],
+        ['Modifier', `${routes.items.show.href({ itemId })}?modifier=fiche`],
         ['Étiquettes QR', routes.labels.item.href({ itemId })],
         [
           'Visibilité et disponibilité…',

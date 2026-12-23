@@ -83,12 +83,24 @@ function toColumns(fields: ItemFields) {
 /** Creates an item in a location for its owner. */
 export async function createItem(
   db: Database,
-  input: { fields: ItemFields; locationId: string; owner: ItemOwner; createdBy: string },
+  input: {
+    /** Chosen before, when files are already named after it. */
+    id?: string
+    fields: ItemFields
+    locationId: string
+    owner: ItemOwner
+    createdBy: string
+  },
 ): Promise<Item> {
   const ownerId = ownerIdOf(input.owner)
   const row = await db.create(
     items,
-    { ...toColumns(input.fields), owner_id: ownerId, created_by: input.createdBy },
+    {
+      ...(input.id ? { id: input.id } : {}),
+      ...toColumns(input.fields),
+      owner_id: ownerId,
+      created_by: input.createdBy,
+    },
     { returnRow: true },
   )
   await addPieces(db, [

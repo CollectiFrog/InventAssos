@@ -18,6 +18,13 @@ export function CsrfField(handle: Handle<{ token: string }>) {
   return () => <input type="hidden" name="_csrf" value={handle.props.token} />
 }
 
+/** The classes of a field: refused, and whether it is to fill in, which the CSS marks « * ». */
+function fieldClass(error: string | undefined, needed: boolean): string {
+  return ['field', error ? 'field-invalid' : '', needed ? 'field-needed' : 'field-optional']
+    .filter(Boolean)
+    .join(' ')
+}
+
 /** Props of a labelled text input. */
 export interface TextFieldProps {
   name: string
@@ -28,11 +35,13 @@ export interface TextFieldProps {
   hint?: string
   type?: 'text' | 'email' | 'tel' | 'number' | 'search' | 'password'
   required?: boolean
-  /** Required only when its section is used: no "(facultatif)", and the server checks it. */
+  /** Required only when its section is used: the server checks it. */
   requiredIfUsed?: boolean
   autoComplete?: string
   maxLength?: number
   placeholder?: string
+  /** The page opens on it. */
+  autoFocus?: boolean
   /** A link at the end of the label's line, outside the label (« Mot de passe oublié ? »). */
   aside?: RemixNode
   /** The ID of a `<datalist>` whose values the browser suggests (no script). */
@@ -44,15 +53,10 @@ export function TextField(handle: Handle<TextFieldProps>) {
   return () => {
     const p = handle.props
     const id = `field-${p.name}`
-    const label = (
-      <label for={id}>
-        {p.label}
-        {p.required || p.requiredIfUsed ? null : <span class="optional"> (facultatif)</span>}
-      </label>
-    )
+    const label = <label for={id}>{p.label}</label>
 
     return (
-      <div class={p.error ? 'field field-invalid' : 'field'}>
+      <div class={fieldClass(p.error, Boolean(p.required || p.requiredIfUsed))}>
         {p.aside ? (
           <div class="label-row">
             {label}
@@ -72,6 +76,7 @@ export function TextField(handle: Handle<TextFieldProps>) {
           maxLength={p.maxLength}
           placeholder={p.placeholder}
           list={p.list}
+          {...(p.autoFocus ? { autoFocus: true } : {})}
           aria-describedby={p.hint ? `${id}-hint` : undefined}
           {...refused(id, p.error)}
         />
@@ -108,11 +113,8 @@ export function TextArea(handle: Handle<TextAreaProps>) {
     const id = `field-${p.name}`
 
     return (
-      <div class={p.error ? 'field field-invalid' : 'field'}>
-        <label for={id}>
-          {p.label}
-          {p.required ? null : <span class="optional"> (facultatif)</span>}
-        </label>
+      <div class={fieldClass(p.error, Boolean(p.required))}>
+        <label for={id}>{p.label}</label>
         <textarea
           id={id}
           name={p.name}
@@ -161,11 +163,8 @@ export function SelectField(handle: Handle<SelectFieldProps>) {
     const p = handle.props
     const id = `field-${p.name}`
     return (
-      <div class={p.error ? 'field field-invalid' : 'field'}>
-        <label for={id}>
-          {p.label}
-          {p.required ? null : <span class="optional"> (facultatif)</span>}
-        </label>
+      <div class={fieldClass(p.error, Boolean(p.required))}>
+        <label for={id}>{p.label}</label>
         <select
           id={id}
           name={p.name}

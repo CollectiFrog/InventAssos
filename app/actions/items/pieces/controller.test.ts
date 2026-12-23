@@ -276,6 +276,38 @@ describe('pieces of an item (US-0.11.2 to US-0.11.6)', () => {
     assert.equal((await findItemById(db, strips.id))?.quantity, 7)
   })
 
+  it('adds pieces in a place and a state, and logs how many (US-1.6.8)', async () => {
+    const form = (await rita.get(`${show()}?action=ajouter`)).text
+    assert.match(form, new RegExp(`<option value="${local.id}" selected>`))
+    const response = await post({ intent: 'ajouter', count: '3', to: cave.id, condition: 'repair' })
+    assert.equal(response.status, 303)
+    assert.deepEqual(await stock(), [
+      ['Local', null, 10, ''],
+      ['Cave', null, 3, ''],
+    ])
+    assert.equal((await listStockGroups(db, strips.id))[1]?.condition, 'repair')
+    assert.match((await rita.get(show())).text, /3 exemplaires ajoutés à « Cave »\./)
+    const log = await db.exec(sql`
+      select payload from audit_log where action = 'item.pieces_added'
+    `)
+    assert.deepEqual(log.rows?.[0]?.payload, { count: 3, toLocationId: cave.id })
+  })
+
+  it('refuses a number out of range, and a place of someone else', async () => {
+    for (const [count, message] of [
+      ['0', /Au moins 1\./],
+      ['', /Indiquez un nombre entier\./],
+      ['9990', /Au plus 9989 de plus\./],
+    ] as const) {
+      const refused = await post({ intent: 'ajouter', count, to: cave.id })
+      assert.equal(refused.status, 400, count)
+      assert.match(refused.text, message)
+    }
+    const elsewhere = await post({ intent: 'ajouter', count: '1', to: strips.id })
+    assert.equal(elsewhere.status, 403)
+    assert.equal((await findItemById(db, strips.id))?.quantity, 10)
+  })
+
   it('goes back to the list when the pieces changed meanwhile', async () => {
     const piece = await labelled('STRIP-07')
     await post({ intent: 'retirer', exemplaire: piece, reason: 'lost' })
@@ -287,8 +319,8 @@ describe('pieces of an item (US-0.11.2 to US-0.11.6)', () => {
   it('moves everything outside kits to one place, even where some already are', async () => {
     await kitWith(2)
     await post({ intent: 'deplacer', exemplaire: bulk(), count: '3', to: cave.id })
-    const page = await rita.get(routes.items.move.index.href({ itemId: strips.id }))
-    assert.match(page.text, /<strong>Local, Cave<\/strong>/)
+    const page = await rita.get(`${show()}?action=tout-deplacer`)
+    assert.match(page.text, /Tout déplacer<span class="status"> 8 exemplaires hors lot<\/span>/)
     await rita.post(routes.items.move.action.href({ itemId: strips.id }), { locationId: local.id })
     assert.deepEqual(await stock(), [
       ['Local', null, 8, ''],

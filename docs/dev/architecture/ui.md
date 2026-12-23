@@ -105,14 +105,17 @@ flowchart TB
   order is « Pertinence » (US-1.5.2); a column's header still sorts. On a phone the menus give way
   to one closed « Filtrer et trier »: native lists, applied together (ADR 0045). « Dates et
   quantité » adds what is free then; only « Au moins » hides what is too few (US-1.4.6, US-1.5.5).
-- **Item page**: its photo beside its facts, then its pieces by place, then « Avancé »
+- **Item page**: its photo beside its facts, which « Modifier » turns into fields in place
+  (`?modifier=fiche`; « Nouvel objet » is the same form, empty: `app/actions/items/item-form.tsx`,
+  [ADR 0048](../../adr/0048-item-page-is-its-form/)), then its pieces by place, then « Avancé »
   (`<details class="more">`) folds the history. The side panel is only for people the item does not
   belong to: its owner, their phone and « Écrire à… » (before the pieces on a phone). Each fact shows
   once. Web addresses in a description show as « site ↗ » links
   (US-0.10.22).
 - **Actions on a row** (a member, an item's pieces): the same « ⋯ » at its end. For pieces, links listing only what
   applies to the row, the destructive one last and in red. A choice reloads the page with its form
-  open under the row (`?exemplaire=…&action=…`); a refused form comes back open, as typed. No script
+  open under the row (`?exemplaire=…&action=…`), or above the list for « + Exemplaires » and « Tout
+  déplacer » (`?action=ajouter|tout-deplacer`); a refused form comes back open, as typed. No script
   (ADR 0015). The rules are in `app/actions/items/pieces/rows.ts`, shared with a piece's QR page.
 - Detail pages have one link labelled « Retour ». It goes back to the list one came from, with its
   filters, read in the `Referer` header (sent for same-origin navigation, `Referrer-Policy:
@@ -126,6 +129,8 @@ flowchart TB
   (`app/ui/form.tsx`) links the message to the control and opens the page on the first one; an error
   that is about no field shows above the form. The page passes `invalid={hasErrors(errors)}` to
   `Layout`, whose title then starts with « Erreur : ».
+- **Fields to fill in** are marked « * » by the CSS, in a form where others may stay empty. In the item's form
+  the submit button looks greyed until they are filled (`.waits`), without being disabled (ADR 0048).
 - **Tab titles** say the view: « Lieux · <collectif> », « Agenda · Mon matériel ».
 - **Tables on a phone**: wrap a `.data-table` in `.index-results`, give each cell a `data-label` and
   the main one `cell-name`: each row becomes a block, and its link covers the whole of it.
@@ -185,7 +190,7 @@ From V0.8, a request to join a collectif is approved by its responsibles, not by
 | Password     | POST `/connexion/mot-de-passe`; `/mot-de-passe`, `/mot-de-passe/envoye`, `/mot-de-passe/nouveau/:token`                      |
 | Pending      | `/compte/statut`, `/compte/statut/redemander`                                                                                |
 | Rechercher   | `/inventaire`                                                                                                                |
-| Item         | `/materiel/:itemId` and its `/modifier` (photo included), `/deplacer`, `/retirer` (`/archiver` and `/supprimer` lead to it), `/contacter`, POST `/exemplaires` (GET leads to the list) |
+| Item         | `/materiel/:itemId` (`?modifier=fiche` to edit it, photo included), POST `/modifier` and `/deplacer` (GET leads to the item page), `/retirer` (`/archiver` and `/supprimer` lead to it), `/contacter`, POST `/exemplaires` (GET leads to the list) |
 | Mon matériel | `/materiel`, `/materiel/nouveau`, `/lieux`, `/lieux/nouveau`, `/lieux/:locationId` (+ `/modifier`, `/supprimer`)             |
 | Exports     | POST `/materiel/exporter` (one's own), POST `/collectifs/:slug/exporter` (its responsibles): CSV files, never links (US-0.10.4) |
 | Import      | `/import` (file), `/import/:importId/colonnes`, `/valeurs`, `/apercu` (preview, force an archived row, confirm), POST `/abandonner`; wizard steps, one import per person (US-0.10.1) |
@@ -228,7 +233,7 @@ the same DOM order.
 | Index    | Rechercher, Mon matériel, collectif page | filters on the left (sticky, with counts), active filters, sort, list or grid          |
 | Detail   | item page, collectif page, person page   | content on the left, sticky side panel on the right: free days, then the person to contact |
 | Settings | Mon compte                               | one column (~40rem) of rows « label · state \| action » (`app/ui/settings.tsx`), a field edited in its own row (pencil, then ✓ ✕), deletion last (ADR 0034) |
-| Wizard   | import, add and edit forms               | import: steps, wide tables; item form: one 560 px column, sticky save footer (ADR 0032) |
+| Wizard   | import, add and edit forms               | import: steps, wide tables; item form: the item page itself (ADR 0048) |
 
 - Lists are **dense tables by default on computers** (`?vue=liste`), cards with `?vue=grille`;
   photos may change the default later. Below 720 px they are cards. When photos are on, a grid
