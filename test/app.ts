@@ -1,4 +1,5 @@
 // Builds the real router with test doubles, plus a small cookie-keeping client.
+import * as assert from 'remix/assert'
 import type { Database } from 'remix/data-table'
 import { createMemoryFileStorage } from 'remix/file-storage/memory'
 
@@ -177,6 +178,7 @@ export class TestClient {
     const bytes = new Uint8Array(await response.arrayBuffer())
     // Decoded like a browser: a UTF-8 BOM is dropped from `text`, kept in `bytes`.
     const text = new TextDecoder().decode(bytes)
+    checkErrorsOnce(text)
     const token = /name="_csrf" value="([^"]+)"/.exec(text)?.[1]
     if (token) this.#csrfToken = token
     return {
@@ -197,4 +199,18 @@ export interface TestResponse {
   /** The body as sent, e.g. to check a BOM. */
   bytes: Uint8Array
   location: string | null
+}
+
+/** Every refused form says why, and never twice: above the form only what is about no field. */
+function checkErrorsOnce(html: string): void {
+  if (!html.includes('<title>Erreur : ')) return
+  const texts = (name: string) =>
+    [
+      ...html.matchAll(new RegExp(`<(p|div|ul)[^>]*class="${name}[^"]*"[^>]*>(.*?)</\\1>`, 'gs')),
+    ].map((match) => match[2] ?? '')
+  const [fields, above] = [texts('error'), texts('notice notice-error')]
+  assert.ok(fields.length + above.length > 0, 'a refused form shows no error')
+  for (const text of above) {
+    assert.ok(!fields.some((error) => text.includes(error)), `an error shows twice: ${text}`)
+  }
 }

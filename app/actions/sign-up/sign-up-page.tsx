@@ -2,7 +2,7 @@ import type { Handle } from 'remix/component'
 
 import { minimumAge, publisher } from '../../legal.ts'
 import { routes } from '../../routes.ts'
-import { CsrfField, ErrorSummary, type FieldErrors, hasErrors, TextField } from '../../ui/form.tsx'
+import { CsrfField, type FieldErrors, hasErrors, refused, TextField } from '../../ui/form.tsx'
 import { Layout } from '../../ui/layout.tsx'
 
 /** Values and errors re-displayed after a failed submission. */
@@ -26,7 +26,6 @@ export function SignUpPage(handle: Handle<SignUpPageProps>) {
           Votre demande sera examinée par l’équipe d’AssoMatos (administrateurs et modérateurs).
           Vous recevrez un e-mail quand votre compte sera validé.
         </p>
-        <ErrorSummary errors={errors} />
         <form method="post" action={routes.signUp.form.action.href()} class="stack">
           <CsrfField token={csrfToken} />
           <TextField
@@ -57,8 +56,7 @@ export function SignUpPage(handle: Handle<SignUpPageProps>) {
                 value="oui"
                 required
                 checked={values?.age === 'oui'}
-                aria-invalid={errors.age ? 'true' : undefined}
-                aria-describedby={errors.age ? 'field-age-error' : undefined}
+                {...refused('field-age', errors.age)}
               />
               J’ai {minimumAge} ans ou plus
             </label>

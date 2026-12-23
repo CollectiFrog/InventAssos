@@ -6,7 +6,7 @@ import { saveTemplate } from '../../../data/import-templates.ts'
 import { type PendingImport, saveImportMapping } from '../../../data/imports.ts'
 import type { AppContext } from '../../../middleware/index.ts'
 import { routes } from '../../../routes.ts'
-import { CsrfField, ErrorSummary, type FieldErrors, hasErrors } from '../../../ui/form.tsx'
+import { CsrfField, type FieldErrors, hasErrors, refused } from '../../../ui/form.tsx'
 import type { Viewer } from '../../../ui/layout.tsx'
 import { formValue } from '../../../validation.ts'
 import { viewerOf } from '../../viewer.ts'
@@ -78,7 +78,6 @@ function ColumnsPage(handle: Handle<ColumnsPageProps>) {
         location={location}
         steps={importSteps(2, pending.id)}
       >
-        <ErrorSummary errors={errors} />
         <p class="status">
           « {pending.fileName} » · {pending.rows.length.toLocaleString('fr-FR')}{' '}
           {pending.rows.length > 1 ? 'lignes' : 'ligne'} · ranger dans « {location.name} » (
@@ -126,8 +125,7 @@ function ColumnsPage(handle: Handle<ColumnsPageProps>) {
                       <select
                         id={id}
                         name={`col-${index}`}
-                        aria-invalid={error ? 'true' : undefined}
-                        aria-describedby={error ? `${id}-error` : undefined}
+                        {...refused(id, error)}
                         defaultValue={choice}
                       >
                         <option value="">Ne pas importer</option>

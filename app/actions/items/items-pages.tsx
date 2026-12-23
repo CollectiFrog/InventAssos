@@ -7,7 +7,6 @@ import type { StayResults } from '../../ui/availability.tsx'
 import { FreeInStayCount, FreeStrip } from '../../ui/availability.tsx'
 import {
   CsrfField,
-  ErrorSummary,
   type FieldErrors,
   hasErrors,
   SelectField,
@@ -251,7 +250,6 @@ export function AddItemPage(handle: Handle<AddItemPageProps>) {
         section="mine"
       >
         <h1>Ajouter du matériel</h1>
-        <ErrorSummary errors={errors} />
         <form method="post" action={routes.items.create.action.href()} class="stack form-wide">
           <CsrfField token={csrfToken} />
           <ItemFields

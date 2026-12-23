@@ -845,6 +845,9 @@ The four choices left open by the interface audit, decided on 2026-12-23
     - Too short or too long: how many characters I typed, how many are allowed, how many to change.
     - A confirmation that differs: missing, other capitals, a space too many, or another password.
     - A password too long is refused, never cut in silence.
+- **US-1.6.6 Read an error once.** As anyone whose form is refused, I want each error once, under its
+  field, so that nothing is said twice.
+    - No red box above the form; the page opens on the first field to correct.
 
 ## Open points
 

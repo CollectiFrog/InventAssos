@@ -20,7 +20,7 @@ import { canChangeItem, canSeeItem, canSetItemRef } from '../../../permissions.t
 import { removePhotoFiles, signedPhotoUrl } from '../../../photos/store.ts'
 import { hitPhotoUpload } from '../../../rate-limits.ts'
 import { routes } from '../../../routes.ts'
-import { CsrfField, ErrorSummary, type FieldErrors, hasErrors } from '../../../ui/form.tsx'
+import { CsrfField, type FieldErrors, hasErrors, refused } from '../../../ui/form.tsx'
 import { Layout, type Viewer } from '../../../ui/layout.tsx'
 import { formValue, parseForm } from '../../../validation.ts'
 import { forbidden, notFound, requireUser, tooManyRequests } from '../../guards.tsx'
@@ -59,8 +59,7 @@ function PhotoField(handle: Handle<{ name: string; photo: ShownPhoto | null; err
             name="photo"
             type="file"
             accept="image/jpeg,image/png,image/webp"
-            aria-invalid={error ? 'true' : undefined}
-            aria-describedby={error ? 'field-photo-error' : undefined}
+            {...refused('field-photo', error)}
           />
           {error ? (
             <p class="error" id="field-photo-error">
@@ -106,7 +105,6 @@ function EditItemPage(
     return (
       <Layout invalid={hasErrors(errors)} title={`Modifier ${item.name}`} viewer={viewer}>
         <h1>Modifier « {item.name} »</h1>
-        <ErrorSummary errors={errors} />
         <form
           method="post"
           action={routes.items.edit.action.href({ itemId: item.id })}

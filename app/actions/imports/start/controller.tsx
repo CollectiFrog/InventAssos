@@ -11,7 +11,7 @@ import type { AppContext } from '../../../middleware/index.ts'
 import { canImportInto, isValidatedUser } from '../../../permissions.ts'
 import { hitUpload } from '../../../rate-limits.ts'
 import { routes } from '../../../routes.ts'
-import { CsrfField, SelectField } from '../../../ui/form.tsx'
+import { CsrfField, refused, SelectField } from '../../../ui/form.tsx'
 import type { Viewer } from '../../../ui/layout.tsx'
 import { formValue } from '../../../validation.ts'
 import { forbidden, requireUser, tooManyRequests } from '../../guards.tsx'
@@ -87,8 +87,7 @@ function StartPage(handle: Handle<StartPageProps>) {
                 type="file"
                 accept=".csv,text/csv"
                 required
-                aria-invalid={error ? 'true' : undefined}
-                aria-describedby={error ? 'field-fichier-error' : undefined}
+                {...refused('field-fichier', error)}
               />
               {error ? (
                 <p class="error" id="field-fichier-error">

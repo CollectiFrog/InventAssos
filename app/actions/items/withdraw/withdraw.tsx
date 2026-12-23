@@ -18,13 +18,7 @@ import {
   isActiveStaff,
 } from '../../../permissions.ts'
 import { routes } from '../../../routes.ts'
-import {
-  CsrfField,
-  ErrorSummary,
-  type FieldErrors,
-  hasErrors,
-  TextArea,
-} from '../../../ui/form.tsx'
+import { CsrfField, type FieldErrors, hasErrors, refused, TextArea } from '../../../ui/form.tsx'
 import { archiveReasonLabels } from '../../../ui/labels.ts'
 import { Layout, type Viewer } from '../../../ui/layout.tsx'
 import { itemOwnerAccount } from '../../account-target.ts'
@@ -100,7 +94,6 @@ function WithdrawPage(handle: Handle<WithdrawPageProps>) {
         back={routes.items.show.href(href)}
       >
         <h1>Retirer « {item.name} » de l’inventaire</h1>
-        <ErrorSummary errors={errors} />
         <form
           method="post"
           action={(archives ? routes.items.archive : routes.items.remove).action.href(href)}
@@ -118,7 +111,7 @@ function WithdrawPage(handle: Handle<WithdrawPageProps>) {
                     value={reason}
                     checked={reason === chosen}
                     required
-                    aria-describedby={errors.reason ? 'field-reason-error' : undefined}
+                    {...refused('field-reason', errors.reason)}
                   />
                   {archiveReasonLabels[reason]}
                 </label>

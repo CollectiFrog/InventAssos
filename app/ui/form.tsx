@@ -3,6 +3,16 @@ import type { Handle, RemixNode } from 'remix/component'
 /** Field errors keyed by field name, as returned by `parseForm`. */
 export type FieldErrors = Partial<Record<string, string>>
 
+/**
+ * What a control needs when its value is refused: the error under it, `<id>-error`, read with it. The
+ * page opens on it; with several, the browser takes the first (ADR 0047).
+ */
+export function refused(id: string, error: string | undefined) {
+  return error
+    ? { 'aria-invalid': 'true' as const, 'aria-describedby': `${id}-error`, autoFocus: true }
+    : {}
+}
+
 /** Hidden CSRF token; every POST form must include it (csrf middleware). */
 export function CsrfField(handle: Handle<{ token: string }>) {
   return () => <input type="hidden" name="_csrf" value={handle.props.token} />
@@ -62,8 +72,8 @@ export function TextField(handle: Handle<TextFieldProps>) {
           maxLength={p.maxLength}
           placeholder={p.placeholder}
           list={p.list}
-          aria-invalid={p.error ? 'true' : undefined}
-          aria-describedby={p.error ? `${id}-error` : p.hint ? `${id}-hint` : undefined}
+          aria-describedby={p.hint ? `${id}-hint` : undefined}
+          {...refused(id, p.error)}
         />
         {p.error ? (
           <p class="error" id={`${id}-error`}>
@@ -109,8 +119,7 @@ export function TextArea(handle: Handle<TextAreaProps>) {
           rows={p.rows ?? 4}
           required={p.required}
           maxLength={p.maxLength}
-          aria-invalid={p.error ? 'true' : undefined}
-          aria-describedby={p.error ? `${id}-error` : undefined}
+          {...refused(id, p.error)}
           value={p.value ?? ''}
         />
         {p.error ? (
@@ -126,70 +135,6 @@ export function TextArea(handle: Handle<TextAreaProps>) {
 /** Whether a form came back with errors: `Layout` then says so in the page's title. */
 export function hasErrors(errors: FieldErrors | undefined): boolean {
   return Object.values(errors ?? {}).some(Boolean)
-}
-
-/** What the summary of errors calls each field; a page renames its own with `names`. */
-const fieldNames: Record<string, string> = {
-  address: 'Adresse',
-  brand: 'Marque',
-  categoryId: 'Catégorie',
-  city: 'Ville',
-  condition: 'État',
-  confirmation: 'Confirmation',
-  contactPhone: 'Téléphone de contact',
-  count: 'Combien',
-  description: 'Description',
-  dimensions: 'Dimensions',
-  email: 'Adresse e-mail',
-  kitName: 'Nom du nouveau lot',
-  label: 'Étiquette',
-  locationId: 'Lieu',
-  message: 'Message',
-  model: 'Modèle',
-  name: 'Nom',
-  newLocationCity: 'Ville du lieu',
-  newLocationName: 'Nom du lieu',
-  note: 'Note',
-  notes: 'Notes',
-  owner: 'Appartient à',
-  ownerEmail: 'E-mail du propriétaire',
-  password: 'Mot de passe',
-  phone: 'Téléphone',
-  photo: 'Photo',
-  powerW: 'Puissance',
-  productLine: 'Gamme',
-  quantity: 'Quantité',
-  reason: 'Raison',
-  ref: 'Référence',
-  replacementValue: 'Valeur à neuf',
-  serial: 'Numéro de série',
-  serialNumber: 'Numéro de série',
-  weightKg: 'Poids',
-}
-
-/**
- * The errors of a form, each a link to its field, above it. It takes the focus when the page opens,
- * so a keyboard or a screen reader starts there.
- */
-export function ErrorSummary(
-  handle: Handle<{ errors: FieldErrors; names?: Record<string, string> }>,
-) {
-  return () => {
-    const names = { ...fieldNames, ...handle.props.names }
-    const errors = Object.entries(handle.props.errors).filter(([, message]) => message)
-    return errors.length === 0 ? null : (
-      // biome-ignore lint/a11y/noAutofocus: the page comes back because of these errors.
-      <div class="notice notice-error" role="alert" tabIndex={-1} autoFocus>
-        <ul class="error-list">
-          {errors.map(([name, message]) => (
-            <li>
-              <a href={`#field-${name}`}>{names[name] ? `${names[name]} : ${message}` : message}</a>
-            </li>
-          ))}
-        </ul>
-      </div>
-    )
-  }
 }
 
 /** One choice of a select. */
@@ -225,8 +170,7 @@ export function SelectField(handle: Handle<SelectFieldProps>) {
           id={id}
           name={p.name}
           required={p.required}
-          aria-invalid={p.error ? 'true' : undefined}
-          aria-describedby={p.error ? `${id}-error` : undefined}
+          {...refused(id, p.error)}
           defaultValue={p.value ?? undefined}
         >
           {p.emptyLabel !== undefined ? <option value="">{p.emptyLabel}</option> : null}

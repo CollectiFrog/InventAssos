@@ -3,7 +3,7 @@ import type { Handle } from 'remix/component'
 import type { DeletionObstacles, GiftableItem } from '../../../data/account-deletion.ts'
 import { privacyContact } from '../../../legal.ts'
 import { routes } from '../../../routes.ts'
-import { CsrfField } from '../../../ui/form.tsx'
+import { CsrfField, refused } from '../../../ui/form.tsx'
 import { Layout, type Viewer } from '../../../ui/layout.tsx'
 
 export interface DeleteAccountPageProps {
@@ -114,8 +114,7 @@ export function DeleteAccountPage(handle: Handle<DeleteAccountPageProps>) {
                     name="confirmer"
                     value="oui"
                     required
-                    aria-invalid={error ? 'true' : undefined}
-                    aria-describedby={error ? 'field-confirmer-error' : undefined}
+                    {...refused('field-confirmer', error)}
                   />
                   Je comprends que la suppression est définitive
                 </label>

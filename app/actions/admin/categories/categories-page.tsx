@@ -2,7 +2,7 @@ import type { Handle } from 'remix/component'
 
 import type { Category } from '../../../data/tables.ts'
 import { routes } from '../../../routes.ts'
-import { CsrfField, ErrorSummary, type FieldErrors, hasErrors } from '../../../ui/form.tsx'
+import { CsrfField, type FieldErrors, hasErrors, refused } from '../../../ui/form.tsx'
 import { IconButton } from '../../../ui/icons.tsx'
 import { type ItemView, ViewSwitch } from '../../../ui/item-table.tsx'
 import { Layout, type Viewer } from '../../../ui/layout.tsx'
@@ -66,8 +66,7 @@ function RenameForm(handle: Handle<CategoryProps>) {
             value={values[nameField] ?? category.name}
             maxLength={60}
             required
-            aria-invalid={errors[nameField] ? 'true' : undefined}
-            aria-describedby={errors[nameField] ? `field-${nameField}-error` : undefined}
+            {...refused(`field-${nameField}`, errors[nameField])}
           />
           <button type="submit" class="secondary">
             Renommer
@@ -135,8 +134,7 @@ function DeleteForm(handle: Handle<CategoryProps>) {
                 id={`field-${moveField}`}
                 name="moveTo"
                 required
-                aria-invalid={errors[moveField] ? 'true' : undefined}
-                aria-describedby={errors[moveField] ? `field-${moveField}-error` : undefined}
+                {...refused(`field-${moveField}`, errors[moveField])}
               >
                 <option value="">Choisir…</option>
                 {others.map((other) => (
@@ -185,7 +183,6 @@ export function CategoriesPage(handle: Handle<CategoriesPageProps>) {
       <Layout invalid={hasErrors(errors)} title="Catégories" viewer={viewer} section="admin">
         <h1 class="visually-hidden">Administration</h1>
         <AdminTabs current="categories" viewer={viewer} />
-        <ErrorSummary errors={errors} />
         <section aria-labelledby="categories-titre" class="index-results">
           <div class="results-bar">
             <h2 id="categories-titre">Catégories · {categories.length}</h2>
@@ -279,8 +276,7 @@ export function CategoriesPage(handle: Handle<CategoriesPageProps>) {
             placeholder="Nouvelle catégorie"
             maxLength={60}
             required
-            aria-invalid={errors.name ? 'true' : undefined}
-            aria-describedby={errors.name ? 'field-name-error' : undefined}
+            {...refused('field-name', errors.name)}
           />
           <IconButton icon="add" label="Ajouter la catégorie" primary />
         </form>

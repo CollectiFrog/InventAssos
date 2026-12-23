@@ -30,6 +30,7 @@ showed on hover, so nobody could read them on a phone.
 - **No field hint**, under a field or behind an icon. A label says enough; an error says the rest. A
   hint comes back only one at a time, with the maintainer's explicit approval. Two texts are not hints and
   stay: who receives a message and its sender's address, and who handles a report (GDPR, article 13).
+- **An error shows once**, under its field; the page opens on the first one. No summary above the form.
 
 ## Alternatives
 

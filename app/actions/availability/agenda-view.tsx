@@ -4,7 +4,7 @@ import type { AgendaItem, Outing } from '../../data/availability.ts'
 import { type Day, dayOfMonth, formatDay, formatDays, formatMonth } from '../../days.ts'
 import { routes } from '../../routes.ts'
 import { FreeCell } from '../../ui/availability.tsx'
-import { CsrfField } from '../../ui/form.tsx'
+import { CsrfField, refused } from '../../ui/form.tsx'
 import { Icon, IconLink } from '../../ui/icons.tsx'
 import type { AgendaData } from './agenda.ts'
 
@@ -153,10 +153,6 @@ function OutingForm(
         ) : null}
       </div>
     )
-    const described = (name: string) => ({
-      'aria-invalid': errors[name] ? ('true' as const) : undefined,
-      'aria-describedby': errors[name] ? `field-${name}-error` : undefined,
-    })
     return (
       <details class="agenda-panel" id="noter" open={manage.formOpen}>
         <summary>
@@ -176,8 +172,7 @@ function OutingForm(
                 value={form.label}
                 maxLength={80}
                 required
-                title="Vu par ceux qui gèrent ce matériel. Évitez les noms de personnes."
-                {...described('nom')}
+                {...refused('field-nom', errors.nom)}
               />,
             )}
             {field(
@@ -189,7 +184,7 @@ function OutingForm(
                 name="du"
                 value={form.first}
                 required
-                {...described('du')}
+                {...refused('field-du', errors.du)}
               />,
             )}
             {field(
@@ -201,7 +196,7 @@ function OutingForm(
                 name="au"
                 value={form.last}
                 required
-                {...described('au')}
+                {...refused('field-au', errors.au)}
               />,
             )}
           </div>

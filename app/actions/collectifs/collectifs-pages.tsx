@@ -2,14 +2,7 @@ import type { Handle } from 'remix/component'
 
 import type { Collectif } from '../../data/tables.ts'
 import { routes } from '../../routes.ts'
-import {
-  CsrfField,
-  ErrorSummary,
-  type FieldErrors,
-  hasErrors,
-  TextArea,
-  TextField,
-} from '../../ui/form.tsx'
+import { CsrfField, type FieldErrors, hasErrors, TextArea, TextField } from '../../ui/form.tsx'
 import { Layout, type Viewer } from '../../ui/layout.tsx'
 
 /** Props of the collectifs directory. */
@@ -163,7 +156,6 @@ export function RequestCollectifPage(handle: Handle<RequestCollectifPageProps>) 
           Un administrateur ou un modérateur vérifie chaque demande. Une fois le collectif validé,
           vous en devenez responsable.
         </p>
-        <ErrorSummary errors={errors} />
         <form method="post" action={routes.collectifs.request.action.href()} class="stack">
           <CsrfField token={csrfToken} />
           <TextField
