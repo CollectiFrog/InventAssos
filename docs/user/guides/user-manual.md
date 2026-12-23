@@ -239,10 +239,13 @@ collectif ne mènent plus à lui.
 
 ## Mon matériel
 
-**Mon matériel** montre ce qui est rangé **chez vous** en ce moment, dans vos lieux personnels, en
-trois parties : **À moi**, **À mes collectifs** (le matériel d'un collectif que vous gardez) et
-**Prêté par d'autres**. Le matériel rangé au local d'un collectif est sur la page du collectif ; le
-vôtre rangé ailleurs se retrouve avec **Rechercher**, ou dans la vue **Agenda**.
+**Mon matériel** a deux parties :
+
+- **À moi** : tout ce qui vous appartient, où que ce soit rangé, avec son lieu ;
+- **Je garde pour d'autres** : ce qui est rangé dans vos lieux personnels et appartient à quelqu'un
+  d'autre ou à un collectif, avec son nom et le nombre d'exemplaires que vous gardez.
+
+La vue **Agenda** montre les jours libres de ce qui est à vous.
 
 ## Gérer les lieux de stockage
 

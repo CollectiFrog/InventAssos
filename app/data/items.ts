@@ -444,17 +444,21 @@ function idList(value: unknown): string[] {
   return typeof value === 'string' && value !== '' ? value.split(',') : []
 }
 
-/** Active items stored right now in a person's own locations, by name (US-0.7.3). */
-export async function listItemsStoredAtHomeOf(
-  db: Database,
-  userId: string,
-): Promise<ItemSummary[]> {
+/**
+ * Active items of others with pieces at a person's own locations, by name (US-0.7.3, US-1.6.3);
+ * `quantity` counts those pieces only.
+ */
+export async function listItemsKeptBy(db: Database, userId: string): Promise<ItemSummary[]> {
   const result = await db.exec(sql`
-    select ${summaryColumns} from items i ${summaryJoins}
-    where i.archived_at is null and l.owner_id = ${userId}
+    select ${summaryColumns}, here.n as kept from items i ${summaryJoins}
+    join lateral (
+      select count(*)::int as n from item_units ku join locations kl on kl.id = ku.location_id
+      where ku.item_id = i.id and ku.retired_at is null and kl.owner_id = ${userId}
+    ) here on here.n > 0
+    where i.archived_at is null and i.owner_id <> ${userId}
     order by inv_fold(i.name), i.id
   `)
-  return (result.rows ?? []).map(toSummary)
+  return (result.rows ?? []).map((row) => ({ ...toSummary(row), quantity: Number(row.kept) }))
 }
 
 /** Everything the item page shows, with the location's owner for permission checks. */

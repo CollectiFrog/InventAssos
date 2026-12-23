@@ -8,8 +8,8 @@ import { requestItemDeletion } from '../../data/deletion-requests.ts'
 import {
   findItemDetails,
   type ItemDetails,
-  type ItemSummary,
-  listItemsStoredAtHomeOf,
+  listItemsKeptBy,
+  listItemsOwnedBy,
   listOwnerContactEmails,
 } from '../../data/items.ts'
 import { findItemPhoto } from '../../data/photos.ts'
@@ -27,6 +27,7 @@ import {
   canSetItemVisibility,
   isActiveStaff,
   isValidatedUser,
+  itemScopeOf,
 } from '../../permissions.ts'
 import { signedPhotoUrl } from '../../photos/store.ts'
 import { hitContact } from '../../rate-limits.ts'
@@ -97,18 +98,14 @@ export default createController(routes.items, {
       if (actor instanceof Response) return actor
       if (!isValidatedUser(actor)) return forbidden(context)
 
-      // US-0.7.3: what is stored at my places right now, grouped by whom it belongs to.
-      const held = await listItemsStoredAtHomeOf(context.db, actor.id)
-      const ofMyCollectifs = (item: ItemSummary) =>
-        item.ownerCollectifId !== null && actor.memberCollectifIds.has(item.ownerCollectifId)
+      const { db } = context
       const view = parseItemView(context.url.searchParams.get('vue'), true)
       return context.render(
         <MyItemsPage
           viewer={viewerOf(context)}
           csrfToken={getCsrfToken(context)}
-          mine={held.filter((item) => item.ownerUserId === actor.id)}
-          collectifs={held.filter(ofMyCollectifs)}
-          borrowed={held.filter((item) => item.ownerUserId !== actor.id && !ofMyCollectifs(item))}
+          mine={await listItemsOwnedBy(db, { userId: actor.id }, itemScopeOf(actor))}
+          kept={await listItemsKeptBy(db, actor.id)}
           agenda={
             view === 'agenda'
               ? await loadAgenda(context, actor, {

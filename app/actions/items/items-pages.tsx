@@ -49,26 +49,27 @@ export function MyStuffTabs(handle: Handle<{ current: 'items' | 'kits' | 'locati
   )
 }
 
-/** Props of Mon matériel: items stored at my places, by owner. */
+/** Props of Mon matériel (US-1.6.3). */
 export interface MyItemsPageProps {
   viewer: Viewer
   csrfToken: string
+  /** What I own, wherever it is. */
   mine: ItemSummary[]
-  collectifs: ItemSummary[]
-  borrowed: ItemSummary[]
+  /** What is stored at my places and belongs to someone else. */
+  kept: ItemSummary[]
   /** Agenda view of the viewer's own equipment, wherever it is stored (US-1.4.2). */
   agenda?: AgendaData
 }
 
-/** "Mon matériel": what is stored in my own locations right now, by owner (US-0.7.3). */
+/** « Mon matériel »: what is mine, with where it is, then what I keep, with whose it is. */
 export function MyItemsPage(handle: Handle<MyItemsPageProps>) {
   return () => {
-    const { viewer, csrfToken, mine, collectifs, borrowed, agenda } = handle.props
+    const { viewer, csrfToken, mine, kept, agenda } = handle.props
     const sections = [
-      { id: 'a-moi', title: 'À moi', items: mine },
-      { id: 'a-mes-collectifs', title: 'À mes collectifs', items: collectifs },
-      { id: 'prete', title: 'Prêté par d’autres', items: borrowed },
-    ].filter((section) => section.items.length > 0)
+      { id: 'a-moi', title: 'À moi', items: mine, detail: 'place' },
+      { id: 'je-garde', title: 'Je garde pour d’autres', items: kept, detail: 'owner' },
+    ] as const
+    const shown = sections.filter((section) => section.items.length > 0)
     return (
       <Layout
         title={agenda ? 'Agenda · Mon matériel' : 'Mon matériel'}
@@ -107,20 +108,20 @@ export function MyItemsPage(handle: Handle<MyItemsPageProps>) {
         </div>
         {agenda ? (
           <AgendaView data={agenda} />
-        ) : sections.length === 0 ? (
+        ) : shown.length === 0 ? (
           <div class="card empty-state">
-            <p>Rien n’est rangé chez vous pour l’instant.</p>
+            <p>Aucun matériel à vous, ni rangé chez vous.</p>
             <a class="button" href={routes.items.create.index.href()}>
               Ajouter du matériel
             </a>
           </div>
         ) : (
-          sections.map((section) => (
+          shown.map((section) => (
             <section aria-labelledby={section.id}>
               <h2 id={section.id}>
                 {section.title} · {section.items.length}
               </h2>
-              <ItemList items={section.items} />
+              <ItemList items={section.items} detail={section.detail} />
             </section>
           ))
         )}
@@ -133,6 +134,8 @@ export function MyItemsPage(handle: Handle<MyItemsPageProps>) {
 export interface ItemListProps {
   items: ItemSummary[]
   grid?: boolean
+  /** Under the name, only where the item is or whom it belongs to; all three facts by default. */
+  detail?: 'place' | 'owner'
   /**
    * Grid only: item ID → signed URL of its small photo. Given, each card shows its photo, or a
    * placeholder when it has none; absent (photos off on this server), cards stay text only.
@@ -145,7 +148,12 @@ export interface ItemListProps {
 /** A list of item summaries; the whole card opens the item, like a collectif's (`card-link`). */
 export function ItemList(handle: Handle<ItemListProps>) {
   return () => {
-    const { items, grid, thumbnails, free } = handle.props
+    const { items, grid, detail, thumbnails, free } = handle.props
+    const facts = (item: ItemSummary) => {
+      if (detail === 'place') return `${item.locationName} · ${item.city}`
+      if (detail === 'owner') return item.ownerName
+      return `${item.categoryName} · ${item.city} · ${item.ownerName}`
+    }
     const withPhotos = grid === true && thumbnails !== undefined
     return (
       <ul class={grid ? 'cards item-grid' : 'cards'}>
@@ -165,9 +173,7 @@ export function ItemList(handle: Handle<ItemListProps>) {
                 <span class="count"> × {item.quantity}</span>
               ) : null}
               <br />
-              <span class="status">
-                {item.categoryName} · {item.city} · {item.ownerName}
-              </span>
+              <span class="status">{facts(item)}</span>
               {free ? <FreeStrip results={free} free={free.byItem.get(item.id)} /> : null}
             </>
           )
