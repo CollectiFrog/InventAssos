@@ -127,7 +127,7 @@ to this model, and the app moves with it, without dual writing.
 | V0.11   | the migration below; tables for photos, sharing and booking created empty |
 | V0.12   | photos (ADR 0041): no migration |
 | V1.3    | sharing: no migration |
-| V1.4, V1.6 | availability and booking of kits: no migration |
+| V1.4, later | availability and booking of kits: no migration |
 
 Before deploying V0.11: count duplicate location names per owner (`inv_fold(trim(name))`, the new
 unique index would refuse them), take a backup, rehearse the migration on a copy of production.
@@ -661,7 +661,7 @@ create index shares_grantee_idx on shares (grantee_id);
 create index shares_owner_idx on shares (owner_id) where owner_id is not null;
 
 -- ---------------------------------------------------------------------
--- 6. Bookings (v2: reservation, reservation_ligne), V1.4 to V1.6
+-- 6. Bookings (v2: reservation, reservation_ligne), V1.4 and later
 --    What is lent is a kit. Lending one piece = a kit of one.
 -- ---------------------------------------------------------------------
 -- One booking = one owner: each owner decides for their own equipment.

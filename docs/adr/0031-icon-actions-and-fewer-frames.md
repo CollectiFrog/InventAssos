@@ -9,6 +9,7 @@ description: One icon shape per kind of action on an object; the top bar's « + 
 
 The top bar's « + » is superseded by [0037](../0037-no-top-bar-on-computers/): pages add.
 An object's row of icons is superseded by [0045](../0045-compact-phone-and-action-menu/): a « ⋯ » menu.
+Field hints are superseded by [0047](../0047-fewer-pages-no-field-hints/): there are none.
 
 Continues [0030](../0030-lighter-shell/) inside the pages. Amends the page templates of
 [0022](../0022-sidebar-navigation-on-computers/) on frames only.

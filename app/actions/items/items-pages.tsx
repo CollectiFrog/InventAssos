@@ -267,10 +267,6 @@ export function AddItemPage(handle: Handle<AddItemPageProps>) {
             />
             <details class="new-location" open={describesNewLocation}>
               <summary>Créer un nouveau lieu</summary>
-              <p class="hint">
-                Choisissez « Un nouveau lieu » ci-dessus, puis décrivez-le. L’adresse et les notes
-                se complètent ensuite depuis la page du lieu.
-              </p>
               <SelectField
                 name="newLocationOwner"
                 label="Lieu de"
@@ -287,7 +283,6 @@ export function AddItemPage(handle: Handle<AddItemPageProps>) {
                 requiredIfUsed
                 autoComplete="off"
                 maxLength={120}
-                hint="Garage, cave, local de répétition…"
               />
               <TextField
                 name="newLocationCity"
@@ -297,7 +292,6 @@ export function AddItemPage(handle: Handle<AddItemPageProps>) {
                 requiredIfUsed
                 maxLength={120}
                 autoComplete="address-level2"
-                hint="La seule information du lieu visible par les autres."
               />
             </details>
             <SelectField
@@ -315,7 +309,6 @@ export function AddItemPage(handle: Handle<AddItemPageProps>) {
               value={values.ownerEmail}
               error={errors.ownerEmail}
               maxLength={254}
-              hint="Seulement si « Une autre personne » : son compte doit être validé. Le matériel doit être rangé dans un lieu de votre collectif ; la personne pourra ensuite le modifier."
             />
           </fieldset>
           <div class="actions form-footer">

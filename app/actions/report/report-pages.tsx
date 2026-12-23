@@ -89,7 +89,6 @@ export function ItemReportPage(handle: Handle<ItemReportPageProps>) {
             value={values.note}
             error={errors.note}
             maxLength={reportLimits.note}
-            hint="Ce qui pose problème, sans données sur d’autres personnes."
           />
           <button type="submit">Envoyer le signalement</button>
         </form>
@@ -137,7 +136,6 @@ export function PublicReportPage(handle: Handle<PublicReportPageProps>) {
             value={values.page}
             error={errors.page}
             maxLength={reportLimits.page}
-            hint="L’adresse de la page, ou le nom de l’objet et de son collectif."
             required
           />
           <SelectField
@@ -164,7 +162,6 @@ export function PublicReportPage(handle: Handle<PublicReportPageProps>) {
             value={values.contact}
             error={errors.contact}
             maxLength={reportLimits.contact}
-            hint="Seulement pour vous répondre ; effacée avec le signalement, 12 mois après la décision."
           />
           <button type="submit">Envoyer le signalement</button>
         </form>

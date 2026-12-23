@@ -166,7 +166,6 @@ export function PieceForm(handle: Handle<PieceFormProps>) {
                   value={values.note}
                   error={errors.note}
                   maxLength={500}
-                  hint="Ce qui a été vu : « gaine coupée », « ne s’allume plus »…"
                 />
               </>
             ) : null}
@@ -179,11 +178,6 @@ export function PieceForm(handle: Handle<PieceFormProps>) {
                   error={errors.label}
                   required={row.label === null}
                   maxLength={60}
-                  hint={
-                    row.label === null
-                      ? 'Ce qui est écrit dessus : STRIP-07.'
-                      : 'Vide : l’exemplaire retourne en vrac.'
-                  }
                 />
                 <TextField
                   name="serial"
@@ -208,7 +202,6 @@ export function PieceForm(handle: Handle<PieceFormProps>) {
                   ]}
                   value={values.kit}
                   error={errors.kit}
-                  hint="Les exemplaires rejoignent le lieu du lot."
                   required
                 />
                 <TextField
@@ -217,7 +210,6 @@ export function PieceForm(handle: Handle<PieceFormProps>) {
                   value={values.kitName}
                   error={errors.kitName}
                   maxLength={60}
-                  hint="Seulement pour un nouveau lot : « LOT-A valise rouge »."
                 />
               </>
             ) : null}

@@ -1,6 +1,6 @@
 import type { Handle, RemixNode } from 'remix/component'
 
-import { CsrfField, FieldHint, HintMark, hoverText } from './form.tsx'
+import { CsrfField } from './form.tsx'
 import { IconButton, IconLink } from './icons.tsx'
 
 /** One row of a settings page: the setting, its state, and its action (ADR 0034). */
@@ -9,19 +9,16 @@ export function SettingRow(
     id: string
     label: string
     value?: RemixNode
-    /** A few words under the row. */
-    note?: string
     children?: RemixNode
   }>,
 ) {
   return () => {
-    const { id, label, value, note, children } = handle.props
+    const { id, label, value, children } = handle.props
     return (
       <div id={id} class="setting-row">
         <span class="setting-label">{label}</span>
         <span class="setting-value">{value}</span>
         {children ? <div class="setting-action">{children}</div> : null}
-        {note ? <p class="hint setting-note">{note}</p> : null}
       </div>
     )
   }
@@ -49,7 +46,6 @@ export interface EditableSettingProps {
   required?: boolean
   autoComplete?: string
   maxLength?: number
-  hint?: string
   error?: string
 }
 
@@ -66,10 +62,7 @@ export function EditableSettingRow(handle: Handle<EditableSettingProps>) {
     if (!p.editing) {
       return (
         <div id={p.id} class="setting-row">
-          <span class="setting-label">
-            {p.label}
-            <HintMark hint={p.hint} />
-          </span>
+          <span class="setting-label">{p.label}</span>
           <span class="setting-value">{p.value === '' ? p.empty : p.value}</span>
           <div class="setting-action">
             <IconLink href={p.editHref} icon="edit" label={editLabel} />
@@ -77,9 +70,6 @@ export function EditableSettingRow(handle: Handle<EditableSettingProps>) {
         </div>
       )
     }
-    const describedBy = [p.hint ? `${fieldId}-hint` : null, p.error ? `${fieldId}-error` : null]
-      .filter(Boolean)
-      .join(' ')
     return (
       <form
         id={p.id}
@@ -90,9 +80,7 @@ export function EditableSettingRow(handle: Handle<EditableSettingProps>) {
         <CsrfField token={p.csrfToken} />
         <label for={fieldId} class="setting-label">
           {p.label}
-          <HintMark hint={p.hint} />
         </label>
-        <FieldHint id={`${fieldId}-hint`} hint={p.hint} />
         <span class="setting-value">
           <input
             id={fieldId}
@@ -105,9 +93,8 @@ export function EditableSettingRow(handle: Handle<EditableSettingProps>) {
             maxLength={p.maxLength}
             // biome-ignore lint/a11y/noAutofocus: the person just asked to edit this field.
             autoFocus
-            title={hoverText(p.hint)}
             aria-invalid={p.error ? 'true' : undefined}
-            aria-describedby={describedBy || undefined}
+            aria-describedby={p.error ? `${fieldId}-error` : undefined}
           />
         </span>
         <div class="setting-action icon-toolbar">

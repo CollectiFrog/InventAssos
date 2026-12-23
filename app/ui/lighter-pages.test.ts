@@ -1,4 +1,4 @@
-// ADR 0031 and 0037: icon actions keep their names, adding is in the pages, hints show on hover.
+// ADR 0031 and 0037: icon actions keep their names, adding is in the pages; ADR 0047: no hints.
 import * as assert from 'remix/assert'
 import type { Database } from 'remix/data-table'
 import { after, before, beforeEach, describe, it } from 'remix/test'
@@ -91,12 +91,23 @@ describe('lighter pages (ADR 0031)', () => {
     )
   })
 
-  it('shows a text hint on hover, still read by screen readers', async () => {
-    const html = (await rita.get(routes.items.create.index.href())).text
-    const hint = /<p id="field-quantity-hint" class="visually-hidden">([^<]+)<\/p>/.exec(html)?.[1]
-    assert.ok(hint)
-    assert.match(html, new RegExp(`<span title="${hint}" class="hint-mark">`))
-    assert.match(html, /<input id="field-quantity"[^>]*aria-describedby="field-quantity-hint"/)
+  it('explains no field: a label and an error are enough (ADR 0047)', async () => {
+    for (const href of [
+      routes.items.create.index.href(),
+      routes.locations.create.index.href(),
+      routes.collectifs.edit.index.href({ slug: frog.slug }),
+      routes.imports.start.index.href(),
+      routes.report.index.href(),
+      routes.account.profile.index.href(),
+    ]) {
+      const response = await rita.get(href)
+      assert.equal(response.status, 200, href)
+      assert.doesNotMatch(
+        response.text,
+        /class="hint|-hint"|<(input|select|textarea)[^>]* title=/,
+        href,
+      )
+    }
   })
 
   it('puts « Mot de passe oublié ? » on the label’s line, outside the label (US-0.10.17)', async () => {

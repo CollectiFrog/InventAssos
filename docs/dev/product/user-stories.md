@@ -354,7 +354,7 @@ Remarks gathered from the first weeks of use, shipped together as one patch.
     - Actions on an object are icons, one per kind of action, named on hover and for screen readers.
     - The top bar's « + » adds what the page is about; the page does not repeat it (superseded by
       US-0.10.20: the pages add).
-    - Lists, panels, empty states and settings are not framed; field hints show on hover.
+    - Lists, panels, empty states and settings are not framed; field hints show on hover (until US-1.6.1).
     - The home page has one search field on computers; visitors no longer see the database status.
 - **US-0.10.11 Administration in the navigation.** As an admin or a moderator, I want Administration
   in the main navigation, so that I reach it in one click
@@ -752,7 +752,7 @@ number, a colour, a date.
     - « Mois » or « Barres » (`?vue=`): the same colours as the agenda. Numbers only: outsiders never
       see what an outing is for, nor who noted it.
 - **US-1.4.5 Ask with dates.** As the same person, I want to choose dates and a quantity and write
-  to the owner with both filled in, so that they answer at once. Accepting comes in V1.6.
+  to the owner with both filled in, so that they answer at once. Accepting comes with booking.
     - Two touches on the month choose a stay, or the « Combien », « Du », « Au » fields. The answer is
       how many pieces are free **over the whole stay**: a lot out on one of the days does not count.
     - When enough are free, « Demander » leads to the message, already written and editable. When
@@ -785,7 +785,7 @@ number, a colour, a date.
 ## V1.5 — Search
 
 From the [search audit](../search-audit/) of December 2026: 31 of 41 trial searches found nothing.
-[ADR 0046](../../adr/0046-word-search-in-postgresql/). Booking moves to V1.6 (2026-12-22).
+[ADR 0046](../../adr/0046-word-search-in-postgresql/). Booking is put off (2026-12-22).
 
 - **US-1.5.1 Type as I speak.** As a member, I want « enceintes », « micro shure », « barnum 3x6 » or
   « barnun » to find the item, so that I need not guess how it was written.
@@ -815,6 +815,16 @@ From the [search audit](../search-audit/) of December 2026: 31 of 41 trial searc
 - **US-1.5.6 Lots and collectifs too.** As a member, I want the lots I manage and the collectifs whose
   name I typed above the items, so that one search is enough.
 
+## V1.6 — Fewer pages, less text
+
+The four choices left open by the interface audit, decided on 2026-12-23
+([ADR 0047](../../adr/0047-fewer-pages-no-field-hints/)).
+
+- **US-1.6.1 Read labels only.** As anyone filling a form, I want no explanation around the fields, so
+  that I see the fields.
+    - No hint under a field nor behind an icon, on any page. One comes back only with the
+      maintainer's explicit approval.
+
 ## Open points
 
 | Story     | Question                                         | Proposal                                                                     |
@@ -822,7 +832,7 @@ From the [search audit](../search-audit/) of December 2026: 31 of 41 trial searc
 | US-1.0.5  | What happens to a leaving person's items?        | decided: given to a collectif only by an explicit choice; the others deleted (2026-12-16) |
 | US-0.11.7 | Export format once items have pieces?            | decided: one line per item, place and condition; labels in a column (2026-12-15) |
 | US-0.11.5 | Who manages a collectif's kits?                  | as for its items: its members and responsibles                               |
-| V1.6      | Who books kits for a collectif?                  | decided: any member of the collectif (2026-12-13)                            |
+| Booking   | Who books kits for a collectif?                  | decided: any member of the collectif (2026-12-13)                            |
 | V1.3      | Can a share let another collectif edit an item?  | decided: no; shares grant seeing or borrowing (2026-12-14)                   |
 | V1.2      | How is the models catalogue fed and kept clean?  | decided: anyone proposes by typing; moderators and admins validate and merge (2026-12-20) |
 | V1.4      | How early must a kit be requested?               | decided: a notice period per owner (collectif or person), not per kit        |

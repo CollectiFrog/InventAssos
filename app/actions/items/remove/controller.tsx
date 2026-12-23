@@ -69,7 +69,6 @@ function DeleteItemPage(handle: Handle<DeletePageProps>) {
               error={error}
               required
               maxLength={maxMessage}
-              hint="Envoyé par e-mail au propriétaire : expliquez pourquoi le matériel est supprimé."
             />
           ) : null}
           <p class="actions">
