@@ -90,6 +90,20 @@ export async function searchActiveCollectifs(db: Database, query = ''): Promise<
   return ids.flatMap((id) => byId.get(id) ?? [])
 }
 
+/** Active collectifs whose name holds every word (US-1.5.6). */
+export async function searchCollectifNames(
+  db: Database,
+  query: string,
+  limit: number,
+): Promise<{ slug: string; name: string }[]> {
+  const result = await db.exec(sql`
+    select slug, name from collectifs
+    where status = 'active' and ${holdsWords(sql`name`, await readWords(db, query))}
+    order by inv_fold(name), id limit ${limit}
+  `)
+  return (result.rows ?? []).map((row) => ({ slug: String(row.slug), name: String(row.name) }))
+}
+
 /** Pending requests made by one person. */
 export async function listPendingRequestsBy(db: Database, userId: string): Promise<Collectif[]> {
   return db.findMany(collectifs, {

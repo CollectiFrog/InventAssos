@@ -62,7 +62,9 @@ export interface ItemTableProps {
 export function itemHref(itemId: string, results?: StayResults): string {
   const path = routes.items.show.href({ itemId })
   if (!results?.byItem.has(itemId)) return path
-  return `${path}?${new URLSearchParams({ du: results.stay.first, au: results.stay.last })}`
+  const query = new URLSearchParams({ du: results.stay.first, au: results.stay.last })
+  if (results.quantity) query.set('combien', String(results.quantity))
+  return `${path}?${query}`
 }
 
 /**

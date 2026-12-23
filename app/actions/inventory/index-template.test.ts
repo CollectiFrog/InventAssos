@@ -78,12 +78,15 @@ describe('Rechercher and a collectif’s equipment as dense tables (US-0.7.13)',
   })
 
   it('lists the active filters, each removable, keeping the others and the sort', async () => {
-    const html = await search('?q=o&categorie=sound&tri=-nom&page=1')
+    const html = await search('?q=rennes&categorie=sound&tri=-nom&page=1')
     assert.match(
       html,
-      /<a href="\/inventaire\?categorie=sound&amp;tri=-nom"[^>]*class="chip">« o »/,
+      /<a href="\/inventaire\?categorie=sound&amp;tri=-nom"[^>]*class="chip">« rennes »/,
     )
-    assert.match(html, /<a href="\/inventaire\?q=o&amp;tri=-nom"[^>]*class="chip">Catégorie : Son/)
+    assert.match(
+      html,
+      /<a href="\/inventaire\?q=rennes&amp;tri=-nom"[^>]*class="chip">Catégorie : Son/,
+    )
     assert.match(html, /<a href="\/inventaire\?tri=-nom">Tout effacer<\/a>/)
     assert.match(html, /<option value="-nom" selected>/)
   })
@@ -96,23 +99,23 @@ describe('Rechercher and a collectif’s equipment as dense tables (US-0.7.13)',
   })
 
   it('applies a filter in one click and names it on its button (US-0.10.21)', async () => {
-    const html = await search('?q=o&categorie=sound')
+    const html = await search('?q=rennes&categorie=sound')
     const menu =
       /<details class="filter-menu"><summary class="filter-button filter-set">Catégorie : Son<svg/
     assert.match(html, menu)
     // Each choice keeps the words typed; « Toutes » removes the filter.
-    assert.match(html, /<a href="\/inventaire\?q=o&amp;categorie=lighting">Lumière/)
-    assert.match(html, /<a href="\/inventaire\?q=o">Toutes les catégories<\/a>/)
-    assert.match(html, /<a href="\/inventaire\?q=o&amp;categorie=sound" aria-current="true">/)
+    assert.match(html, /<a href="\/inventaire\?q=rennes&amp;categorie=lighting">Lumière/)
+    assert.match(html, /<a href="\/inventaire\?q=rennes">Toutes les catégories<\/a>/)
+    assert.match(html, /<a href="\/inventaire\?q=rennes&amp;categorie=sound" aria-current="true">/)
   })
 
   it('offers a phone every choice as closed lists, applied together (ADR 0045)', async () => {
-    const html = await search('?q=o&categorie=sound&tri=quantite')
+    const html = await search('?q=rennes&categorie=sound&tri=quantite')
     const panel = /<details class="search-panel">(.*?)<\/details>/s.exec(html)?.[1] ?? ''
     assert.match(panel, /Filtrer et trier \(1\)/)
     assert.deepEqual(
       [...panel.matchAll(/name="([^"]+)" form="recherche"/g)].map((list) => list[1]),
-      ['du', 'au', 'categorie', 'collectif', 'ville', 'tri', 'vue'],
+      ['du', 'au', 'combien', 'categorie', 'collectif', 'ville', 'tri', 'vue'],
     )
     assert.match(panel, /<option value="quantite" selected>Quantité, croissante</)
   })

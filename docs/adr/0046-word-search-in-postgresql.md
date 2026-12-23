@@ -22,6 +22,7 @@ who gets an item's card must not learn its place, its lots or its pieces by tryi
   that no visible item holds: a right spelling never brings lookalikes.
 - **Order.** A word is worth more in the name than in the model, then the category, city, owner or
   lot, then the description or place. The sum ranks; a column chosen by the person wins.
+- **Nothing found**: the items that hold the most words, said to be near.
 - **Synonyms** are groups of words that moderators edit; they widen a search but rank after.
 - **Visibility first.** The query starts from the items the person may see; labels, serial numbers,
   lots and places are read only where they see the item itself.

@@ -224,7 +224,7 @@ computers.
     - A category has a fixed key and a French name; names are unique.
     - A category still used by items cannot be deleted: its items are first moved to another
       category; an unused one can be deleted.
-    - Changes show at once in the add form and the search filters; each change is logged (IDs only).
+    - Changes show at once in the add form, and in the search filters once an item uses them; each change is logged (IDs only).
     - One level for now; the data model keeps `parent_id` so that sub-categories can follow.
 - **US-0.7.11 Inventory within collectifs.** As a collectif, I want our equipment seen only by our
   responsibles and members, so that we keep our inventory among ourselves until we choose to share
@@ -801,6 +801,16 @@ From the [search audit](../search-audit/) of December 2026: 31 of 41 trial searc
     - Administration › Catalogue › « Synonymes de la recherche »: one group per line, both ways, or
       « sono : enceinte, ampli » from the first word only. A starting list comes with V1.5.
     - What matches only through a synonym comes after, under « Proches de votre recherche ».
+- **US-1.5.4 Never a dead end.** As a member, I want the nearest items when nothing holds all my words,
+  and to know when my filters hide the answer, so that I go on searching.
+    - « 2 objets sans les filtres » is a link; below, the items that hold the most words.
+- **US-1.5.5 Narrow to what I need.** As a member, I want to filter by condition and to say how many I
+  need, so that I skip what cannot do.
+    - « Au moins 6 »: fewer pieces, or fewer free over the dates, are hidden; an item whose owner does
+      not show its availability stays, with « ? ». Dates alone still hide nothing (US-1.4.6).
+    - The counts of the menus follow the words and the other filters; empty choices are not offered.
+- **US-1.5.6 Lots and collectifs too.** As a member, I want the lots I manage and the collectifs whose
+  name I typed above the items, so that one search is enough.
 
 ## Open points
 

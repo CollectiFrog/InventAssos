@@ -324,6 +324,11 @@ export function canSeeKit(actor: Actor, kit: KitAccess): boolean {
   return canManageKit(actor, kit) || isActiveStaff(actor)
 }
 
+/** The owners whose kits `canSeeKit` shows to the actor, for a listing. */
+export function kitOwnersOf(actor: CurrentUser): string[] | 'all' {
+  return isActiveStaff(actor) ? 'all' : [actor.id, ...actor.memberCollectifIds]
+}
+
 /**
  * "Choose whether an owner's items show their availability, note or remove their outings"
  * (US-1.4.1, US-1.4.2): whoever manages the owner's kits. A place's keeper does not, nor a moderator.
