@@ -40,7 +40,8 @@ Remix 3 is **not** React, Remix v2 or React Router. Never write hooks, loaders, 
 A component is `function Name(handle: Handle<Props>) { return () => <jsx/> }`: setup once, then a
 render function. Read props from `handle.props` inside render. Pages render inside `<Layout>`.
 Attributes are HTML names (`class`, `for`). Preset a `<select>` with its own `defaultValue`, not
-with `selected` on an option. No client JavaScript (ADR 0015).
+with `selected` on an option. No client JavaScript (ADR 0015); the only script is
+`public/photo-preview.js`, and another needs its own ADR (ADR 0049).
 
 ## Tests
 

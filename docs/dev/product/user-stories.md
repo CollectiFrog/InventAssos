@@ -867,6 +867,7 @@ The four choices left open by the interface audit, decided on 2026-12-23
   corner, so that nothing is written twice around it.
     - A pencil changes it, a bin removes it; without a photo, a « + » adds one.
     - To be removed, it fades and the bin becomes « Garder »; nothing is deleted before « Enregistrer ».
+    - The chosen photo shows at once, before « Enregistrer » ([ADR 0049](../../adr/0049-one-script-photo-preview/)).
 
 ## Open points
 

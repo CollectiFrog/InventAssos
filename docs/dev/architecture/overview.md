@@ -47,7 +47,7 @@ controller action matched in `app/routes.ts` → a `Response`. `createAppRouter(
 services (database, mailer, settings, session secret), so tests build the same router with test
 doubles (`test/app.ts`).
 
-Middleware order: security headers and CSP → static files → database, mailer, settings on the context → session
+Middleware order: security headers and CSP (no script, but one on an item's form: ADR 0049) → static files → database, mailer, settings on the context → session
 (PostgreSQL, ADR 0017) → current user (`context.currentUser`) → inactive-account gate → form data
 → CSRF check on unsafe methods → renderer.
 
@@ -96,6 +96,7 @@ session secret, `PLATFORM_ADMIN_EMAILS`, the photo store (from V0.12). No deploy
 | Migrations              | [0013](../../adr/0013-sql-migrations-at-startup/)                                                                     |
 | Lint and format         | [0014](../../adr/0014-lint-and-format-with-biome/)                                                                    |
 | Server-rendered HTML    | [0015](../../adr/0015-server-rendered-html/)                                                                          |
+| One script              | [0049](../../adr/0049-one-script-photo-preview/)                                                                      |
 | E-mail                  | [0016](../../adr/0016-mail-through-nodemailer/)                                                                       |
 | Sessions                | [0017](../../adr/0017-sessions-in-postgresql/)                                                                        |
 | Rate limits             | [0018](../../adr/0018-rate-limits-in-postgresql/)                                                                     |

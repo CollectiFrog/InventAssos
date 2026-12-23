@@ -177,6 +177,30 @@ describe('item photo (US-0.12.1)', () => {
     assert.notEqual(await findItemPhoto(db, item.id), null)
   })
 
+  it('allows its one script on the form, by a nonce made for each page (ADR 0049)', async () => {
+    const policyOf = (response: { headers: Headers }) =>
+      response.headers.get('Content-Security-Policy') ?? ''
+    const seen = new Set<string>()
+    for (const form of [page(), routes.items.create.index.href()]) {
+      const response = await rita.get(form)
+      const nonce = /script-src 'nonce-([^']+)'(?:;|$)/.exec(policyOf(response))?.[1] ?? ''
+      assert.ok(nonce, form)
+      assert.match(policyOf(response), /img-src 'self' blob:/)
+      assert.deepEqual(
+        response.text.match(/<script[^>]*>/g),
+        [`<script type="module" src="/photo-preview.js" nonce="${nonce}">`],
+        form,
+      )
+      seen.add(nonce)
+    }
+    assert.equal(seen.size, 2)
+    for (const other of [routes.items.show.href({ itemId: item.id }), routes.items.index.href()]) {
+      const response = await rita.get(other)
+      assert.doesNotMatch(policyOf(response), /script-src|blob:/, other)
+      assert.doesNotMatch(response.text, /<script/, other)
+    }
+  })
+
   it('refuses a file that is not a photo, and explains why', async () => {
     const file = new File(['hello'], 'photo.jpg', { type: 'image/jpeg' })
     const response = await upload(rita, file, { name: 'Console 16 voies' })
@@ -254,7 +278,9 @@ describe('item photo (US-0.12.1)', () => {
     )
     const editPage = (await client.get(page())).text
     assert.match(editPage, /id="fiche"/)
-    assert.doesNotMatch(editPage, /type="file"/)
+    assert.doesNotMatch(editPage, /type="file"|<script/)
+    const addPage = (await client.get(routes.items.create.index.href())).text
+    assert.doesNotMatch(addPage, /type="file"|<script/)
   })
 
   it('shows the small photo on grid cards, a placeholder without one, and none in the list', async () => {

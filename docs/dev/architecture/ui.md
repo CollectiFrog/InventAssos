@@ -25,7 +25,8 @@ Pages and copy are in French; this page uses their French names.
    equipment and what they hold — and the search adds what others shared with them, as a card
    without the place ([ADR 0043](../../adr/0043-sharing-beyond-collectifs/)).
 7. **Plain French**, the words of the field ("Mon matériel", "Appartient à", "Lieu"), the same on every page.
-8. **No client JavaScript, accessible**: plain links and forms (ADR 0015), WCAG AA.
+8. **No client JavaScript, accessible**: plain links and forms (ADR 0015), WCAG AA. One exception: the
+   preview of a chosen photo ([ADR 0049](../../adr/0049-one-script-photo-preview/)).
 
 ## Site map
 

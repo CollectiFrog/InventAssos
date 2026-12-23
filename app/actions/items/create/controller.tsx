@@ -1,3 +1,4 @@
+import { getCspNonce } from 'remix/middleware/csp'
 import { getCsrfToken } from 'remix/middleware/csrf'
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
@@ -84,7 +85,8 @@ async function renderForm(
       locations={[...existing, { value: newLocationChoice, label: 'Un nouveau lieu' }]}
       locationOwners={await ownerOptionsFor(db, actor)}
       owners={await ownerOptions(db, actor)}
-      photos={context.photos !== undefined}
+      photos={Boolean(context.photos)}
+      nonce={getCspNonce(context)}
       continued={context.url.searchParams.has('categorie')}
     />,
     { status: errors ? 400 : 200 },
