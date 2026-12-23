@@ -48,6 +48,9 @@ export function CataloguePage(handle: Handle<CataloguePageProps>) {
           {models.length} modèle{models.length > 1 ? 's' : ''}
           {proposed > 0 ? `, dont ${proposed} à valider` : ''}.
         </p>
+        <p>
+          <a href={routes.admin.catalogue.synonyms.href()}>Synonymes de la recherche</a>
+        </p>
         {models.length === 0 ? (
           <p>Aucun modèle.</p>
         ) : (

@@ -17,6 +17,7 @@ import type { CurrentUser } from '../../middleware/current-user.ts'
 import type { AppContext } from '../../middleware/index.ts'
 import { canManageAvailability, canSeeAgenda, canSeeFreeDays } from '../../permissions.ts'
 import { routes } from '../../routes.ts'
+import { safeReturnPath } from '../return-path.ts'
 import { agendaHref } from './agenda.ts'
 import { readStay } from './stay.ts'
 
@@ -58,6 +59,13 @@ export interface FreeDays {
   noteHref: string | null
   /** The owner's agenda, for those who may see it. */
   agendaHref: string | null
+  /** Where « Retour » leads, kept from one choice of days to the next. */
+  back: string | null
+}
+
+/** « Retour » as the page was opened: choosing days on it must not lose the search left. */
+export function keptBack(context: AppContext): string | null {
+  return safeReturnPath(context.url.searchParams.get('retour'))
 }
 
 /** Loads the block for an item; null when it does not show when it is free. */
@@ -65,6 +73,7 @@ export async function loadFreeDays(
   context: AppContext,
   actor: CurrentUser,
   item: ItemDetails,
+  back: string | null = null,
 ): Promise<FreeDays | null> {
   if (!canSeeFreeDays(actor, item)) return null
   const { db } = context
@@ -104,6 +113,7 @@ export async function loadFreeDays(
       next.set('du', first)
       next.set('au', last)
     }
+    if (back) next.set('retour', back)
     return `${routes.items.show.href({ itemId: item.id })}?${next}#disponibilite`
   }
   const owner = { ownerCollectifId: item.owner_collectif_id, ownerUserId: item.owner_user_id }
@@ -142,6 +152,7 @@ export async function loadFreeDays(
         ? agendaHref(place, { note: stay })
         : null,
     agendaHref: opensAgenda ? agendaHref(place) : null,
+    back,
   }
 }
 

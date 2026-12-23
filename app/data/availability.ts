@@ -131,6 +131,21 @@ export async function countFree(
   return free
 }
 
+/** Items that show their availability and have fewer than `quantity` pieces free over these days. */
+export async function listShortItems(
+  db: Database,
+  quantity: number,
+  first: Day,
+  last: Day,
+): Promise<string[]> {
+  const result = await db.exec(sql`
+    select id from items where shows_availability and archived_at is null
+  `)
+  const ids = (result.rows ?? []).map((row) => String(row.id))
+  const free = await countFree(db, ids, first, last)
+  return ids.filter((id) => (free.get(id) ?? 0) < quantity)
+}
+
 /** An owner's item in the agenda: its pieces by kit, then those outside any kit. */
 export interface AgendaItem {
   id: string

@@ -16,14 +16,16 @@ import {
   modelName,
   updateModel,
 } from '../../../data/models.ts'
+import { listSynonyms, lockSynonyms, saveSynonyms } from '../../../data/synonyms.ts'
 import type { AppContext } from '../../../middleware/index.ts'
-import { canCurateModels } from '../../../permissions.ts'
+import { canCurateModels, canEditSynonyms } from '../../../permissions.ts'
 import { routes } from '../../../routes.ts'
 import type { FieldErrors } from '../../../ui/form.tsx'
 import { formValue, hasControlCharacter } from '../../../validation.ts'
 import { forbidden, notFound, requireUser } from '../../guards.tsx'
 import { viewerOf } from '../../viewer.ts'
 import { CataloguePage, ModelEditPage, modelFormValues } from './catalogue-pages.tsx'
+import { parseSynonyms, SynonymsPage, writeSynonyms } from './synonyms-page.tsx'
 
 const fieldNames = [
   'brand',
@@ -101,6 +103,11 @@ async function load(context: AppContext, modelId: string) {
   return { actor, model }
 }
 
+/** Whether two texts are the same, whatever the line ends a browser sends. */
+function sameText(one: string, other: string): boolean {
+  return one.replace(/\r\n?/g, '\n').trim() === other.trim()
+}
+
 async function renderEdit(
   context: AppContext,
   model: CatalogueModel,
@@ -135,6 +142,66 @@ export default createController(routes.admin.catalogue, {
           query={query}
         />,
       )
+    },
+
+    async synonyms(context) {
+      const actor = requireUser(context)
+      if (actor instanceof Response) return actor
+      if (!canEditSynonyms(actor)) return forbidden(context)
+      const text = writeSynonyms(await listSynonyms(context.db))
+      return context.render(
+        <SynonymsPage
+          viewer={viewerOf(context)}
+          csrfToken={getCsrfToken(context)}
+          text={text}
+          before={text}
+        />,
+      )
+    },
+
+    async saveSynonyms(context) {
+      const actor = requireUser(context)
+      if (actor instanceof Response) return actor
+      if (!canEditSynonyms(actor)) return forbidden(context)
+      const { db, formData, session } = context
+      const text = formValue(formData, 'groupes')
+      const before = formValue(formData, 'avant')
+      const refuse = (error: string, before: string) =>
+        context.render(
+          <SynonymsPage
+            viewer={viewerOf(context)}
+            csrfToken={getCsrfToken(context)}
+            text={text}
+            before={before}
+            error={error}
+          />,
+          { status: 400 },
+        )
+      const parsed = parseSynonyms(text)
+      if ('error' in parsed) return refuse(parsed.error, before)
+      const changed = await db.transaction(async (tx) => {
+        // Someone else saved meanwhile: this list would undo theirs.
+        await lockSynonyms(tx)
+        const current = writeSynonyms(await listSynonyms(tx))
+        if (!sameText(before, current)) return current
+        await saveSynonyms(tx, parsed.groups)
+        await logAction(tx, {
+          actorId: actor.id,
+          action: 'synonyms.changed',
+          entity: 'platform',
+          entityId: 'synonyms',
+          payload: { count: parsed.groups.length },
+        })
+        return null
+      })
+      if (changed !== null) {
+        return refuse(
+          'La liste a changé entre-temps. Vérifiez la vôtre, puis enregistrez à nouveau.',
+          changed,
+        )
+      }
+      session.flash('notice', 'Synonymes enregistrés.')
+      return redirect(routes.admin.catalogue.synonyms.href(), 303)
     },
 
     async show(context) {

@@ -62,7 +62,9 @@ describe('manage categories (US-0.7.10)', () => {
       (await rita.get(routes.items.create.index.href())).text,
       /<option value="instruments-de-musique">Instruments de musique<\/option>/,
     )
-    assert.match((await rita.get(routes.inventory.index.href())).text, /Instruments de musique/)
+    // The search offers it once an item uses it (US-1.5.5).
+    const search = (await rita.get(routes.inventory.index.href())).text
+    assert.doesNotMatch(search, /Instruments de musique/)
     const [entry] = await listEntityHistory(db, 'category', 'instruments-de-musique')
     assert.equal(entry?.action, 'category.created')
     assert.doesNotMatch(JSON.stringify(entry), /Instruments/)

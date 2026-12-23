@@ -9,6 +9,7 @@ import { openTestDatabase, resetDatabase } from '../../test/database.ts'
 import { createTestItem } from '../../test/items.ts'
 import { createTestLocation } from '../../test/locations.ts'
 import { createActiveUser } from '../../test/users.ts'
+import { setItemTracking } from '../data/availability.ts'
 import type { Item, Location } from '../data/tables.ts'
 import { routes } from '../routes.ts'
 
@@ -76,6 +77,23 @@ describe('breadcrumb on computers, « Retour » on phones (US-0.7.13)', () => {
     const url = routes.items.show.href({ itemId: deck.id })
     const fromSearch = await rita.get(url, { Referer: `${testOrigin}/inventaire?q=con&tri=ville` })
     assert.equal(back(fromSearch.text), '/inventaire?q=con&amp;tri=ville')
+  })
+
+  it('keeps the search while days are chosen on the item, and never leaves the site', async () => {
+    await setItemTracking(db, deck.id, true)
+    const url = routes.items.show.href({ itemId: deck.id })
+    const search = '/inventaire?q=con&tri=ville'
+    const opened = (await rita.get(url, { Referer: testOrigin + search })).text
+    const day =
+      /href="([^"#]+)#disponibilite"[^>]*class="day-all"/
+        .exec(opened)?.[1]
+        ?.replaceAll('&amp;', '&') ?? ''
+    const chosen = (await rita.get(day, { Referer: testOrigin + url })).text
+    assert.equal(back(chosen), search.replace('&', '&amp;'))
+    for (const evil of ['https://evil.example/', '//evil.example/', '/\\evil.example']) {
+      const html = (await rita.get(`${url}?${new URLSearchParams({ retour: evil })}`)).text
+      assert.doesNotMatch(html, /evil/)
+    }
   })
 
   it('never reopens a form: it goes to the parent page', async () => {

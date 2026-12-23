@@ -1,11 +1,12 @@
 // Data access for items and categories: the only module that reads or writes them.
-import { type Database, sql } from 'remix/data-table'
+import { type Database, rawSql, sql } from 'remix/data-table'
 
 import { isUuid } from './ids.ts'
 import { ownerIdOf } from './locations.ts'
 import { syncItemModels } from './models.ts'
-import { likeLiteral } from './search.ts'
+import { holdsTerm, readWords, typoScore, wordScore } from './search.ts'
 import { sqlArray } from './sql-array.ts'
+import { readTerms, type SearchTerm } from './synonyms.ts'
 import { type Item, type ItemCondition, items } from './tables.ts'
 import {
   addPieces,
@@ -353,8 +354,15 @@ const summaryJoins = sql`
   ${itemOwnerJoins}
 `
 
-/** Columns a list of items can be sorted by (`?tri=`, US-0.7.13). */
-export const itemSortColumns = ['nom', 'categorie', 'quantite', 'ville', 'proprietaire'] as const
+/** What a list of items can be sorted by (`?tri=`, US-0.7.13); « pertinence » needs words. */
+export const itemSortColumns = [
+  'nom',
+  'categorie',
+  'quantite',
+  'ville',
+  'proprietaire',
+  'pertinence',
+] as const
 
 /** One column, ascending or descending; ties are broken by name. */
 export interface ItemSort {
@@ -363,17 +371,20 @@ export interface ItemSort {
 }
 
 /** The ORDER BY of a sort, from a fixed list of expressions: never text from the URL. */
-function orderBy(sort: ItemSort = { column: 'nom', descending: false }) {
+function orderBy(sort: ItemSort = { column: 'nom', descending: false }, ranked = false) {
   const expression = {
     nom: sql`inv_fold(i.name)`,
     categorie: sql`cat.position`,
     quantite: sql`st.quantity`,
     ville: sql`inv_fold(l.city)`,
     proprietaire: sql`inv_fold(coalesce(oc.name, ou.name))`,
+    // Only `listInventory` ranks; the other lists fall back to the name.
+    pertinence: ranked ? sql`h.score desc` : sql`inv_fold(i.name)`,
   }[sort.column]
+  const first = ranked ? sql`h.near,` : sql``
   return sort.descending
-    ? sql`order by ${expression} desc, inv_fold(i.name), i.id`
-    : sql`order by ${expression}, inv_fold(i.name), i.id`
+    ? sql`order by ${first} ${expression} desc, inv_fold(i.name), i.id`
+    : sql`order by ${first} ${expression}, inv_fold(i.name), i.id`
 }
 
 /** Whose point of view a listing takes; built by `itemScopeOf` in app/permissions.ts. */
@@ -599,10 +610,20 @@ export async function deleteItem(db: Database, itemId: string): Promise<void> {
   await db.exec(sql`delete from items where id = ${itemId}`)
 }
 
+/** How many items each choice of a filter would show, the other filters kept (US-1.5.5). */
+export interface InventoryCounts {
+  byCategory: Map<string, number>
+  byCity: Map<string, number>
+  byCondition: Map<string, number>
+}
+
 /** One page of the active inventory, and how many items match in total. */
 export interface InventoryPage {
   items: ItemSummary[]
   total: number
+  /** How many of `items`, the last ones, only resemble what was searched (US-1.5.3). */
+  near: number
+  counts: InventoryCounts
 }
 
 /** Search and filters of the inventory (US-0.6.2); empty values mean "any". */
@@ -611,9 +632,137 @@ export interface InventoryFilters {
   categoryId?: string
   collectifId?: string
   city?: string
+  condition?: ItemCondition
+  /** At least this many pieces (US-1.5.5). */
+  quantity?: number
+  /** Items known not to have enough free pieces over the dates searched. */
+  withoutIds?: readonly string[]
 }
 
-/** Active items the scope may see, by name, one page at a time (US-0.6.2, US-0.7.11). */
+/** What each part of an item is worth when a word is found there (US-1.5.2). */
+const weights = { name: 10, model: 7, about: 4, rest: 2 }
+
+/**
+ * `hits` (id, score, near, full_access, and the choices of the filters that show counts): the active
+ * items the scope may see or gets the card of, that match every word and the filters without counts.
+ * Whoever gets a card is searched on what it shows: never the reference, the description, the labels,
+ * serial numbers, lots nor places (US-1.3.4). A typo is accepted only for a word that no item holds
+ * and no synonym knows; what matches through a typo or a synonym is `near`. `loose` keeps instead
+ * the items that hold the most terms, all `near` (US-1.5.4).
+ */
+function inventoryHits(
+  scope: ItemScope,
+  filters: InventoryFilters,
+  terms: readonly SearchTerm[],
+  loose: boolean,
+) {
+  const where = sql`i.archived_at is null and (vis.full_access or ${sharedIn(scope)})`
+  let kept = sql`true`
+  if (filters.collectifId) kept = sql`${kept} and i.owner_id = ${filters.collectifId}::uuid`
+  if (filters.quantity) kept = sql`${kept} and st.quantity >= ${filters.quantity}`
+  if (filters.withoutIds?.length) {
+    kept = sql`${kept} and i.id <> all(${sqlArray(filters.withoutIds)}::uuid[])`
+  }
+  const choices = sql`i.category_id, l.city, st.condition`
+  const from = sql`
+    from items i ${summaryJoins}
+    cross join lateral (select ${visibleIn(scope)} as full_access) vis
+  `
+  if (terms.length === 0) {
+    return sql`hits as (
+      select i.id, 0::numeric as score, false as near, vis.full_access, ${choices}
+      ${from} where ${where} and ${kept}
+    )`
+  }
+  const texts = [
+    { text: sql`t.name`, weight: weights.name },
+    { text: sql`t.model`, weight: weights.model },
+    { text: sql`t.about`, weight: weights.about },
+    { text: sql`t.rest`, weight: weights.rest },
+  ]
+  let columns = sql``
+  let maxima = sql``
+  let every = sql`true`
+  let score = sql`0`
+  let near = sql`false`
+  let count = sql`0`
+  let n = 0
+  terms.forEach((term, index) => {
+    const synonym = rawSql(`synonym_${index}`)
+    let held = sql`true`
+    let exact = sql`true`
+    for (const word of term.words) {
+      const [found, typo, any] = columnNames(++n)
+      columns = sql`${columns}, ${wordScore(texts, word)} as ${found},
+        ${term.others.length > 0 ? sql`0::numeric` : typoScore(sql`(t.name || ' ' || t.model)`, word)}
+          as ${typo}`
+      maxima = sql`${maxima}, max(${found}) over () as ${any}`
+      held = sql`${held} and (${found} > 0 or (${any} = 0 and ${typo} > 0))`
+      exact = sql`${exact} and ${found} > 0`
+      score = sql`${score} + ${found} + ${typo}`
+    }
+    columns = sql`${columns},
+      ${holdsTerm(sql`(t.name || ' | ' || t.model)`, term.others)} as ${synonym}`
+    every = sql`${every} and (${synonym} or (${held}))`
+    near = sql`${near} or not (${exact})`
+    count = sql`${count} + (${synonym} or (${held}))::int`
+  })
+  // Materialised: each text is folded once, not once per comparison.
+  return sql`texts as materialized (
+    select i.id, vis.full_access, ${choices}, (${kept}) as kept,
+      search_fold(i.name) as name,
+      search_fold(concat_ws('|', i.brand, m.product_line, i.model,
+        case when vis.full_access then i.ref end, pieces.marks)) as model,
+      search_fold(concat_ws('|', cat.name, l.city, coalesce(oc.name, ou.name), pieces.lots)) as about,
+      search_fold(concat_ws('|',
+        case when vis.full_access then i.description end, pieces.places)) as rest
+    ${from}
+    left join models m on m.id = i.model_id
+    left join lateral (
+      select string_agg(concat_ws('|', u.label, u.serial_number), '|') as marks,
+        string_agg(distinct k.label, '|') as lots, string_agg(distinct pl.name, '|') as places
+      from item_units u join locations pl on pl.id = u.location_id
+        left join kits k on k.id = u.kit_id
+      where vis.full_access and u.item_id = i.id and u.retired_at is null
+    ) pieces on true
+    where ${where}
+  ), scored as materialized (
+    select t.id, t.full_access, t.category_id, t.city, t.condition, t.kept ${columns} from texts t
+  ), known as materialized (select scored.* ${maxima} from scored
+  ), counted as (
+    select known.*, ${count} as held from known
+    where kept and ${loose ? chosenOf(filters) : sql`true`}
+  ), hits as (
+    select id, ${score} as score, ${loose ? sql`true` : near} as near, full_access,
+      category_id, city, condition
+    from counted
+    where ${loose ? sql`held > 0 and held = (select max(held) from counted)` : every}
+  )`
+}
+
+/** The filters whose menus show counts, each over the columns of `hits`. */
+function choicesOf(filters: InventoryFilters) {
+  return {
+    category: filters.categoryId ? sql`category_id = ${filters.categoryId}` : sql`true`,
+    city: filters.city ? sql`inv_fold(city) = inv_fold(${filters.city})` : sql`true`,
+    condition: filters.condition ? sql`condition = ${filters.condition}` : sql`true`,
+  }
+}
+
+function chosenOf(filters: InventoryFilters) {
+  const { category, city, condition } = choicesOf(filters)
+  return sql`(${category} and ${city} and ${condition})`
+}
+
+/** The columns of the nth word: found, close to a typo, best of all items. */
+function columnNames(n: number) {
+  return [rawSql(`found_${n}`), rawSql(`typo_${n}`), rawSql(`any_${n}`)] as const
+}
+
+/**
+ * Active items the scope may see, one page at a time (US-0.6.2, US-0.7.11, US-1.5.1). `loose`: those
+ * that hold the most words, for when none holds them all.
+ */
 export async function listInventory(
   db: Database,
   options: {
@@ -622,50 +771,60 @@ export async function listInventory(
     pageSize: number
     filters?: InventoryFilters
     sort?: ItemSort
+    loose?: boolean
   },
 ): Promise<InventoryPage> {
-  const f = options.filters ?? {}
-  // Shared items too (US-1.3.4): a card each, without the place.
-  const conditions = [
-    sql`i.archived_at is null`,
-    sql`(${visibleIn(options.scope)} or ${sharedIn(options.scope)})`,
-  ]
-  if (f.query) {
-    const wanted = sql`'%' || inv_fold(${likeLiteral(f.query)}) || '%'`
-    // Labels and serial numbers belong to pieces, which only insiders see: never match on them else.
-    conditions.push(sql`(
-      inv_fold(concat_ws(' ', i.name, i.ref, i.brand, i.model, i.description)) like ${wanted}
-      or (${visibleIn(options.scope)} and exists (
-        select 1 from item_units qu
-        where qu.item_id = i.id and qu.retired_at is null
-          and inv_fold(concat_ws(' ', qu.label, qu.serial_number)) like ${wanted}
-      ))
-    )`)
+  const { scope, pageSize, filters = {}, loose = false } = options
+  const words = filters.query ? await readWords(db, filters.query) : []
+  // Something typed without a letter nor a digit names nothing.
+  if (filters.query && words.length === 0) {
+    const none = () => new Map<string, number>()
+    const counts = { byCategory: none(), byCity: none(), byCondition: none() }
+    return { items: [], total: 0, near: 0, counts }
   }
-  if (f.categoryId) conditions.push(sql`i.category_id = ${f.categoryId}`)
-  if (f.collectifId) conditions.push(sql`i.owner_id = ${f.collectifId}::uuid`)
-  if (f.city) conditions.push(sql`inv_fold(l.city) = inv_fold(${f.city})`)
-  let where = sql`where ${conditions[0] ?? sql`true`}`
-  for (const condition of conditions.slice(1)) where = sql`${where} and ${condition}`
-
-  const offset = (Math.max(1, options.page) - 1) * options.pageSize
-  const count = await db.exec(sql`select count(*)::int as n from items i ${summaryJoins} ${where}`)
+  const hits = inventoryHits(scope, filters, await readTerms(db, words), loose)
+  const { category, city, condition } = choicesOf(filters)
+  const offset = (Math.max(1, options.page) - 1) * pageSize
+  // The numbers come on a row of their own, so that a page past the end still knows them.
   const result = await db.exec(sql`
-    select ${summaryColumns}, ${visibleIn(options.scope)} as full_access
-    from items i ${summaryJoins} ${where}
-    ${orderBy(options.sort)}
-    limit ${options.pageSize} offset ${offset}
+    with ${hits},
+    chosen as (select * from hits where ${chosenOf(filters)}),
+    page as (
+      select ${summaryColumns}, h.full_access, h.near,
+        row_number() over (${orderBy(options.sort, true)}) as rank
+      from chosen h join items i on i.id = h.id ${summaryJoins}
+      ${orderBy(options.sort, true)}
+      limit ${pageSize} offset ${offset}
+    )
+    select n.*, page.* from (
+      select (select count(*)::int from chosen) as total,
+        (select json_object_agg(k, n) from (
+          select category_id as k, count(*)::int as n from hits where ${city} and ${condition} group by 1
+        ) c) as by_category,
+        (select json_object_agg(k, n) from (
+          select mode() within group (order by city) as k, count(*)::int as n from hits
+          where ${category} and ${condition} group by inv_fold(city) order by inv_fold(city)
+        ) c) as by_city,
+        (select json_object_agg(k, n) from (
+          select condition as k, count(*)::int as n from hits
+          where condition is not null and ${category} and ${city} group by 1
+        ) c) as by_condition
+    ) n
+    left join page on true order by page.rank
   `)
-  return { items: (result.rows ?? []).map(toSummary), total: Number(count.rows?.[0]?.n ?? 0) }
-}
-
-/** Cities that hold at least one active item the scope may see, for the city filter. */
-export async function listInventoryCities(db: Database, scope: ItemScope): Promise<string[]> {
-  const result = await db.exec(sql`
-    select distinct l.city from items i ${stockJoin} join locations l on l.id = st.location_id
-    where i.archived_at is null and (${visibleIn(scope)} or ${sharedIn(scope)}) order by l.city
-  `)
-  return (result.rows ?? []).map((row) => String(row.city))
+  const rows = result.rows ?? []
+  const found = rows.filter((row) => row.id != null)
+  const toMap = (value: unknown) => new Map(Object.entries((value ?? {}) as Record<string, number>))
+  return {
+    items: found.map(toSummary),
+    total: Number(rows[0]?.total ?? 0),
+    near: found.filter((row) => row.near === true).length,
+    counts: {
+      byCategory: toMap(rows[0]?.by_category),
+      byCity: toMap(rows[0]?.by_city),
+      byCondition: toMap(rows[0]?.by_condition),
+    },
+  }
 }
 
 /** E-mails that receive a contact message about an item: its owner, or the collectif's responsibles. */
@@ -830,21 +989,4 @@ export async function recategorizeItems(
     returning id
   `)
   return (result.rows ?? []).map((row) => String(row.id))
-}
-
-/** How many visible active items each category and each city holds, for the filters' counts. */
-export async function countVisibleItems(
-  db: Database,
-  scope: ItemScope,
-): Promise<{ byCategory: Map<string, number>; byCity: Map<string, number> }> {
-  const visible = sql`from items i ${stockJoin} join locations l on l.id = st.location_id
-    where i.archived_at is null and ${visibleIn(scope)}`
-  const categories = await db.exec(sql`select i.category_id as k, count(*)::int as n ${visible}
-    group by i.category_id`)
-  const cities = await db.exec(
-    sql`select l.city as k, count(*)::int as n ${visible} group by l.city`,
-  )
-  const toMap = (rows: Record<string, unknown>[] | undefined) =>
-    new Map((rows ?? []).map((row) => [String(row.k), Number(row.n)]))
-  return { byCategory: toMap(categories.rows), byCity: toMap(cities.rows) }
 }

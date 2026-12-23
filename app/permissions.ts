@@ -324,6 +324,11 @@ export function canSeeKit(actor: Actor, kit: KitAccess): boolean {
   return canManageKit(actor, kit) || isActiveStaff(actor)
 }
 
+/** The owners whose kits `canSeeKit` shows to the actor, for a listing. */
+export function kitOwnersOf(actor: CurrentUser): string[] | 'all' {
+  return isActiveStaff(actor) ? 'all' : [actor.id, ...actor.memberCollectifIds]
+}
+
 /**
  * "Choose whether an owner's items show their availability, note or remove their outings"
  * (US-1.4.1, US-1.4.2): whoever manages the owner's kits. A place's keeper does not, nor a moderator.
@@ -588,6 +593,11 @@ export function canSeeCatalogue(actor: Actor): boolean {
 
 /** "Validate, correct or merge a catalogue model" (US-1.2.3, US-1.2.4): admin or moderator. */
 export function canCurateModels(actor: Actor): boolean {
+  return isActiveStaff(actor)
+}
+
+/** "Edit the search's synonyms" (US-1.5.3): admin or moderator; they change what everyone finds. */
+export function canEditSynonyms(actor: Actor): boolean {
   return isActiveStaff(actor)
 }
 

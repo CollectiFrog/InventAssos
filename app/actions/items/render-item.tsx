@@ -26,7 +26,7 @@ import {
 import { signedPhotoUrl } from '../../photos/store.ts'
 import { routes } from '../../routes.ts'
 import { itemOwnerAccount } from '../account-target.ts'
-import { askMessage, loadFreeDays } from '../availability/free-days.ts'
+import { askMessage, keptBack, loadFreeDays } from '../availability/free-days.ts'
 import { backHref } from '../back-link.ts'
 import { viewerOf } from '../viewer.ts'
 import { storableLocations } from './choices.ts'
@@ -112,20 +112,23 @@ export async function renderItemPage(
         }
       : null
   const editable = canEditItem(actor, item)
-  const freeDays = await loadFreeDays(context, actor, item)
+  const back =
+    keptBack(context) ??
+    backHref(
+      context,
+      item.ownerSlug
+        ? routes.collectifs.show.href({ slug: item.ownerSlug })
+        : item.owner_user_id === actor.id
+          ? routes.items.index.href()
+          : routes.inventory.index.href(),
+    )
+  const freeDays = await loadFreeDays(context, actor, item, back)
   return context.render(
     <ItemPage
       viewer={viewerOf(context)}
       item={shownTo(actor, item)}
       mine={item.owner_user_id === actor.id}
-      back={backHref(
-        context,
-        item.ownerSlug
-          ? routes.collectifs.show.href({ slug: item.ownerSlug })
-          : item.owner_user_id === actor.id
-            ? routes.items.index.href()
-            : routes.inventory.index.href(),
-      )}
+      back={back}
       canEdit={editable}
       model={item.model_id ? await findModel(db, item.model_id) : null}
       photo={photo}

@@ -3,6 +3,7 @@
 // keep their own texts. Anyone feeds it by typing a pair on an item; moderators validate, correct
 // and merge.
 import { type Database, sql } from 'remix/data-table'
+import { holdsWords, readWords } from './search.ts'
 import { sqlArray } from './sql-array.ts'
 
 export type ModelStatus = 'proposed' | 'validated' | 'merged'
@@ -81,19 +82,19 @@ export async function findModel(db: Database, id: string): Promise<CatalogueMode
 
 /**
  * The catalogue for Administration › Catalogue: proposed models first, then validated ones, by
- * name; merged ones left out. `query` keeps those whose brand, range or model contains it.
+ * name; merged ones left out. `query` keeps those whose brand, range, model or category hold its words.
  */
 export async function listModels(db: Database, query = ''): Promise<CatalogueModel[]> {
-  const q = query.trim()
+  const typed = query.trim()
+  const match = typed
+    ? sql`and ${holdsWords(
+        sql`concat_ws('|', m.brand, m.product_line, m.model, c.name)`,
+        await readWords(db, typed),
+      )}`
+    : sql``
   const result = await db.exec(sql`
     select ${modelColumns} from models m join categories c on c.id = m.category_id
-    where m.status <> 'merged'
-      ${
-        q === ''
-          ? sql``
-          : sql`and inv_fold(coalesce(m.brand, '') || ' ' || coalesce(m.product_line, '') || ' ' || m.model)
-                  like '%' || inv_fold(${q}) || '%'`
-      }
+    where m.status <> 'merged' ${match}
     order by m.status = 'validated', inv_fold(coalesce(m.brand, '')), inv_fold(m.model)
     limit 500
   `)

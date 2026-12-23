@@ -48,7 +48,7 @@ visibility. Open source (MIT), self-hosted.
 
 ## Boundaries
 
-- Availability from V1.4 is off by default, item by item (ADR 0044). No bookings before V1.5: users
+- Availability from V1.4 is off by default, item by item (ADR 0044). No bookings before V1.6: users
   write to the owner, or call them.
 - Sharing from V1.3 is a card only (ADR 0043): outsiders never see the place, the pieces or the
   history; every validated user sees the collectifs directory (name, city, description).

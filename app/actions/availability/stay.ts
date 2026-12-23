@@ -30,6 +30,7 @@ export async function loadStayResults(
   items: readonly ItemSummary[],
   stay: Stay,
   now: Day,
+  quantity?: number,
 ): Promise<StayResults> {
   const early = addDays(stay.first, -3)
   const days = daysFrom(early < now ? now : early, stripDays)
@@ -41,5 +42,5 @@ export async function loadStayResults(
   for (const [id, { total, free }] of perDay) {
     byItem.set(id, { total, perDay: free, free: over.get(id) ?? 0 })
   }
-  return { stay, days, byItem }
+  return { stay, quantity, days, byItem }
 }

@@ -33,7 +33,8 @@ Everything after is a future feature.
 | V1.2     | Shared catalogue of models: a brand + model typed on an item joins it, moderators validate and merge, a simple sheet per model (US-1.2.1 to US-1.2.4)                                                                                                     | the same model is named once, whatever the collectif                                              |
 | V1.3     | Sharing: private by default; a collectif opens its equipment to chosen partners or everyone, an item keeps its own setting, a person chooses for theirs; outsiders get a card without the place; an item and its pieces on one page (US-1.3.1 to US-1.3.7, [ADR 0043](../../adr/0043-sharing-beyond-collectifs/))| a shared item is found by search and contacted, its place never shown                             |
 | V1.4     | Availability: off by default, turned on item by item; an agenda of outings as a view of the equipment list; free days on the item page; search with optional dates (US-1.4.1 to US-1.4.6, [ADR 0044](../../adr/0044-availability-and-outings/)); compact phone screens (US-1.4.7 to US-1.4.10, [ADR 0045](../../adr/0045-compact-phone-and-action-menu/)) | the owner notes an outing, and others see the days left |
-| V1.5     | Booking: a collectif's member asks for kits over dates; check-out records their content, return lists what is missing                                                                                                                                     | future feature                                                                                    |
+| V1.5     | Search: words in any order, plurals, sizes and typos, best answers first; synonyms kept by moderators; nearest items instead of an empty page, filters on the condition and the quantity (US-1.5.1 to US-1.5.6, [ADR 0046](../../adr/0046-word-search-in-postgresql/)) | « enceintes », « micro shure » and « barnun » find what they mean |
+| V1.6     | Booking: a collectif's member asks for kits over dates; check-out records their content, return lists what is missing                                                                                                                                     | future feature                                                                                    |
 | V2       | Interface overhaul: one consistent UI and UX across every page, maybe with UI SDK (ui-sdk.dev) if client JavaScript is accepted | future feature |
 
 Until V1.3 each collectif's inventory is visible only to its responsibles and members, and to the
@@ -44,7 +45,7 @@ from V0.8, responsibles approve their collectif's members ([ADR 0020](../../adr/
 Photos moved from V0.9 to V0.11 (decided on 2026-11-13): they wait for the re-architecture of
 storage and backups, so V0.9 is skipped and V0.10 ships first.
 The order after V1.0 was decided on 2026-12-20: QR codes (V1.1), the shared catalogue (V1.2),
-sharing between collectifs (V1.3), availability (V1.4), booking (V1.5). V1.2 has no release of its
+sharing between collectifs (V1.3), availability (V1.4), booking (V1.5, moved to V1.6 on 2026-12-22: the search comes first). V1.2 has no release of its
 own: it ships in v1.3.0.
 The beta test on real inventories comes after V1.0, once the GDPR work is done (decided on
 2026-12-15): import, export, pieces and kits were built without one, so they will be adjusted to

@@ -2,7 +2,7 @@
 import { and, type Database, inList, ne, sql } from 'remix/data-table'
 
 import { isUuid } from './ids.ts'
-import { likeLiteral } from './search.ts'
+import { holdsWords, readWords } from './search.ts'
 import { type Collectif, type CollectifStatus, collectifs } from './tables.ts'
 
 /** URL-safe form of a name; two names with the same slug count as the same collectif. */
@@ -75,10 +75,9 @@ export async function listCollectifs(db: Database, status: CollectifStatus): Pro
  * and accents (US-0.7.12).
  */
 export async function searchActiveCollectifs(db: Database, query = ''): Promise<Collectif[]> {
-  const words = query.trim()
-  const match = words
-    ? sql`and (inv_fold(name) like '%' || inv_fold(${likeLiteral(words)}) || '%'
-           or inv_fold(city) like '%' || inv_fold(${likeLiteral(words)}) || '%')`
+  const typed = query.trim()
+  const match = typed
+    ? sql`and ${holdsWords(sql`concat_ws('|', name, city)`, await readWords(db, typed))}`
     : sql``
   const result = await db.exec(sql`
     select id from collectifs where status = 'active' ${match}
@@ -89,6 +88,20 @@ export async function searchActiveCollectifs(db: Database, query = ''): Promise<
   const rows = await db.findMany(collectifs, { where: inList(collectifs.id, ids) })
   const byId = new Map(rows.map((row) => [row.id, row]))
   return ids.flatMap((id) => byId.get(id) ?? [])
+}
+
+/** Active collectifs whose name holds every word (US-1.5.6). */
+export async function searchCollectifNames(
+  db: Database,
+  query: string,
+  limit: number,
+): Promise<{ slug: string; name: string }[]> {
+  const result = await db.exec(sql`
+    select slug, name from collectifs
+    where status = 'active' and ${holdsWords(sql`name`, await readWords(db, query))}
+    order by inv_fold(name), id limit ${limit}
+  `)
+  return (result.rows ?? []).map((row) => ({ slug: String(row.slug), name: String(row.name) }))
 }
 
 /** Pending requests made by one person. */

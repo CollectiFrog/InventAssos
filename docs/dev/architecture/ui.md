@@ -61,7 +61,7 @@ flowchart TB
 | Entry        | URL                        | Holds                                                                              |
 |--------------|----------------------------|------------------------------------------------------------------------------------|
 | Accueil      | `/`                        | search field, pending requests (admins, moderators), my collectifs, recent in them |
-| Rechercher   | `/inventaire`              | search field, then menus (category, my collectifs, city, dates) over the results    |
+| Rechercher   | `/inventaire`              | search field, then menus (category, collectif, city, condition, need) over the results |
 | Mon matériel | `/materiel`, tabs `/lots`, `/lieux` | what is stored in my locations: mine, my collectifs', borrowed; Lots; Lieux |
 | Collectifs   | `/collectifs`              | my collectifs, then the directory of all (name, city); request a new one           |
 | Administration | `/admin`                 | admins and moderators only: requests, accounts, collectifs, team, categories       |
@@ -105,9 +105,10 @@ flowchart TB
   rejected accounts have no navigation, only « Se déconnecter » in the top bar.
 - **Rechercher**: the search field first, then one menu per filter (`FilterMenu`, a `<details>`
   of links: one click applies a filter, no script), the active filters as chips, then the results.
-  A new search keeps the filters, the view and the sort (US-0.10.21). On a phone the menus give way
-  to one closed « Filtrer et trier »: native lists, applied together (ADR 0045). « Dates » adds
-  what is free then, and never hides a result (US-1.4.6).
+  A new search keeps the filters, the view and the sort (US-0.10.21). With words typed, the default
+  order is « Pertinence » (US-1.5.2); a column's header still sorts. On a phone the menus give way
+  to one closed « Filtrer et trier »: native lists, applied together (ADR 0045). « Dates et
+  quantité » adds what is free then; only « Au moins » hides what is too few (US-1.4.6, US-1.5.5).
 - **Item page**: its photo beside its facts, then its pieces by place, then « Avancé »
   (`<details class="more">`) folds the history. The side panel is only for people the item does not
   belong to: its owner, their phone and « Écrire à… » (before the pieces on a phone). Each fact shows
@@ -203,7 +204,10 @@ It adds a few ([ADR 0022](../../adr/0022-sidebar-navigation-on-computers/)):
 
 - `?vue=liste|grille` (and `agenda` where one owner's equipment is listed) and `?tri=<column>` on `/inventaire` and on a collectif's equipment; a filter
   is a GET parameter, so an active filter is a link that removes it;
-- `?du=&au=` on `/inventaire`: the days wanted (US-1.4.6), passed on to an item's page;
+- `?du=&au=&combien=` on `/inventaire`: the days and the number wanted (US-1.4.6, US-1.5.5), passed on
+  to an item's page; `?etat=` its condition;
+- `?retour=<path>` on an item's page: where « Retour » leads while days are chosen, an internal path
+  only (`safeReturnPath`);
 - on an item's page, `?vue=mois|barres`, `?mois=YYYY-MM` and `?combien=&du=&au=`: its free days and
   the stay asked about (US-1.4.4, US-1.4.5);
 - `/collectifs/:slug/lieux` and `/collectifs/:slug/responsables`, the tabs of a collectif's page

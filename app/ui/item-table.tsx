@@ -17,17 +17,21 @@ export function parseItemView(value: string | null, hasAgenda = false): ItemView
   return value === 'grille' ? 'grille' : 'liste'
 }
 
-/** Reads `?tri=`: a column name, "-" in front for descending; by name otherwise. */
-export function parseItemSort(value: string | null): ItemSort {
+/** Reads `?tri=`: a column name, "-" in front for descending; else by name, or as asked. */
+export function parseItemSort(
+  value: string | null,
+  otherwise: ItemSort['column'] = 'nom',
+): ItemSort {
   const descending = value?.startsWith('-') ?? false
   const name = descending ? value?.slice(1) : value
-  const column = itemSortColumns.find((candidate) => candidate === name) ?? 'nom'
-  return { column, descending: column === name && descending }
+  const column = itemSortColumns.find((candidate) => candidate === name) ?? otherwise
+  // The best answers first: the other way round means nothing.
+  return { column, descending: column === name && descending && column !== 'pertinence' }
 }
 
-/** The `?tri=` value of a sort; empty for the default (by name, ascending). */
-export function sortParam(sort: ItemSort): string {
-  if (sort.column === 'nom' && !sort.descending) return ''
+/** The `?tri=` value of a sort; empty for the default one. */
+export function sortParam(sort: ItemSort, otherwise: ItemSort['column'] = 'nom'): string {
+  if (sort.column === otherwise && !sort.descending) return ''
   return `${sort.descending ? '-' : ''}${sort.column}`
 }
 
@@ -39,10 +43,15 @@ const headers: { column: ItemSort['column']; label: string; numeric?: boolean }[
   { column: 'quantite', label: 'Qté', numeric: true },
 ]
 
+/** Above the results that only resemble what was searched. */
+export const nearTitle = 'Proches de votre recherche'
+
 /** Props of the items table. */
 export interface ItemTableProps {
   items: ItemSummary[]
   caption: string
+  /** How many of the last items only resemble the search: shown apart (US-1.5.3). */
+  near?: number
   sort: ItemSort
   /** URL of the same list sorted otherwise. */
   sortHref: (sort: ItemSort) => string
@@ -54,7 +63,9 @@ export interface ItemTableProps {
 export function itemHref(itemId: string, results?: StayResults): string {
   const path = routes.items.show.href({ itemId })
   if (!results?.byItem.has(itemId)) return path
-  return `${path}?${new URLSearchParams({ du: results.stay.first, au: results.stay.last })}`
+  const query = new URLSearchParams({ du: results.stay.first, au: results.stay.last })
+  if (results.quantity) query.set('combien', String(results.quantity))
+  return `${path}?${query}`
 }
 
 /**
@@ -63,10 +74,36 @@ export function itemHref(itemId: string, results?: StayResults): string {
  */
 export function ItemTable(handle: Handle<ItemTableProps>) {
   return () => {
-    const { items, caption, sort, sortHref, free } = handle.props
+    const { items, caption, near = 0, sort, sortHref, free } = handle.props
     const shown = free
       ? headers.filter(({ column }) => column !== 'categorie' && column !== 'quantite')
       : headers
+    const row = (item: ItemSummary) => (
+      <tr key={item.id}>
+        <td data-label="Nom" class="cell-name">
+          <a href={itemHref(item.id, free)}>
+            <strong>{item.name}</strong>
+          </a>
+        </td>
+        {free ? null : <td data-label="Catégorie">{item.categoryName}</td>}
+        <td data-label="Appartient à">{item.ownerName}</td>
+        <td data-label="Ville">{item.city}</td>
+        {free ? (
+          <>
+            <td data-label="Libres" class="stay-count">
+              <FreeInStayCount free={free.byItem.get(item.id)} quantity={item.quantity} />
+            </td>
+            <td class="strip-cell">
+              <FreeStrip results={free} free={free.byItem.get(item.id)} />
+            </td>
+          </>
+        ) : (
+          <td data-label="Quantité" class="num">
+            {item.quantity}
+          </td>
+        )}
+      </tr>
+    )
     return (
       <table class="data-table item-table">
         <caption class="visually-hidden">{caption}</caption>
@@ -99,34 +136,17 @@ export function ItemTable(handle: Handle<ItemTableProps>) {
             ) : null}
           </tr>
         </thead>
-        <tbody>
-          {items.map((item) => (
-            <tr key={item.id}>
-              <td data-label="Nom" class="cell-name">
-                <a href={itemHref(item.id, free)}>
-                  <strong>{item.name}</strong>
-                </a>
-              </td>
-              {free ? null : <td data-label="Catégorie">{item.categoryName}</td>}
-              <td data-label="Appartient à">{item.ownerName}</td>
-              <td data-label="Ville">{item.city}</td>
-              {free ? (
-                <>
-                  <td data-label="Libres" class="stay-count">
-                    <FreeInStayCount free={free.byItem.get(item.id)} quantity={item.quantity} />
-                  </td>
-                  <td class="strip-cell">
-                    <FreeStrip results={free} free={free.byItem.get(item.id)} />
-                  </td>
-                </>
-              ) : (
-                <td data-label="Quantité" class="num">
-                  {item.quantity}
-                </td>
-              )}
+        <tbody>{items.slice(0, items.length - near).map(row)}</tbody>
+        {near > 0 ? (
+          <tbody>
+            <tr class="near-head">
+              <th scope="rowgroup" colSpan={shown.length + (free ? 2 : 0)}>
+                {nearTitle}
+              </th>
             </tr>
-          ))}
-        </tbody>
+            {items.slice(-near).map(row)}
+          </tbody>
+        ) : null}
       </table>
     )
   }

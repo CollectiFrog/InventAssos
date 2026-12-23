@@ -119,6 +119,11 @@ sur un objet y entrent tout seuls.
 
 Un nom déjà porté par un autre modèle est refusé : fusionnez plutôt les deux.
 
+**Synonymes de la recherche**, en haut de l'onglet, sert à toute la plateforme : un groupe par ligne.
+
+- `rallonge, enrouleur` : l'un trouve l'autre.
+- `sono : enceinte, ampli` : « sono » trouve les autres, pas l'inverse.
+
 ## L'équipe
 
 **Administration**, onglet **Équipe** (administrateurs seulement), liste les administrateurs et les

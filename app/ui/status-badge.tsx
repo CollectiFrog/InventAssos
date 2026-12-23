@@ -4,7 +4,7 @@ import type { Handle } from 'remix/component'
 import type { ItemCondition } from '../data/tables.ts'
 import { Icon, type IconName } from './icons.tsx'
 
-/** The states the interface can show; `lent` and `reserved` wait for loans (V1.4) and bookings (V1.5). */
+/** The states the interface can show; `lent` and `reserved` wait for loans (V1.4) and bookings (V1.6). */
 export type ItemStatus = 'available' | 'lent' | 'broken' | 'reserved' | 'archived'
 
 const looks: Record<ItemStatus, { icon: IconName; label: string }> = {

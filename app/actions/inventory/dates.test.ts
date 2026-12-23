@@ -110,6 +110,19 @@ describe('the search with dates (US-1.4.6)', () => {
     assert.match(html, /<a href="\/inventaire\?q=lyre&amp;tri=-nom"[^>]*class="chip">Dates : /)
   })
 
+  it('hides only what is known to be too few (US-1.5.5)', async () => {
+    const names = (html: string) =>
+      [...html.matchAll(/<strong>([^<]+)<\/strong><\/a>/g)].map((match) => match[1])
+    const dates = { du: first, au: last }
+    assert.deepEqual(names(await search({ ...dates, combien: '2' })), ['Câble', 'Lyre'])
+    // 2 lyres are left over these days, 7 in all; nobody knows for the 3 cables.
+    assert.deepEqual(names(await search({ ...dates, combien: '3' })), ['Câble'])
+    assert.deepEqual(names(await search({ combien: '4' })), ['Lyre'])
+    assert.equal(names(await search({ combien: '-1' })).length, 2)
+    const html = await search({ ...dates, combien: '2' })
+    assert.ok(html.includes(`du=${first}&amp;au=${last}&amp;combien=2"`))
+  })
+
   it('says what is wrong with the dates, and still lists the results', async () => {
     const html = await search({ du: last, au: first })
     assert.match(html, /<title>Erreur : Rechercher/)

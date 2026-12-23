@@ -4,6 +4,7 @@ import { type Database, sql } from 'remix/data-table'
 
 import { isUuid } from './ids.ts'
 import { type LocationOwner, ownerIdOf } from './locations.ts'
+import { holdsWords, readWords } from './search.ts'
 import { sqlArray } from './sql-array.ts'
 
 /** A kit with its owner split by kind and where it is stored. */
@@ -77,6 +78,23 @@ export async function listKitsOf(
     order by inv_fold(k.label), k.id
   `)
   return (result.rows ?? []).map((row) => ({ ...toKit(row), pieces: Number(row.pieces) }))
+}
+
+/** Active kits whose name holds every word, among these owners' or all of them (US-1.5.6). */
+export async function searchKits(
+  db: Database,
+  query: string,
+  ownerIds: readonly string[] | 'all',
+  limit: number,
+): Promise<{ id: string; label: string }[]> {
+  const words = await readWords(db, query)
+  const owned = ownerIds === 'all' ? sql`true` : sql`owner_id = any(${sqlArray(ownerIds)}::uuid[])`
+  const result = await db.exec(sql`
+    select id, label from kits
+    where retired_at is null and ${owned} and ${holdsWords(sql`label`, words)}
+    order by inv_fold(label), id limit ${limit}
+  `)
+  return (result.rows ?? []).map((row) => ({ id: String(row.id), label: String(row.label) }))
 }
 
 /** The message shown when an owner already has an active kit of that name. */
