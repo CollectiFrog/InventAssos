@@ -1519,8 +1519,45 @@ main:has(#fiche option[value="nouveau"]:checked):has(.if-new-place :placeholder-
   gap: var(--space-2);
   align-content: start;
 }
-.photo-field input[type="file"] {
-  font-size: var(--text-xs);
+.photo-box {
+  position: relative;
+}
+/* Its buttons lie on the photo's corner, so they need no room of their own. */
+.photo-tools {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  display: flex;
+  gap: var(--space-2);
+}
+.photo-tools .icon-button {
+  height: var(--button);
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+.photo-tools .icon-button:hover {
+  background: var(--bg-panel);
+}
+.photo-remove {
+  color: var(--danger-text);
+}
+.photo-tools :focus-visible + label {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.photo-remove,
+.photo-tools :checked + label .photo-keep {
+  display: inline-flex;
+}
+/* To be removed once saved: the photo fades, and the button offers to keep it. */
+.photo-field:has(#field-photoRemove:checked) img {
+  opacity: 0.25;
+  filter: grayscale(1);
+}
+.photo-keep,
+.photo-tools :checked + label .photo-remove {
+  display: none;
 }
 .item-fields {
   display: grid;

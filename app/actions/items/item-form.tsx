@@ -11,6 +11,7 @@ import {
   TextArea,
   TextField,
 } from '../../ui/form.tsx'
+import { Icon } from '../../ui/icons.tsx'
 import { PhotoFrame, type ShownPhoto } from './photo-frame.tsx'
 import { type ItemFormValues, sheetFormId } from './schema.ts'
 
@@ -35,33 +36,61 @@ export interface ItemFormProps {
   children?: RemixNode
 }
 
-/** The photo, and its replacement or removal under it (US-0.12.1). */
-function PhotoField(handle: Handle<{ name: string; photo: ShownPhoto | null; error?: string }>) {
+/**
+ * The photo and its two buttons, in its corner (US-1.6.10): labels of a file field and of a checkbox,
+ * both visually hidden, so they work without script. Nothing changes before the sheet is saved.
+ */
+function PhotoField(
+  handle: Handle<{ name: string; photo: ShownPhoto | null; removes: boolean; error?: string }>,
+) {
   return () => {
-    const { name, photo, error } = handle.props
+    const { name, photo, removes, error } = handle.props
+    const change = photo ? 'Changer la photo' : 'Ajouter une photo'
     return (
       <div class="photo-field" id="photo">
-        <PhotoFrame photo={photo} name={name} />
-        <div class={error ? 'field field-invalid' : 'field'}>
-          <label for="field-photo">{photo ? 'Changer la photo' : 'Ajouter une photo'}</label>
-          <input
-            id="field-photo"
-            name="photo"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            {...refused('field-photo', error)}
-          />
-          {error ? (
-            <p class="error" id="field-photo-error">
-              {error}
-            </p>
-          ) : null}
-          {photo ? (
-            <label class="check">
-              <input type="checkbox" name="photoRemove" value="1" /> Retirer
+        <div class="photo-box">
+          <PhotoFrame photo={photo} name={name} />
+          <div class="photo-tools">
+            <input
+              id="field-photo"
+              name="photo"
+              type="file"
+              class="visually-hidden"
+              accept="image/jpeg,image/png,image/webp"
+              {...refused('field-photo', error)}
+            />
+            <label for="field-photo" class="button icon-button" title={change}>
+              <Icon name={photo ? 'edit' : 'add'} />
+              <span class="visually-hidden">{change}</span>
             </label>
-          ) : null}
+            {photo ? (
+              <>
+                <input
+                  id="field-photoRemove"
+                  name="photoRemove"
+                  type="checkbox"
+                  value="1"
+                  class="visually-hidden"
+                  defaultChecked={removes}
+                />
+                <label for="field-photoRemove" class="button icon-button danger-icon">
+                  <span class="photo-remove" title="Retirer la photo">
+                    <Icon name="remove" />
+                  </span>
+                  <span class="photo-keep" title="Garder la photo">
+                    <Icon name="undo" />
+                  </span>
+                  <span class="visually-hidden">Retirer la photo</span>
+                </label>
+              </>
+            ) : null}
+          </div>
         </div>
+        {error ? (
+          <p class="error" id="field-photo-error">
+            {error}
+          </p>
+        ) : null}
       </div>
     )
   }
@@ -83,7 +112,12 @@ export function ItemForm(handle: Handle<ItemFormProps>) {
         <CsrfField token={p.csrfToken} />
         <div class={photo === undefined ? 'item-sheet' : 'item-sheet with-photo'}>
           {photo === undefined ? null : (
-            <PhotoField name={values.name} photo={photo} error={errors.photo} />
+            <PhotoField
+              name={values.name}
+              photo={photo}
+              removes={values.photoRemove === '1'}
+              error={errors.photo}
+            />
           )}
           <div class="item-fields">
             <TextField

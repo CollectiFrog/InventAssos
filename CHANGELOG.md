@@ -16,6 +16,7 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 - **Modifier** turns the item's page into the form, in place; how many, where and in which state is changed in **Exemplaires**, where **Tout déplacer** now opens too.
 - **Adding an item** is the same page, empty: only the name is missing, the fields of a new place or of another person show when you choose them, and **Ajouter** is greyed until all is filled in.
+- The photo is changed or removed with two buttons in its corner.
 - « * » marks the fields to fill in; « (facultatif) » is gone.
 - **Retirer de l'inventaire…** replaces « Archiver… » and « Supprimer… » on an item: one page asks why; deleting for good is below, for an entry made by mistake.
 - **No more home page**: you start on **Rechercher**. On a phone the menu is Rechercher, Mon matériel, Collectifs, Mon compte. **Administration** shows how many requests and reports wait.

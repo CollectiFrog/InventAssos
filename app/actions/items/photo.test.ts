@@ -155,6 +155,28 @@ describe('item photo (US-0.12.1)', () => {
     assert.match(html, /Photo retirée/)
   })
 
+  it('changes and removes it with two buttons that say it once (US-1.6.10)', async () => {
+    const empty = (await rita.get(page())).text
+    assert.match(
+      empty,
+      /<label for="field-photo" title="Ajouter une photo" class="button icon-button">/,
+    )
+    assert.doesNotMatch(empty, /photoRemove/)
+    await upload(rita, await phonePhoto())
+    const html = (await rita.get(page())).text
+    assert.match(
+      html,
+      /<label for="field-photo" title="Changer la photo" class="button icon-button">/,
+    )
+    assert.match(html, /<label for="field-photoRemove" class="button icon-button danger-icon">/)
+    // Asked for, then refused on another field: still asked for.
+    const refused = await rita.postForm(action(), form({ name: '', photoRemove: '1' }), {
+      csrfFrom: page(),
+    })
+    assert.match(refused.text, /<input id="field-photoRemove"[^>]* checked/)
+    assert.notEqual(await findItemPhoto(db, item.id), null)
+  })
+
   it('refuses a file that is not a photo, and explains why', async () => {
     const file = new File(['hello'], 'photo.jpg', { type: 'image/jpeg' })
     const response = await upload(rita, file, { name: 'Console 16 voies' })

@@ -450,26 +450,42 @@ textarea {
 .field {
   gap: 0;
 }
-/* The sheet as a form: the photo and its field on one line, then two fields to a line. */
-.item-form .item-sheet.with-photo {
+/* The sheet as a form: the name beside the photo, then two fields to a line. */
+.item-form .item-sheet {
   display: grid;
-  gap: var(--space-3);
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
 }
-.photo-field {
-  grid-template-columns: 5rem minmax(0, 1fr);
-  gap: var(--space-3);
+.item-form .photo-field {
+  grid-column: span 3;
 }
 .item-form .item-sheet.with-photo .photo-frame {
   float: none;
   width: auto;
   margin: 0;
 }
-.item-fields,
+.photo-tools {
+  right: var(--space-1);
+  bottom: var(--space-1);
+  gap: var(--space-3);
+}
+.item-fields {
+  display: contents;
+}
+.item-fields > * {
+  grid-column: span 4;
+}
+.item-fields > :is(.field:first-child, .field:has(textarea), .if-person) {
+  grid-column: 1 / -1;
+}
+.with-photo > .item-fields > .field:first-child {
+  grid-column: span 5;
+  align-self: center;
+}
 .new-pieces .piece-fields {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3) var(--space-4);
 }
-.item-fields > :is(.field:first-child, .field:has(textarea), .if-person),
 .new-pieces .piece-fields > .field:first-child {
   grid-column: 1 / -1;
 }
