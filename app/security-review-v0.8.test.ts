@@ -152,7 +152,7 @@ describe('security review of V0.8', () => {
       name: 'Annonce douteuse',
     })
     const url = routes.items.remove.action.href({ itemId: item.id })
-    const form = (await monaClient.get(routes.items.remove.index.href({ itemId: item.id }))).text
+    const form = (await monaClient.get(routes.items.withdraw.href({ itemId: item.id }))).text
     assert.match(form, /Message au propriétaire/)
     const empty = await monaClient.post(url, { message: ' ' })
     assert.equal(empty.status, 400)
@@ -175,7 +175,7 @@ describe('security review of V0.8', () => {
       createdBy: rita.id,
       name: 'Doublon',
     })
-    const form = (await ritaClient.get(routes.items.remove.index.href({ itemId: item.id }))).text
+    const form = (await ritaClient.get(routes.items.withdraw.href({ itemId: item.id }))).text
     assert.doesNotMatch(form, /Message au propriétaire/)
     await ritaClient.post(routes.items.remove.action.href({ itemId: item.id }))
     assert.equal(await findItemById(db, item.id), null)

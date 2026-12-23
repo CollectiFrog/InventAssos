@@ -177,14 +177,13 @@ ou d'un autre modérateur.
 
 ## Retirer du matériel abusif
 
-Sur la page d'un objet, un modérateur trouve **Retirer (modération)** ; un administrateur choisit
-**Archiver** puis la raison **Retiré par la modération**. Écrivez au propriétaire pourquoi le
-matériel est retiré : ce message lui est envoyé par e-mail (aux responsables du collectif s'il
-appartient à un collectif) et n'est pas conservé. L'objet est archivé, pas supprimé : sa page et son
-historique restent visibles de ceux qui le gèrent.
+Sur la page d'un objet, **⋯ › Retirer de l'inventaire…**, puis la raison **Retiré par la modération**.
+Écrivez au propriétaire pourquoi le matériel est retiré : ce message lui est envoyé par e-mail (aux
+responsables du collectif s'il appartient à un collectif) et n'est pas conservé. L'objet est archivé, pas
+supprimé : sa page et son historique restent visibles de ceux qui le gèrent.
 
-**Supprimer…** efface définitivement un objet. Quand ce n'est ni le vôtre ni celui de l'un de vos
-collectifs, vous devez écrire le motif, envoyé de la même façon au propriétaire.
+En bas de la même page, **Supprimer définitivement** efface l'objet. Quand ce n'est ni le vôtre ni celui de
+l'un de vos collectifs, le message est obligatoire, et envoyé de la même façon.
 
 Un modérateur ne peut ni retirer ni supprimer le matériel personnel d'un administrateur ou d'un
 autre modérateur, ni leur retirer le rôle de responsable d'un collectif.

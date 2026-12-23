@@ -26,12 +26,10 @@ export interface ItemPageProps {
   mine?: boolean
   /** Whether the viewer may edit, move and archive the item (`canEditItem`). */
   canEdit?: boolean
-  /** Whether the viewer may archive it as abusive (`canModerateItem`, US-0.8.2). */
-  canModerate?: boolean
-  /** Whether the viewer may delete it for good (`canDeleteItem`, US-0.8.9). */
-  canDelete?: boolean
-  /** A member's request to delete it (US-0.8.10): the form, or that it is already asked. */
-  deletion?: { csrfToken: string; requested: boolean }
+  /** Whether the viewer may archive or delete it, as its owner or as the platform (US-1.6.2). */
+  canWithdraw?: boolean
+  /** For a member who asks its responsibles to delete it (US-0.8.10). */
+  deletion?: { requested: boolean }
   /** Contact panel (US-0.6.3); absent on the viewer's own items and their collectifs'. */
   contact?: Contact
   /** History section (US-0.5.6). */
@@ -219,11 +217,10 @@ function Facts(
 /** « ⋯ » beside « Retour »: what the viewer may do to the item; nothing for a mere reader. */
 function ItemMenu(handle: Handle<ItemPageProps>) {
   return () => {
-    const { item, pieces, canEdit, canModerate, canDelete, deletion } = handle.props
+    const { item, pieces, canEdit, canWithdraw, deletion } = handle.props
     const { visibilityForm, availabilityForm } = handle.props
     const itemId = item.id
     const active = !item.archived_at
-    const asks = deletion !== undefined && !deletion.requested && !canDelete
     return (
       <ActionMenu
         label="Autres actions sur cet objet"
@@ -238,31 +235,11 @@ function ItemMenu(handle: Handle<ItemPageProps>) {
             label: 'Visibilité et disponibilité…',
             href: `${routes.items.show.href({ itemId })}?regler=partage#partage`,
           },
-          canEdit &&
-            active && { label: 'Archiver…', href: routes.items.archive.index.href({ itemId }) },
-          canModerate &&
-            !canEdit &&
-            active && {
-              label: 'Retirer (modération)…',
-              href: routes.items.archive.index.href({ itemId }),
-              danger: true,
-            },
-          canDelete
-            ? {
-                label: 'Supprimer…',
-                href: routes.items.remove.index.href({ itemId }),
-                danger: true,
-              }
-            : asks && {
-                label: 'Demander la suppression…',
-                action: routes.items.requestDeletion.href({ itemId }),
-                csrfToken: deletion.csrfToken,
-                confirm: {
-                  submit: 'Envoyer la demande',
-                  text: 'Un responsable du collectif décidera.',
-                },
-                danger: true,
-              },
+          (canWithdraw || deletion) && {
+            label: 'Retirer de l’inventaire…',
+            href: routes.items.withdraw.href({ itemId }),
+            danger: true,
+          },
         ]}
       />
     )

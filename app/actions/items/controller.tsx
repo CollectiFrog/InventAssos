@@ -42,6 +42,7 @@ import { viewerOf } from '../viewer.ts'
 import { MyItemsPage } from './items-pages.tsx'
 import { renderItemPage, stringOrUndefined } from './render-item.tsx'
 import { SharedItemPage } from './shared-item-page.tsx'
+import { loadWithdrawal, renderWithdrawal } from './withdraw/withdraw.tsx'
 
 const contactSchema = f.object({ message: f.field(optionalText(2000)) })
 
@@ -202,6 +203,11 @@ export default createController(routes.items, {
     },
 
     // US-0.8.10: a member asks C's responsibles to delete one of C's items; no e-mail is sent.
+    async withdraw(context) {
+      const loaded = await loadWithdrawal(context, context.params.itemId)
+      return loaded instanceof Response ? loaded : renderWithdrawal(context, loaded)
+    },
+
     async requestDeletion(context) {
       const actor = requireUser(context)
       if (actor instanceof Response) return actor

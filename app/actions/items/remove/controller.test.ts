@@ -67,9 +67,13 @@ describe('delete an item (US-0.8.9, US-0.8.10)', () => {
   const show = (target: Item) => routes.items.show.href({ itemId: target.id })
 
   it('asks for confirmation on a page, then deletes for good and logs IDs only', async () => {
-    assert.match((await rita.get(show(item))).text, /Supprimer…/)
-    const page = (await rita.get(routes.items.remove.index.href({ itemId: item.id }))).text
-    assert.match(page, /La suppression est définitive/)
+    const withdraw = routes.items.withdraw.href({ itemId: item.id })
+    assert.ok((await rita.get(show(item))).text.includes(`href="${withdraw}"`))
+    const page = (await rita.get(withdraw)).text
+    assert.match(
+      page,
+      /<details class="confirm"><summary>Saisi par erreur \? Supprimer définitivement/,
+    )
     const response = await rita.post(routes.items.remove.action.href({ itemId: item.id }))
     assert.equal(response.location, routes.collectifs.show.href({ slug: frog.slug }))
     assert.equal(await findItemById(db, item.id), null)
@@ -88,8 +92,10 @@ describe('delete an item (US-0.8.9, US-0.8.10)', () => {
 
   it("refuses a member, who asks the collectif's responsibles instead", async () => {
     const page = (await sami.get(show(item))).text
-    assert.doesNotMatch(page, /Supprimer…/)
-    assert.match(page, /Demander la suppression/)
+    assert.match(page, /Retirer de l’inventaire…/)
+    const form = (await sami.get(routes.items.withdraw.href({ itemId: item.id }))).text
+    assert.doesNotMatch(form, /Supprimer définitivement/)
+    assert.match(form, /Demander la suppression/)
     assert.equal(
       (await sami.post(routes.items.remove.action.href({ itemId: item.id }))).status,
       403,
@@ -131,7 +137,8 @@ describe('delete an item (US-0.8.9, US-0.8.10)', () => {
     await rita.post(routes.collectifs.deletions.reject.href({ slug: frog.slug, itemId: item.id }))
     assert.notEqual(await findItemById(db, item.id), null)
     assert.equal(await hasDeletionRequest(db, item.id), false)
-    assert.match((await sami.get(show(item))).text, /Demander la suppression/)
+    const form = (await sami.get(routes.items.withdraw.href({ itemId: item.id }))).text
+    assert.match(form, /Demander la suppression/)
   })
 
   it('refuses decisions from a member', async () => {

@@ -56,7 +56,7 @@ describe('archive an item (US-0.5.5)', () => {
     assert.equal(archived?.archive_reason, 'broken')
     const page = await max.get(routes.items.show.href({ itemId: item.id }))
     assert.match(page.text, /Archivé le/)
-    assert.doesNotMatch(page.text, /\/archiver"/)
+    assert.doesNotMatch(page.text, /<input[^>]*name="reason"/)
     assert.doesNotMatch((await max.get(routes.items.index.href())).text, /Vieux projecteur/)
     assert.equal((await listEntityHistory(db, 'item', item.id)).at(-1)?.action, 'item.archived')
   })

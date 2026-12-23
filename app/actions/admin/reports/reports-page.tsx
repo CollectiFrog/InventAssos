@@ -107,10 +107,7 @@ function ReportActions(handle: Handle<{ report: QueuedReport; csrfToken: string 
     return (
       <div class="actions">
         {report.target === 'item' && report.item ? (
-          <a
-            class="button secondary"
-            href={routes.items.archive.index.href({ itemId: report.item.id })}
-          >
+          <a class="button secondary" href={routes.items.withdraw.href({ itemId: report.item.id })}>
             Retirer l’objet (modération)
           </a>
         ) : null}

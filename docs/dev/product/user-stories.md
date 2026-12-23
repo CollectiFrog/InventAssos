@@ -824,6 +824,11 @@ The four choices left open by the interface audit, decided on 2026-12-23
   that I see the fields.
     - No hint under a field nor behind an icon, on any page. One comes back only with the
       maintainer's explicit approval.
+- **US-1.6.2 One way out.** As whoever manages an item, I want one « Retirer de l'inventaire… », so that I
+  need not know the difference between archiving and deleting.
+    - It asks why. Sold or given, lost, broken, other: archived, page and history kept.
+    - Below, folded and in red: deleted for good, for an entry made by mistake; a member of the
+      collectif asks its responsibles there. Who may do what does not change (US-0.8.9, US-0.8.10).
 
 ## Open points
 
