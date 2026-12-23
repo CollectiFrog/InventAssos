@@ -151,7 +151,8 @@ asked for. Sizes are SVG attributes: the CSP refuses `style=`.
 - **Forms**: one column of 560 px of underlined fields, labels above, errors under them, sticky
   footer with the submit pill and « Annuler ».
 - **An item's form**: the item page's own layout, each label on the left of its field, buttons beside the title;
-  on a phone, labels above, two fields to a line, buttons above the tab bar
+  on a phone, labels above, the name beside the photo then two fields to a line, buttons above the tab bar. The photo's actions are icon
+  buttons in its corner, on `--bg-surface`
   ([ADR 0048](../../adr/0048-item-page-is-its-form/)).
 - **Sign-in, sign-up**: a centred card on the canvas; the only place with a (faint) gradient.
 - **Landing page** (visitors, ADR 0039): no shell, one screen; an isometric scene drawn with a dark

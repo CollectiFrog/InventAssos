@@ -86,12 +86,14 @@ export const itemFieldNames = [
 /** Raw values of the sheet, keyed by field name; a field left out was not shown. */
 export type ItemFormValues = Partial<Record<(typeof itemFieldNames)[number], string>> & {
   name: string
+  /** « 1 » when its photo is to be removed. */
+  photoRemove?: string
 }
 
 /** The sheet as submitted, to show it again with its errors. */
 export function submittedSheet(formData: FormData): ItemFormValues {
   const values = Object.fromEntries(itemFieldNames.map((n) => [n, formValue(formData, n)]))
-  return { ...values, name: values.name ?? '' }
+  return { ...values, name: values.name ?? '', photoRemove: formValue(formData, 'photoRemove') }
 }
 
 /** The sheet of an existing item. */

@@ -419,9 +419,10 @@ décision.
 ## La photo d'un objet
 
 Une photo aide à reconnaître un objet. Elle se choisit en ajoutant l'objet, ou dans **Modifier**
-(**Ajouter une photo**, sur la page de l'objet, y mène) : une image JPEG, PNG ou WebP de 10 Mo au
+(**Ajouter une photo**, sur la page de l'objet, y mène), avec le **+** ou le crayon dans le coin de l'image : une image JPEG, PNG ou WebP de 10 Mo au
 plus. Depuis un téléphone, vous pouvez la prendre directement. Un objet a une photo à la fois : une
-nouvelle remplace l'ancienne, la case **Retirer** l'enlève.
+nouvelle remplace l'ancienne, la corbeille l'enlève. L'image pâlit alors, et vous pouvez
+encore la garder avec la flèche ; rien n'est supprimé avant **Enregistrer**.
 
 La photo est redimensionnée, et la position GPS que le téléphone y écrit est retirée, comme toutes
 les autres informations du fichier : elle ne révèle pas où le matériel est rangé. Ceux qui voient

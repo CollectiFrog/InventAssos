@@ -863,6 +863,10 @@ The four choices left open by the interface audit, decided on 2026-12-23
     - The name is the only field to type; place, owner, category and number are filled in.
     - The photo can be sent at once. A new place or another person's e-mail is asked only when chosen.
     - « Ajouter et continuer » keeps the place, the owner and the category.
+- **US-1.6.10 Change the photo on the photo.** As whoever may change an item, I want two buttons in the photo's
+  corner, so that nothing is written twice around it.
+    - A pencil changes it, a bin removes it; without a photo, a « + » adds one.
+    - To be removed, it fades and the bin becomes « Garder »; nothing is deleted before « Enregistrer ».
 
 ## Open points
 
