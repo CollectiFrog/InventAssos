@@ -1,7 +1,7 @@
 import type { Handle } from 'remix/component'
 import { appName, appVersion } from '../../../brand.ts'
 import { routes } from '../../../routes.ts'
-import { CsrfField, ErrorSummary, type FieldErrors, hasErrors } from '../../../ui/form.tsx'
+import { CsrfField, type FieldErrors, hasErrors } from '../../../ui/form.tsx'
 import { Icon } from '../../../ui/icons.tsx'
 import { personalVisibilityLabels } from '../../../ui/labels.ts'
 import { Layout, SignOutButton, siteLinks, ThemeSwitch, type Viewer } from '../../../ui/layout.tsx'
@@ -75,7 +75,6 @@ export function ProfilePage(handle: Handle<ProfilePageProps>) {
             Profil enregistré.
           </p>
         ) : null}
-        <ErrorSummary errors={errors} />
         <div class="setting-rows" id="profil">
           <SettingRow id="e-mail" label="E-mail" value={email} />
           <EditableSettingRow

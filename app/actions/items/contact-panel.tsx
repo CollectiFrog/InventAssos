@@ -2,7 +2,7 @@ import type { Handle } from 'remix/component'
 
 import type { ItemDetails } from '../../data/items.ts'
 import { routes } from '../../routes.ts'
-import { CsrfField } from '../../ui/form.tsx'
+import { CsrfField, refused } from '../../ui/form.tsx'
 import { PhoneLinks } from '../../ui/phone.tsx'
 
 /** The message to the owner: `message` fills it in (US-1.4.5). */
@@ -65,8 +65,7 @@ export function ContactPanel(handle: Handle<{ item: ItemDetails; contact: Contac
                 rows={4}
                 maxLength={2000}
                 required
-                aria-invalid={contact.error ? 'true' : undefined}
-                aria-describedby={contact.error ? 'field-message-error' : undefined}
+                {...refused('field-message', contact.error)}
                 value={contact.message ?? ''}
               />
               {contact.error ? (

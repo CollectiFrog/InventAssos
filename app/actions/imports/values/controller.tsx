@@ -8,7 +8,7 @@ import { type PendingImport, saveImportMapping } from '../../../data/imports.ts'
 import { itemConditions } from '../../../data/tables.ts'
 import type { AppContext } from '../../../middleware/index.ts'
 import { routes } from '../../../routes.ts'
-import { CsrfField, ErrorSummary, type FieldErrors, hasErrors } from '../../../ui/form.tsx'
+import { CsrfField, type FieldErrors, hasErrors, refused } from '../../../ui/form.tsx'
 import { conditionLabels } from '../../../ui/labels.ts'
 import type { Viewer } from '../../../ui/layout.tsx'
 import { formValue } from '../../../validation.ts'
@@ -69,7 +69,6 @@ function ValuesPage(handle: Handle<ValuesPageProps>) {
         location={location}
         steps={importSteps(3, pending.id)}
       >
-        <ErrorSummary errors={errors} />
         <form
           method="post"
           action={routes.imports.values.action.href({ importId: pending.id })}
@@ -118,8 +117,7 @@ function ValuesPage(handle: Handle<ValuesPageProps>) {
                             <select
                               id={id}
                               name={name}
-                              aria-invalid={error ? 'true' : undefined}
-                              aria-describedby={error ? `${id}-error` : undefined}
+                              {...refused(id, error)}
                               defaultValue={value.choice}
                             >
                               {options[kind].map((option) => (

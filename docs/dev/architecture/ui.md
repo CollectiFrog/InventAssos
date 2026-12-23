@@ -122,9 +122,10 @@ flowchart TB
 - **Result messages** show once, above the content of whichever page follows the action, from
   `Layout`: an action flashes `notice` when it did something, `refusal` when it did not (shown as an
   error). Pages do not show them themselves.
-- **Form errors**: `ErrorSummary` lists them above the form, each a link to `#field-<name>`, and takes
-  the focus; the page passes `invalid={hasErrors(errors)}` to `Layout`, whose title then starts with
-  « Erreur : ». A field name shown there comes from `fieldNames` (`app/ui/form.tsx`).
+- **Form errors** show once, under their field, never in a summary (ADR 0047). `refused(id, error)`
+  (`app/ui/form.tsx`) links the message to the control and opens the page on the first one; an error
+  that is about no field shows above the form. The page passes `invalid={hasErrors(errors)}` to
+  `Layout`, whose title then starts with « Erreur : ».
 - **Tab titles** say the view: « Lieux · <collectif> », « Agenda · Mon matériel ».
 - **Tables on a phone**: wrap a `.data-table` in `.index-results`, give each cell a `data-label` and
   the main one `cell-name`: each row becomes a block, and its link covers the whole of it.

@@ -5,7 +5,6 @@ import { routes } from '../../routes.ts'
 import { ActionMenu } from '../../ui/action-menu.tsx'
 import {
   CsrfField,
-  ErrorSummary,
   type FieldErrors,
   hasErrors,
   SelectField,
@@ -88,7 +87,6 @@ export function NewKitPage(
     return (
       <Layout invalid={hasErrors(errors)} title="Nouveau lot" viewer={viewer} section="mine">
         <h1>Nouveau lot</h1>
-        <ErrorSummary errors={errors} names={{ label: 'Nom du lot' }} />
         <form method="post" action={routes.kits.create.action.href()} class="stack">
           <CsrfField token={csrfToken} />
           <SelectField
@@ -214,9 +212,7 @@ export function KitPage(handle: Handle<KitPageProps>) {
           <p class="notice notice-error" role="alert">
             {errors._form}
           </p>
-        ) : (
-          <ErrorSummary errors={errors} names={{ label: 'Nom du lot' }} />
-        )}
+        ) : null}
         {manage && open ? (
           <KitForm {...handle.props} manage={manage} open={open} errors={errors} />
         ) : null}

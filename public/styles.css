@@ -910,15 +910,6 @@ input.switch:checked::after {
 .notice-error a {
   color: var(--danger-text);
 }
-.error-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.error-list:has(li + li) {
-  padding-left: var(--space-5);
-  list-style: disc;
-}
 .notice-success {
   border-color: color-mix(in srgb, var(--accent) 30%, transparent);
   background: var(--accent-subtle);

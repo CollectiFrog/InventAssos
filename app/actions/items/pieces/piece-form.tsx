@@ -5,7 +5,6 @@ import { itemConditions } from '../../../data/tables.ts'
 import { type PieceRemovalReason, pieceRemovalReasons } from '../../../data/units.ts'
 import {
   CsrfField,
-  ErrorSummary,
   type FieldErrors,
   SelectField,
   type SelectOption,
@@ -108,9 +107,7 @@ export function PieceForm(handle: Handle<PieceFormProps>) {
           <div class="notice notice-error" role="alert">
             {errors.form}
           </div>
-        ) : (
-          <ErrorSummary errors={errors} />
-        )}
+        ) : null}
         {nowhere ? (
           <p>Vous ne gérez aucun autre lieu où les ranger.</p>
         ) : (

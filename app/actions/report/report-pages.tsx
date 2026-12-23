@@ -5,7 +5,6 @@ import { privacyContact, publisher } from '../../legal.ts'
 import { routes } from '../../routes.ts'
 import {
   CsrfField,
-  ErrorSummary,
   type FieldErrors,
   hasErrors,
   SelectField,
@@ -52,7 +51,6 @@ export function ItemReportPage(handle: Handle<ItemReportPageProps>) {
       >
         <h1>Signaler « {item.name} »</h1>
         <NextSteps />
-        <ErrorSummary errors={errors} />
         <form
           method="post"
           action={routes.items.report.action.href({ itemId: item.id })}
@@ -127,7 +125,6 @@ export function PublicReportPage(handle: Handle<PublicReportPageProps>) {
           page de l’objet.
         </p>
         <NextSteps />
-        <ErrorSummary errors={errors} />
         <form method="post" action={routes.report.action.href()} class="stack">
           <CsrfField token={csrfToken} />
           <TextField

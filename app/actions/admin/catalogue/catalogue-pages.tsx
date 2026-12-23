@@ -5,7 +5,6 @@ import { modelName } from '../../../data/models.ts'
 import { routes } from '../../../routes.ts'
 import {
   CsrfField,
-  ErrorSummary,
   type FieldErrors,
   hasErrors,
   SelectField,
@@ -140,7 +139,6 @@ export function ModelEditPage(handle: Handle<ModelEditPageProps>) {
           {model.itemCount > 1 ? 's' : ''} ·{' '}
           <a href={routes.models.show.href({ modelId: model.id })}>voir la fiche</a>
         </p>
-        <ErrorSummary errors={errors} />
         <form
           method="post"
           action={routes.admin.catalogue.save.href({ modelId: model.id })}

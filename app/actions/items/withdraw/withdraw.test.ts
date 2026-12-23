@@ -95,7 +95,7 @@ describe('« Retirer de l’inventaire » (US-1.6.2)', () => {
     const noReason = await rita.post(archive, {})
     assert.equal(noReason.status, 400)
     assert.match(noReason.text, /<title>Erreur : /)
-    assert.match(noReason.text, /href="#field-reason"/)
+    assert.match(noReason.text, /<p id="field-reason-error" class="error">Choisissez une raison/)
     const mona = await clientOf('mona@example.org')
     const noMessage = await mona.post(routes.items.remove.action.href({ itemId: item.id }), {})
     assert.equal(noMessage.status, 400)

@@ -124,17 +124,19 @@ describe('clear feedback (US-0.7.7)', () => {
     assert.ok(form.indexOf('<button type="submit">Ajouter</button>') > form.indexOf('name="owner"'))
   })
 
-  it('lists the errors of a form as links to its fields, and says so in the title', async () => {
+  it('shows each error once, under its field, and opens on the first one (US-1.6.6)', async () => {
     const client = app.client()
     await signIn(app, client, 'camille@example.org')
     const page = (
       await client.post(routes.locations.create.action.href(), { owner: 'me', name: '', city: '' })
     ).text
     assert.match(page, /<title>Erreur : /)
-    assert.match(page, /<a href="#field-name">Nom : Ce champ est obligatoire\.<\/a>/)
-    const targets = [...page.matchAll(/href="#(field-[^"]+)"/g)].map((match) => match[1])
-    assert.equal(targets.length, 2)
-    for (const id of targets) assert.match(page, new RegExp(`id="${id}"`))
+    assert.equal(page.match(/Ce champ est obligatoire\./g)?.length, 2)
+    assert.doesNotMatch(page, /notice-error/)
+    const opened = /<input[^>]* autofocus[^>]*>/.exec(page)?.[0] ?? ''
+    assert.match(opened, /name="name"/)
+    assert.match(opened, /aria-describedby="field-name-error"/)
+    assert.match(page, /<p id="field-name-error" class="error">Ce champ est obligatoire\.<\/p>/)
     const blank = (await client.get(routes.locations.create.index.href())).text
     assert.doesNotMatch(blank, /Erreur : /)
   })
