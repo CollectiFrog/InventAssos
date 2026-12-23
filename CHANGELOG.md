@@ -11,6 +11,7 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 - **Retirer de l'inventaire…** replaces « Archiver… » and « Supprimer… » on an item: one page asks why; deleting for good is below, for an entry made by mistake.
 - **No more home page**: you start on **Rechercher**. On a phone the menu is Rechercher, Mon matériel, Collectifs, Mon compte. **Administration** shows how many requests and reports wait.
 - **Mon matériel** lists everything that is yours, wherever it is, with its place; then what you keep for others.
+- **Choosing a password**: « 12 caractères minimum » shows under the field; when it is refused, the error says exactly why (« Trop court : 5 caractères sur 12 au minimum. Ajoutez-en 7. »).
 - **Forms only show their fields**: no more explanations under them or behind an « i ».
 
 ## [1.5.0] - 2026-12-23

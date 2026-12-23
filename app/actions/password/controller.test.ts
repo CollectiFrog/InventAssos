@@ -136,12 +136,20 @@ describe('password sign-in (US-0.10.8)', () => {
     const client = app.client()
     const token = await askLink(client)
     const url = routes.password.choose.action.href({ token })
+    // The one rule is said at once, and the browser cuts nothing.
+    const form = (await client.get(routes.password.choose.index.href({ token }))).text
+    assert.match(form, /<p id="field-password-hint" class="hint">12 caractères minimum<\/p>/)
+    assert.match(form, /name="password"[^>]*aria-describedby="field-password-hint"/)
+    assert.doesNotMatch(form, /maxlength/i)
+    const long = await client.post(url, { password: 'a'.repeat(140), confirmation: 'a' })
+    assert.match(long.text, /Trop long : 140 caractères sur 128 au maximum\. Retirez-en 12\./)
     const short = await client.post(url, { password: 'court', confirmation: 'court' })
     assert.equal(short.status, 400)
-    assert.match(short.text, /au moins 12 caractères/)
+    assert.doesNotMatch(short.text, /field-password-hint/)
+    assert.match(short.text, /Trop court : \d+ caractères? sur 12 au minimum/)
     const different = await client.post(url, { password, confirmation: `${password}!` })
     assert.equal(different.status, 400)
-    assert.match(different.text, /ne sont pas les mêmes/)
+    assert.match(different.text, /Différent du premier mot de passe/)
     assert.equal((await client.post(url, { password, confirmation: password })).status, 303)
   })
 

@@ -1,7 +1,7 @@
 import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
 
-import { hashPassword, passwordProblem, verifyPassword } from './passwords.ts'
+import { confirmationProblem, hashPassword, passwordProblem, verifyPassword } from './passwords.ts'
 
 describe('passwords (ADR 0029)', () => {
   it('accepts the right password and refuses any other', async () => {
@@ -30,10 +30,36 @@ describe('passwords (ADR 0029)', () => {
   })
 
   it('asks for 12 to 128 characters, nothing else', () => {
-    assert.match(passwordProblem('court') ?? '', /au moins 12 caractères/)
+    assert.equal(
+      passwordProblem('court'),
+      'Trop court : 5 caractères sur 12 au minimum. Ajoutez-en 7.',
+    )
+    assert.match(passwordProblem('a') ?? '', /^Trop court : 1 caractère sur 12/)
+    assert.equal(passwordProblem(''), 'Tapez un mot de passe.')
     assert.equal(passwordProblem('douze caract'), null)
-    assert.equal(passwordProblem('ééééééééééé'), passwordProblem('court'))
+    // Accents count once, typed as one character or as two.
+    for (const e of ['é', 'e\u0301']) {
+      assert.match(passwordProblem(e.repeat(11)) ?? '', /11 caractères sur 12.*Ajoutez-en 1\./)
+    }
     assert.equal(passwordProblem('a'.repeat(128)), null)
-    assert.match(passwordProblem('a'.repeat(129)) ?? '', /Pas plus de 128/)
+    assert.equal(
+      passwordProblem('a'.repeat(130)),
+      'Trop long : 130 caractères sur 128 au maximum. Retirez-en 2.',
+    )
+  })
+
+  it('says how a confirmation differs', () => {
+    const password = 'Une phrase facile'
+    assert.equal(confirmationProblem(password, password), null)
+    assert.equal(confirmationProblem('le caf\u00e9 du coin', 'le cafe\u0301 du coin'), null)
+    const cases: [string, RegExp][] = [
+      ['', /une seconde fois/],
+      ['une phrase facile', /majuscules/],
+      ['Une phrase facile ', /espace en trop/],
+      ['Une phrase difficile', /^Différent du premier/],
+    ]
+    for (const [typed, message] of cases) {
+      assert.match(confirmationProblem(password, typed) ?? '', message, typed)
+    }
   })
 })

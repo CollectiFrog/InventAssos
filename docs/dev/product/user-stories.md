@@ -838,6 +838,13 @@ The four choices left open by the interface audit, decided on 2026-12-23
     - `/` leads there; the phone's menu is Rechercher, Mon matériel, Collectifs, Mon compte.
     - Administration shows how many requests and reports wait, and its tabs which.
     - What was added recently is no longer listed (US-0.7.2 ends here).
+- **US-1.6.5 Know why my password is refused.** As anyone choosing a password, I want the one
+  rule under the field, then an error that says exactly what is wrong, so that I fix it at once.
+    - « 12 caractères minimum », the only field hint, approved by the maintainer on 2026-12-23; the
+      error takes its place.
+    - Too short or too long: how many characters I typed, how many are allowed, how many to change.
+    - A confirmation that differs: missing, other capitals, a space too many, or another password.
+    - A password too long is refused, never cut in silence.
 
 ## Open points
 
