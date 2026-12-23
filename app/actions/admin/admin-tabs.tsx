@@ -12,9 +12,19 @@ export type AdminSection =
 export function AdminTabs(handle: Handle<{ current: AdminSection; viewer: Viewer }>) {
   return () => {
     const { current, viewer } = handle.props
+    const { queue } = viewer ?? {}
+    const counted = (label: string, n = 0) => (n > 0 ? `${label} · ${n}` : label)
     const sections = [
-      { key: 'requests', label: 'Demandes', href: routes.admin.requests.href() },
-      { key: 'reports', label: 'Signalements', href: routes.admin.reports.index.href() },
+      {
+        key: 'requests',
+        label: counted('Demandes', queue?.requests),
+        href: routes.admin.requests.href(),
+      },
+      {
+        key: 'reports',
+        label: counted('Signalements', queue?.reports),
+        href: routes.admin.reports.index.href(),
+      },
       { key: 'accounts', label: 'Comptes', href: routes.admin.accounts.href() },
       { key: 'collectifs', label: 'Collectifs', href: routes.admin.collectifs.index.href() },
       ...(viewer?.isAdmin

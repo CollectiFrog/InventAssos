@@ -1,52 +1,29 @@
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 
-import { listPendingCollectifs } from '../data/collectifs.ts'
 import { pingDatabase } from '../data/health.ts'
-import { countItemsOwnedBy, listRecentItems } from '../data/items.ts'
-import { listPendingResponsibles } from '../data/members.ts'
-import { listPendingUsers } from '../data/users.ts'
-import { canReviewAccounts, isValidatedUser, itemScopeOf } from '../permissions.ts'
+import { isValidatedUser } from '../permissions.ts'
 import { routes } from '../routes.ts'
 import { parseTheme, themeCookie } from '../theme.ts'
+import { startHref } from '../ui/layout.tsx'
 import { formValue } from '../validation.ts'
 import { previousPath } from './back-link.ts'
 import { DesignPreviewPage } from './design-preview-page.tsx'
 import { notFound, requireUser } from './guards.tsx'
-import { type Dashboard, HomePage } from './home-page.tsx'
+import { HomePage } from './home-page.tsx'
 import { LegalPage, PrivacyPage, TermsPage } from './legal-pages.tsx'
 import { viewerOf } from './viewer.ts'
 
-/** How many recent items the dashboard lists. */
-export const recentItemCount = 8
-
 export default createController(routes, {
   actions: {
-    // Visitors get the presentation; validated users their dashboard (US-0.7.2).
+    // Visitors get the presentation; members start on Rechercher (US-1.6.4).
     async home(context) {
-      const { db } = context
       const actor = context.currentUser
-      let dashboard: Dashboard | undefined
-      if (isValidatedUser(actor)) {
-        const counts = await countItemsOwnedBy(db, [...actor.memberCollectifIds])
-        dashboard = {
-          collectifs: actor.collectifs.map((c) => ({ ...c, itemCount: counts.get(c.id) ?? 0 })),
-          recent: await listRecentItems(db, itemScopeOf(actor), recentItemCount),
-          pending: canReviewAccounts(actor)
-            ? {
-                accounts: (await listPendingUsers(db)).length,
-                collectifs: (await listPendingCollectifs(db)).length,
-                responsibles: (await listPendingResponsibles(db)).length,
-              }
-            : undefined,
-        }
-      }
-      const databaseOk = dashboard ? true : await pingDatabase(db)
+      if (isValidatedUser(actor)) return redirect(startHref, 303)
       return context.render(
         <HomePage
-          databaseOk={databaseOk}
+          databaseOk={await pingDatabase(context.db)}
           viewer={viewerOf(context)}
-          dashboard={dashboard}
           signedOut={context.url.searchParams.get('deconnexion') === 'ok' && actor === null}
         />,
       )

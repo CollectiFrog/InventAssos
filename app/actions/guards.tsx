@@ -1,9 +1,10 @@
+import type { Handle } from 'remix/component'
 import { redirect } from 'remix/response/redirect'
 
 import type { CurrentUser } from '../middleware/current-user.ts'
 import type { AppContext } from '../middleware/index.ts'
 import { routes } from '../routes.ts'
-import { Layout } from '../ui/layout.tsx'
+import { Layout, startHref } from '../ui/layout.tsx'
 import { safeReturnPath, withReturnPath } from './return-path.ts'
 import { viewerOf } from './viewer.ts'
 
@@ -20,6 +21,16 @@ export function requireUser(context: AppContext): CurrentUser | Response {
   return redirect(withReturnPath(routes.signIn.form.index.href(), requested), 303)
 }
 
+/** The way out of a dead end: the search for a member, the presentation for a visitor. */
+function StartLink(handle: Handle<{ active: boolean }>) {
+  return () =>
+    handle.props.active ? (
+      <a href={startHref}>Rechercher du matériel</a>
+    ) : (
+      <a href={routes.home.href()}>Retour à l’accueil</a>
+    )
+}
+
 /** 403 page for an action the permissions table does not allow. */
 export function forbidden(context: AppContext): Response | Promise<Response> {
   return context.render(
@@ -27,7 +38,7 @@ export function forbidden(context: AppContext): Response | Promise<Response> {
       <h1>Accès refusé</h1>
       <p>Vous n’avez pas les droits nécessaires pour cette action.</p>
       <p>
-        <a href={routes.home.href()}>Retour à l’accueil</a>
+        <StartLink active={context.currentUser?.status === 'active'} />
       </p>
     </Layout>,
     { status: 403 },
@@ -40,7 +51,7 @@ export function notFound(context: AppContext): Response | Promise<Response> {
     <Layout title="Introuvable" viewer={viewerOf(context)}>
       <h1>Page introuvable</h1>
       <p>
-        <a href={routes.home.href()}>Retour à l’accueil</a>
+        <StartLink active={context.currentUser?.status === 'active'} />
       </p>
     </Layout>,
     { status: 404 },
@@ -57,7 +68,7 @@ export function tooManyRequests(
       <h1>Trop de demandes</h1>
       <p>Vous avez fait beaucoup de demandes en peu de temps. Réessayez un peu plus tard.</p>
       <p>
-        <a href={routes.home.href()}>Retour à l’accueil</a>
+        <StartLink active={context.currentUser?.status === 'active'} />
       </p>
     </Layout>,
     { status: 429, headers: { 'Retry-After': String(retryAfterSeconds) } },

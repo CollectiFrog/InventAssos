@@ -35,7 +35,7 @@ showed on hover, so nobody could read them on a phone.
 
 | Option                                | Pros                          | Cons                                       | Why not                          |
 |---------------------------------------|-------------------------------|--------------------------------------------|----------------------------------|
-| Keep the home page, lighter           | a place for news and requests | one more entry, a page crossed not used    | everything on it has a better place |
+| Keep the home page, lighter           | a place for news and requests | one more entry, a page crossed not used    | its parts have a better place, the recent items were not missed |
 | Mon matériel: only what is mine       | simplest                      | what I keep for a collectif is only in Lieux | keeping others' equipment is common |
 | Keep archiving and deleting apart     | nothing to learn again        | two pages that explain each other          | the choice is one question: why? |
 | Useful hints only, shown under fields | says who sees an address      | text comes back by itself over time        | the maintainer decides each one  |

@@ -21,6 +21,7 @@ export function viewerOf(context: AppContext): Viewer {
     isStaff: isActiveStaff(user),
     isActive: user.status === 'active',
     csrfToken: getCsrfToken(context),
+    queue: isActiveStaff(user) ? user.queue : undefined,
     collectifs: user.collectifs.map(({ name, slug }) => ({ name, slug })),
     notice: flashed(context, 'notice'),
     refusal: flashed(context, 'refusal'),

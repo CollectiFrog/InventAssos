@@ -30,7 +30,7 @@ function PersonPage(
         title={name}
         viewer={viewer}
         back={back}
-        trail={[{ label: 'Accueil', href: routes.home.href() }, { label: name }]}
+        trail={[{ label: 'Rechercher', href: routes.inventory.index.href() }, { label: name }]}
       >
         <h1>{name}</h1>
         <dl class="facts">
@@ -64,7 +64,7 @@ export default createController(routes.people, {
           viewer={viewerOf(context)}
           name={person.name}
           phone={person.phone_shared_at === null ? null : person.phone}
-          back={backHref(context, routes.home.href())}
+          back={backHref(context, routes.inventory.index.href())}
           items={await listItemsOwnedBy(context.db, { userId: person.id }, itemScopeOf(actor))}
         />,
       )

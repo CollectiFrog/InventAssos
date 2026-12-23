@@ -188,7 +188,7 @@ computers.
       then a sidebar with my collectifs and Administration (ADR 0022). A top bar holds the search
       field, "Ajouter du matériel" and the account.
 - **US-0.7.2 Dashboard.** As a validated user, I want a home page with search first, my
-  collectifs and the equipment recently added to them, so that every task starts from one place.
+  collectifs and the equipment recently added to them, so that every task starts from one place. *(until US-1.6.4)*
     - Without any collectif, the dashboard proposes the collectifs directory and "Demander un
       collectif" instead of an empty list.
     - Admins (and moderators from V0.8) see the number of pending requests, linked to the queue.
@@ -833,6 +833,11 @@ The four choices left open by the interface audit, decided on 2026-12-23
 - **US-1.6.3 What is mine, then what I keep.** As a person, I want « Mon matériel » to list what I own
   wherever it is, then what I keep for others, so that the list and the agenda say the same.
     - Mine with its place; the rest with whose it is, counting only the pieces at my places.
+- **US-1.6.4 Start where I search.** As a member, I want to land on Rechercher, so that I do not cross a
+  page to do what I came for.
+    - `/` leads there; the phone's menu is Rechercher, Mon matériel, Collectifs, Mon compte.
+    - Administration shows how many requests and reports wait, and its tabs which.
+    - What was added recently is no longer listed (US-0.7.2 ends here).
 
 ## Open points
 

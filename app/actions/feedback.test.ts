@@ -91,10 +91,14 @@ describe('clear feedback (US-0.7.7)', () => {
     const client = app.client()
     await signIn(app, client, 'camille@example.org')
     for (const visitor of [client, app.client()]) {
+      const way =
+        visitor === client
+          ? /<a href="\/inventaire">Rechercher du matériel<\/a>/
+          : /<a href="\/">Retour à l’accueil<\/a>/
       const response = await visitor.get('/nexistepas')
       assert.equal(response.status, 404)
       assert.match(response.text, /<h1>Page introuvable<\/h1>/)
-      assert.match(response.text, /<a href="\/">Retour à l’accueil<\/a>/)
+      assert.match(response.text, way)
     }
   })
 

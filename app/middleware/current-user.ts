@@ -2,6 +2,7 @@ import type { Database } from 'remix/data-table'
 import { createContextKey, type Middleware } from 'remix/router'
 import { Session } from 'remix/session'
 import { listMyCollectifs, type MyCollectif } from '../data/members.ts'
+import { countStaffQueue, type StaffQueue } from '../data/staff-queue.ts'
 import type { UserStatus } from '../data/tables.ts'
 import { findUserById } from '../data/users.ts'
 
@@ -21,6 +22,8 @@ export interface CurrentUser {
   memberCollectifIds: ReadonlySet<string>
   /** Those collectifs, by name, with the role, for the sidebar's "Mes collectifs". */
   collectifs: readonly MyCollectif[]
+  /** What waits for them, for the active staff only (US-1.6.4). */
+  queue?: StaffQueue
 }
 
 /** Context key; actions read `context.currentUser` (null when nobody is signed in). */
@@ -60,6 +63,9 @@ export function loadCurrentUser(
           ),
           memberCollectifIds: new Set(collectifs.map((c) => c.id)),
           collectifs,
+        }
+        if (user.status === 'active' && (current.isAdmin || current.isModerator)) {
+          current.queue = await countStaffQueue(db)
         }
       } else {
         session.destroy()

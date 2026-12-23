@@ -929,21 +929,6 @@ export async function locationShowsItemTo(
   return (result.rows?.length ?? 0) > 0
 }
 
-/** The most recently added active items the scope may see, newest first (US-0.7.2). */
-export async function listRecentItems(
-  db: Database,
-  scope: ItemScope,
-  limit: number,
-): Promise<ItemSummary[]> {
-  const result = await db.exec(sql`
-    select ${summaryColumns} from items i ${summaryJoins}
-    where i.archived_at is null and ${visibleIn(scope)}
-    order by i.created_at desc, i.id
-    limit ${limit}
-  `)
-  return (result.rows ?? []).map(toSummary)
-}
-
 /** How many active items each of these collectifs owns; a collectif with none is absent. */
 export async function countItemsOwnedBy(
   db: Database,
