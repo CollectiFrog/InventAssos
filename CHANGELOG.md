@@ -13,14 +13,9 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 - **The search understands what you type**: several words in any order, plurals, « 3x6 » as « 3 x 6 », and small typos. It also reads the category, the city and the owner, and for your collectifs' equipment, the lots and places.
 - The closest items come first; the columns still sort.
 - **Synonyms**: « rallonge » also finds an « enrouleur », under « Proches de votre recherche ». Admins and moderators edit the list in Administration › Catalogue.
-
 - **Never an empty page**: when nothing holds all your words, the search shows the nearest items, and says how many your filters hide.
 - **Au moins 6**: filter by the number you need, free over your dates when they are known; and by condition.
 - The search also shows your lots and the collectifs whose name you typed.
-
-### Security
-
-- Someone who only gets an item's card can no longer find it by its reference or its description, which the card does not show.
 
 ### Fixed
 
@@ -28,6 +23,10 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 - A page number past the end of a search shows its last page.
 - The numbers beside each category and city now count the items shared with you, and follow your search.
 - The search and the lists stay fast with thousands of items.
+
+### Security
+
+- Someone who only gets an item's card can no longer find it by its reference or its description, which the card does not show.
 
 ## [1.4.0] - 2026-12-22
 
