@@ -16,6 +16,10 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 - **Au moins 6**: filter by the number you need, free over your dates when they are known; and by condition.
 - The search also shows your lots and the collectifs whose name you typed.
 
+### Security
+
+- Someone who only gets an item's card can no longer find it by its reference or its description, which the card does not show.
+
 ### Fixed
 
 - **Retour** on an item goes back to your search even after choosing days on its calendar.

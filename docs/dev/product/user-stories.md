@@ -790,9 +790,10 @@ From the [search audit](../search-audit/) of December 2026: 31 of 41 trial searc
 - **US-1.5.1 Type as I speak.** As a member, I want « enceintes », « micro shure », « barnum 3x6 » or
   « barnun » to find the item, so that I need not guess how it was written.
     - Every word counts, in any order; plurals, accents, small words and spaces in sizes do not.
-    - Read: name, reference, brand, range, model, description, category, city, owner; and for whoever
-      sees the item, not only its card: labels, serial numbers, lots and places.
-    - A typo is accepted from five letters, only for a word that no item holds.
+    - Read: name, brand, range, model, category, city, owner; and for whoever sees the item, not only its
+      card: reference, description, labels, serial numbers, lots and places.
+    - A typo is accepted from five letters, only for a word that no item holds; what it finds comes
+      under « Proches de votre recherche ».
 - **US-1.5.2 Best answer first.** As a member, I want the closest items first, so that I read one
   line instead of a page. A word in the name counts most; a chosen column still sorts.
     - The counts of the categories and cities include the items shared with me.
@@ -803,9 +804,11 @@ From the [search audit](../search-audit/) of December 2026: 31 of 41 trial searc
     - What matches only through a synonym comes after, under « Proches de votre recherche ».
 - **US-1.5.4 Never a dead end.** As a member, I want the nearest items when nothing holds all my words,
   and to know when my filters hide the answer, so that I go on searching.
-    - « 2 objets sans les filtres » is a link; below, the items that hold the most words.
+    - « 2 objets sans les filtres » is a link; below, up to twelve
+      items that hold the most words, within the filters.
 - **US-1.5.5 Narrow to what I need.** As a member, I want to filter by condition and to say how many I
   need, so that I skip what cannot do.
+    - The condition is the one an item shows: that of most of its pieces.
     - « Au moins 6 »: fewer pieces, or fewer free over the dates, are hidden; an item whose owner does
       not show its availability stays, with « ? ». Dates alone still hide nothing (US-1.4.6).
     - The counts of the menus follow the words and the other filters; empty choices are not offered.

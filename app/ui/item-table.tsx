@@ -25,7 +25,8 @@ export function parseItemSort(
   const descending = value?.startsWith('-') ?? false
   const name = descending ? value?.slice(1) : value
   const column = itemSortColumns.find((candidate) => candidate === name) ?? otherwise
-  return { column, descending: column === name && descending }
+  // The best answers first: the other way round means nothing.
+  return { column, descending: column === name && descending && column !== 'pertinence' }
 }
 
 /** The `?tri=` value of a sort; empty for the default one. */

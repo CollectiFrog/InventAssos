@@ -26,6 +26,11 @@ export async function listSynonyms(db: Database): Promise<SynonymGroup[]> {
   }))
 }
 
+/** Makes other changes of the list wait for the end of this transaction; reading stays possible. */
+export async function lockSynonyms(db: Database): Promise<void> {
+  await db.exec(sql`lock table search_synonyms in share row exclusive mode`)
+}
+
 /** Replaces the whole list. */
 export async function saveSynonyms(db: Database, groups: readonly SynonymGroup[]): Promise<void> {
   await db.exec(sql`delete from search_synonyms`)

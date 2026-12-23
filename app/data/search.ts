@@ -19,9 +19,12 @@ export async function readWords(db: Database, text: string): Promise<string[]> {
   return [...new Set(tellingWords(String(result.rows?.[0]?.folded ?? '')))].slice(0, maxWords)
 }
 
-/** The words of a folded text that say something, in their order. */
+/** The words of a folded text that say something, in their order; « 3 x 6 » is one, as « 3x6 ». */
 export function tellingWords(folded: string): string[] {
-  const all = folded.split(/[ |]+/).filter(Boolean)
+  const all = folded
+    .replace(/(\d) x (?=\d)/g, '$1x')
+    .split(/[ |]+/)
+    .filter(Boolean)
   const telling = all.filter((word) => !smallWords.has(word) && !/^[a-z]$/.test(word))
   return (telling.length > 0 ? telling : all).map(withoutPlural)
 }
@@ -80,8 +83,24 @@ export function wordScore(
 /** How much a folded text resembles a word it does not hold, from 0 to 1; 0 for short words. */
 export function typoScore(text: SqlStatement, word: string): SqlStatement {
   if (word.length < typoLength || /\d/.test(word)) return sql`0::numeric`
-  return sql`(case when strict_word_similarity(${word}, ${text}) >= ${typoLikeness}::float
-    then strict_word_similarity(${word}, ${text}) else 0 end)::numeric`
+  return sql`(case
+    when strict_word_similarity(${word}, ${text}) >= ${typoLikeness}::float
+      then strict_word_similarity(${word}, ${text})
+    when ${text} ~ ${`(^| )(${oneSlip(word)})[sx]?( |$)`} then 0.4
+    else 0 end)::numeric`
+}
+
+/** One letter wrong, missing, added or swapped: what likeness misses in the shorter words. */
+function oneSlip(word: string): string {
+  const forms = new Set<string>()
+  for (let at = 0; at < word.length; at++) {
+    const [before, after] = [word.slice(0, at), word.slice(at + 1)]
+    forms.add(`${before}[a-z]${after}`)
+    forms.add(`${before}${after}`)
+    forms.add(`${before}[a-z]${word.slice(at)}`)
+    if (after) forms.add(`${before}${after[0]}${word[at]}${after.slice(1)}`)
+  }
+  return [...forms].join('|')
 }
 
 /** Whether a raw text holds every word; for the small searches that need no order. */

@@ -16,7 +16,7 @@ import {
   modelName,
   updateModel,
 } from '../../../data/models.ts'
-import { listSynonyms, saveSynonyms } from '../../../data/synonyms.ts'
+import { listSynonyms, lockSynonyms, saveSynonyms } from '../../../data/synonyms.ts'
 import type { AppContext } from '../../../middleware/index.ts'
 import { canCurateModels, canEditSynonyms } from '../../../permissions.ts'
 import { routes } from '../../../routes.ts'
@@ -165,28 +165,25 @@ export default createController(routes.admin.catalogue, {
       if (!canEditSynonyms(actor)) return forbidden(context)
       const { db, formData, session } = context
       const text = formValue(formData, 'groupes')
-      const current = writeSynonyms(await listSynonyms(db))
-      const parsed = parseSynonyms(text)
-      // Someone else saved meanwhile: this list would undo theirs.
-      const error =
-        'error' in parsed
-          ? parsed.error
-          : sameText(formValue(formData, 'avant'), current)
-            ? undefined
-            : 'La liste a changé entre-temps. Vérifiez la vôtre, puis enregistrez à nouveau.'
-      if ('error' in parsed || error) {
-        return context.render(
+      const before = formValue(formData, 'avant')
+      const refuse = (error: string, before: string) =>
+        context.render(
           <SynonymsPage
             viewer={viewerOf(context)}
             csrfToken={getCsrfToken(context)}
             text={text}
-            before={current}
+            before={before}
             error={error}
           />,
           { status: 400 },
         )
-      }
-      await db.transaction(async (tx) => {
+      const parsed = parseSynonyms(text)
+      if ('error' in parsed) return refuse(parsed.error, before)
+      const changed = await db.transaction(async (tx) => {
+        // Someone else saved meanwhile: this list would undo theirs.
+        await lockSynonyms(tx)
+        const current = writeSynonyms(await listSynonyms(tx))
+        if (!sameText(before, current)) return current
         await saveSynonyms(tx, parsed.groups)
         await logAction(tx, {
           actorId: actor.id,
@@ -195,7 +192,14 @@ export default createController(routes.admin.catalogue, {
           entityId: 'synonyms',
           payload: { count: parsed.groups.length },
         })
+        return null
       })
+      if (changed !== null) {
+        return refuse(
+          'La liste a changé entre-temps. Vérifiez la vôtre, puis enregistrez à nouveau.',
+          changed,
+        )
+      }
       session.flash('notice', 'Synonymes enregistrés.')
       return redirect(routes.admin.catalogue.synonyms.href(), 303)
     },
