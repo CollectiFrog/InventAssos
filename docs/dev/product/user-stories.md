@@ -195,7 +195,8 @@ computers.
 - **US-0.7.3 What I hold.** As a validated user, I want "Mon matériel" to list the equipment stored
   in my locations right now, so that I know what I am holding and for whom.
     - Three sections by owner: mine, my collectifs' (stored at my place), others' (borrowed: owned by
-      someone else, stored at my place). Equipment I own but stored elsewhere is not listed here.
+      someone else, stored at my place). Equipment I own but stored elsewhere is not listed here
+      (until US-1.6.3).
     - Tab Lieux lists my own locations; a collectif's locations are on the collectif's page.
 - **US-0.7.4 Create a location while adding.** As a validated user, I want to create a location
   from the add form, so that I am not blocked when I have none.
@@ -829,6 +830,9 @@ The four choices left open by the interface audit, decided on 2026-12-23
     - It asks why. Sold or given, lost, broken, other: archived, page and history kept.
     - Below, folded and in red: deleted for good, for an entry made by mistake; a member of the
       collectif asks its responsibles there. Who may do what does not change (US-0.8.9, US-0.8.10).
+- **US-1.6.3 What is mine, then what I keep.** As a person, I want « Mon matériel » to list what I own
+  wherever it is, then what I keep for others, so that the list and the agenda say the same.
+    - Mine with its place; the rest with whose it is, counting only the pieces at my places.
 
 ## Open points
 

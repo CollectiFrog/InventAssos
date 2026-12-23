@@ -62,7 +62,7 @@ flowchart TB
 |--------------|----------------------------|------------------------------------------------------------------------------------|
 | Accueil      | `/`                        | search field, pending requests (admins, moderators), my collectifs, recent in them |
 | Rechercher   | `/inventaire`              | search field, then menus (category, collectif, city, condition, need) over the results |
-| Mon matériel | `/materiel`, tabs `/lots`, `/lieux` | what is stored in my locations: mine, my collectifs', borrowed; Lots; Lieux |
+| Mon matériel | `/materiel`, tabs `/lots`, `/lieux` | what is mine wherever it is, then what I keep for others; Lots; Lieux |
 | Collectifs   | `/collectifs`              | my collectifs, then the directory of all (name, city); request a new one           |
 | Administration | `/admin`                 | admins and moderators only: requests, accounts, collectifs, team, categories       |
 | *Top bar*    | `/compte/profil`           | phones only: the brand and the account (initials)                                  |

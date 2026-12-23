@@ -9,6 +9,7 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 ### Changed
 
 - **Retirer de l'inventaire…** replaces « Archiver… » and « Supprimer… » on an item: one page asks why; deleting for good is below, for an entry made by mistake.
+- **Mon matériel** lists everything that is yours, wherever it is, with its place; then what you keep for others.
 - **Forms only show their fields**: no more explanations under them or behind an « i ».
 
 ## [1.5.0] - 2026-12-23
