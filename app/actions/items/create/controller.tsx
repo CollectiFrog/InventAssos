@@ -1,3 +1,4 @@
+import { getCspNonce } from 'remix/middleware/csp'
 import { getCsrfToken } from 'remix/middleware/csrf'
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
@@ -22,16 +23,24 @@ import {
   canStoreItemsIn,
   isValidatedUser,
 } from '../../../permissions.ts'
+import { removePhotoFiles } from '../../../photos/store.ts'
+import { hitPhotoUpload } from '../../../rate-limits.ts'
 import { routes } from '../../../routes.ts'
 import type { FieldErrors } from '../../../ui/form.tsx'
 import { formValue, parseForm } from '../../../validation.ts'
-import { forbidden, requireUser } from '../../guards.tsx'
+import { forbidden, requireUser, tooManyRequests } from '../../guards.tsx'
 import { ownerOptionsFor, parseOwner } from '../../locations/owners.ts'
 import { viewerOf } from '../../viewer.ts'
 import { ownerOptions, parseItemOwner, storableLocations } from '../choices.ts'
-import { AddItemPage, type AddItemPageProps } from '../items-pages.tsx'
 import {
-  itemFieldNames,
+  applyPhotoChange,
+  photoMegabytes,
+  readPhotoChange,
+  sentPhoto,
+  storePhotoFiles,
+} from '../photo.ts'
+import {
+  type ItemFormValues,
   itemFieldsSchema,
   newLocationChoice,
   newLocationSchema,
@@ -39,7 +48,9 @@ import {
   refTakenMessage,
   serialNumberQuantityMessage,
   serialNumberShared,
+  submittedSheet,
 } from '../schema.ts'
+import { AddItemPage, type AddItemPageProps } from './add-page.tsx'
 
 /** Fields of the add form besides the item's own (owner, location, new location). */
 const placeFieldNames = [
@@ -71,9 +82,12 @@ async function renderForm(
       errors={errors}
       categories={categories}
       catalogue={await listCatalogueSuggestions(db)}
-      locations={[...existing, { value: newLocationChoice, label: 'Un nouveau lieu (à décrire)' }]}
+      locations={[...existing, { value: newLocationChoice, label: 'Un nouveau lieu' }]}
       locationOwners={await ownerOptionsFor(db, actor)}
       owners={await ownerOptions(db, actor)}
+      photos={Boolean(context.photos)}
+      nonce={getCspNonce(context)}
+      continued={context.url.searchParams.has('categorie')}
     />,
     { status: errors ? 400 : 200 },
   )
@@ -90,19 +104,24 @@ export default createController(routes.items.create, {
       const locationId = context.url.searchParams.get('lieu') ?? ''
       // « Ajouter du matériel » on a collectif's page preselects it as owner (US-0.7.5).
       const asked = context.url.searchParams.get('pour') ?? ''
-      const owner = parseItemOwner(asked, actor) ? asked : 'me'
-      const empty = Object.fromEntries(itemFieldNames.map((name) => [name, '']))
-      return renderForm(context, actor, {
-        ...(empty as AddItemPageProps['values']),
-        quantity: '1',
-        categoryId: 'other',
+      const owner = asked === 'person' || parseItemOwner(asked, actor) ? asked : 'me'
+      const empty: ItemFormValues = { name: '', quantity: '1' }
+      const tooLarge = context.url.searchParams.get('erreur') === 'taille'
+      const values = {
+        ...empty,
+        // Kept from the item before by « Ajouter et continuer » (US-1.6.9).
+        categoryId: context.url.searchParams.get('categorie') ?? 'other',
         owner,
         ownerEmail: '',
         locationId,
         newLocationOwner: 'me',
         newLocationName: '',
         newLocationCity: '',
-      })
+      }
+      const errors = tooLarge
+        ? { photo: `La photo dépasse ${photoMegabytes} Mo : rien n’a été enregistré.` }
+        : undefined
+      return renderForm(context, actor, values, errors)
     },
 
     async action(context) {
@@ -110,7 +129,7 @@ export default createController(routes.items.create, {
       if (actor instanceof Response) return actor
       if (!isValidatedUser(actor)) return forbidden(context)
 
-      const { db, formData, session } = context
+      const { db, formData, session, photos: store } = context
       const errors: FieldErrors = {}
       // Where the item goes: an existing location, or a new one described in the form.
       let location: { id: string | null; collectif_id: string | null; user_id: string | null }
@@ -167,13 +186,26 @@ export default createController(routes.items.create, {
         if (!canSetItemRef(actor, owner)) errors.ref = refOwnerOnlyMessage
         else if (await refTaken(db, owner, parsed.value.ref)) errors.ref = refTakenMessage
       }
-      const redisplay = () => {
-        const values = Object.fromEntries(
-          [...itemFieldNames, ...placeFieldNames].map((n) => [n, formValue(formData, n)]),
-        )
-        return renderForm(context, actor, values as AddItemPageProps['values'], errors)
+      // Before decoding the file, which costs the most.
+      if (store && sentPhoto(formData)) {
+        const limit = await hitPhotoUpload(db, context.settings, actor.id)
+        if (!limit.allowed) return tooManyRequests(context, limit.retryAfterSeconds)
       }
-      if (!parsed.ok || owner === null || Object.keys(errors).length > 0) return redisplay()
+      const photo = store ? await readPhotoChange(formData) : null
+      if (typeof photo === 'string') errors.photo = photo
+      const redisplay = () => {
+        // A browser never sends a chosen file back to its field.
+        if (store && sentPhoto(formData)) errors.photo ??= 'Choisissez de nouveau la photo.'
+        const places = Object.fromEntries(placeFieldNames.map((n) => [n, formValue(formData, n)]))
+        const values = { ...submittedSheet(formData), ...places } as AddItemPageProps['values']
+        return renderForm(context, actor, values, errors)
+      }
+      if (!parsed.ok || owner === null || typeof photo === 'string') return redisplay()
+      if (Object.keys(errors).length > 0) return redisplay()
+
+      // The photo's files are named after the item, and written before the transaction that says so.
+      const itemId = crypto.randomUUID()
+      const photoKey = store ? await storePhotoFiles(store, itemId, photo) : null
 
       const item = await db
         .transaction(async (tx) => {
@@ -200,6 +232,7 @@ export default createController(routes.items.create, {
           }
           if (locationId === null) throw new Error('No location for the new item')
           const created = await createItem(tx, {
+            id: itemId,
             fields: parsed.value,
             locationId,
             owner,
@@ -212,9 +245,12 @@ export default createController(routes.items.create, {
             entityId: created.id,
             payload: { locationId },
           })
+          await applyPhotoChange(tx, actor.id, itemId, photo, photoKey)
           return created
         })
-        .catch((error: unknown) => {
+        .catch(async (error: unknown) => {
+          // Nothing was written: the photo's files would be orphans.
+          if (store && photoKey) await removePhotoFiles(store.files, photoKey)
           // Another request took the reference meanwhile: same message as the check above.
           if (!isRefConflict(error)) throw error
           errors.ref = refTakenMessage
@@ -222,6 +258,15 @@ export default createController(routes.items.create, {
         })
       if (item === null) return redisplay()
       session.flash('notice', `« ${item.name} » ajouté.`)
+      if (formValue(formData, 'suite') === '1') {
+        // Another person's e-mail is asked again: an address never goes in a URL.
+        const next = new URLSearchParams({
+          lieu: item.location_id,
+          categorie: item.category_id,
+          pour: ownerChoice,
+        })
+        return redirect(`${routes.items.create.index.href()}?${next}`, 303)
+      }
       return redirect(routes.items.show.href({ itemId: item.id }), 303)
     },
   },

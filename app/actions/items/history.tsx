@@ -56,6 +56,8 @@ export function describe(entry: HistoryEntry): string {
       const reason = archiveReasonLabels[p.reason as keyof typeof archiveReasonLabels]
       return `Archivé${reason ? ` (${reason.toLowerCase()})` : ''}`
     }
+    case 'item.pieces_added':
+      return `${pieces(p.count, 'ajouté')} à ${place(entry.locationNames.toLocationId)}`
     case 'item.pieces_moved':
       return `${pieces(p.count, 'déplacé')} de ${place(entry.locationNames.fromLocationId)} vers ${place(entry.locationNames.toLocationId)}`
     case 'item.piece_labelled':

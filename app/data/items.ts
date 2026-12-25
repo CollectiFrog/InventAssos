@@ -83,12 +83,24 @@ function toColumns(fields: ItemFields) {
 /** Creates an item in a location for its owner. */
 export async function createItem(
   db: Database,
-  input: { fields: ItemFields; locationId: string; owner: ItemOwner; createdBy: string },
+  input: {
+    /** Chosen before, when files are already named after it. */
+    id?: string
+    fields: ItemFields
+    locationId: string
+    owner: ItemOwner
+    createdBy: string
+  },
 ): Promise<Item> {
   const ownerId = ownerIdOf(input.owner)
   const row = await db.create(
     items,
-    { ...toColumns(input.fields), owner_id: ownerId, created_by: input.createdBy },
+    {
+      ...(input.id ? { id: input.id } : {}),
+      ...toColumns(input.fields),
+      owner_id: ownerId,
+      created_by: input.createdBy,
+    },
     { returnRow: true },
   )
   await addPieces(db, [
@@ -444,17 +456,21 @@ function idList(value: unknown): string[] {
   return typeof value === 'string' && value !== '' ? value.split(',') : []
 }
 
-/** Active items stored right now in a person's own locations, by name (US-0.7.3). */
-export async function listItemsStoredAtHomeOf(
-  db: Database,
-  userId: string,
-): Promise<ItemSummary[]> {
+/**
+ * Active items of others with pieces at a person's own locations, by name (US-0.7.3, US-1.6.3);
+ * `quantity` counts those pieces only.
+ */
+export async function listItemsKeptBy(db: Database, userId: string): Promise<ItemSummary[]> {
   const result = await db.exec(sql`
-    select ${summaryColumns} from items i ${summaryJoins}
-    where i.archived_at is null and l.owner_id = ${userId}
+    select ${summaryColumns}, here.n as kept from items i ${summaryJoins}
+    join lateral (
+      select count(*)::int as n from item_units ku join locations kl on kl.id = ku.location_id
+      where ku.item_id = i.id and ku.retired_at is null and kl.owner_id = ${userId}
+    ) here on here.n > 0
+    where i.archived_at is null and i.owner_id <> ${userId}
     order by inv_fold(i.name), i.id
   `)
-  return (result.rows ?? []).map(toSummary)
+  return (result.rows ?? []).map((row) => ({ ...toSummary(row), quantity: Number(row.kept) }))
 }
 
 /** Everything the item page shows, with the location's owner for permission checks. */
@@ -923,21 +939,6 @@ export async function locationShowsItemTo(
     limit 1
   `)
   return (result.rows?.length ?? 0) > 0
-}
-
-/** The most recently added active items the scope may see, newest first (US-0.7.2). */
-export async function listRecentItems(
-  db: Database,
-  scope: ItemScope,
-  limit: number,
-): Promise<ItemSummary[]> {
-  const result = await db.exec(sql`
-    select ${summaryColumns} from items i ${summaryJoins}
-    where i.archived_at is null and ${visibleIn(scope)}
-    order by i.created_at desc, i.id
-    limit ${limit}
-  `)
-  return (result.rows ?? []).map(toSummary)
 }
 
 /** How many active items each of these collectifs owns; a collectif with none is absent. */

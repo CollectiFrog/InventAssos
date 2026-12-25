@@ -13,6 +13,8 @@ in a left sidebar, not the top bar, and content is fluid. Partly superseded by
 are 44 px on touch screens only. Partly superseded by
 [0045](../0045-compact-phone-and-action-menu/): phones show smaller controls, tapped at 44 px.
 
+Accueil is superseded by [0047](../0047-fewer-pages-no-field-hints/): one starts on Rechercher.
+
 ## Context
 
 V0.2 to V0.6 built the pages story by story, without an interface model: the header grew to six

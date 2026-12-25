@@ -11,7 +11,7 @@ automatiquement. La liste est lue au démarrage de l'application : un ajout ou u
 après son redémarrage. Tout administrateur peut ensuite nommer d'autres **administrateurs** et des
 **modérateurs** dans l'application (voir [L'équipe](#léquipe)). L'administration s'ouvre depuis
 l'entrée **Administration** de la navigation (le bouclier, après Collectifs), visible des seuls
-administrateurs et modérateurs ; l'accueil affiche les demandes en attente avec un lien direct.
+administrateurs et modérateurs ; l'entrée affiche le nombre de demandes et de signalements qui attendent.
 
 ## La file d'attente
 
@@ -19,8 +19,8 @@ administrateurs et modérateurs ; l'accueil affiche les demandes en attente avec
 **Équipe** (administrateurs seulement), **Catégories** et **Catalogue**.
 **Demandes** (`/admin`) rassemble toutes les demandes en attente : comptes, collectifs et
 responsables, avec leur nombre en haut de la page. Chaque nouvelle demande vous est aussi signalée
-par e-mail, avec un lien vers cette page, aux administrateurs comme aux modérateurs ; l'accueil en
-affiche aussi le nombre.
+par e-mail, avec un lien vers cette page, aux administrateurs comme aux modérateurs ; l'entrée
+**Administration** en affiche le nombre.
 
 **Collectifs** liste les collectifs validés, avec leur ville, leur nombre de responsables et
 d'objets ; un nom mène à l'onglet **Responsables** du collectif.
@@ -177,14 +177,13 @@ ou d'un autre modérateur.
 
 ## Retirer du matériel abusif
 
-Sur la page d'un objet, un modérateur trouve **Retirer (modération)** ; un administrateur choisit
-**Archiver** puis la raison **Retiré par la modération**. Écrivez au propriétaire pourquoi le
-matériel est retiré : ce message lui est envoyé par e-mail (aux responsables du collectif s'il
-appartient à un collectif) et n'est pas conservé. L'objet est archivé, pas supprimé : sa page et son
-historique restent visibles de ceux qui le gèrent.
+Sur la page d'un objet, **⋯ › Retirer de l'inventaire…**, puis la raison **Retiré par la modération**.
+Écrivez au propriétaire pourquoi le matériel est retiré : ce message lui est envoyé par e-mail (aux
+responsables du collectif s'il appartient à un collectif) et n'est pas conservé. L'objet est archivé, pas
+supprimé : sa page et son historique restent visibles de ceux qui le gèrent.
 
-**Supprimer…** efface définitivement un objet. Quand ce n'est ni le vôtre ni celui de l'un de vos
-collectifs, vous devez écrire le motif, envoyé de la même façon au propriétaire.
+En bas de la même page, **Supprimer définitivement** efface l'objet. Quand ce n'est ni le vôtre ni celui de
+l'un de vos collectifs, le message est obligatoire, et envoyé de la même façon.
 
 Un modérateur ne peut ni retirer ni supprimer le matériel personnel d'un administrateur ou d'un
 autre modérateur, ni leur retirer le rôle de responsable d'un collectif.

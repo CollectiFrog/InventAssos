@@ -5,7 +5,6 @@ import { itemConditions } from '../../../data/tables.ts'
 import { type PieceRemovalReason, pieceRemovalReasons } from '../../../data/units.ts'
 import {
   CsrfField,
-  ErrorSummary,
   type FieldErrors,
   SelectField,
   type SelectOption,
@@ -24,7 +23,7 @@ const removalLabels: Record<PieceRemovalReason, string> = {
   error: 'Saisi par erreur (effacé)',
 }
 
-const conditionOptions = itemConditions.map((c) => ({ value: c, label: conditionLabels[c] }))
+export const conditionOptions = itemConditions.map((c) => ({ value: c, label: conditionLabels[c] }))
 
 /** The choices the forms offer to this person. */
 export interface PieceChoices {
@@ -108,9 +107,7 @@ export function PieceForm(handle: Handle<PieceFormProps>) {
           <div class="notice notice-error" role="alert">
             {errors.form}
           </div>
-        ) : (
-          <ErrorSummary errors={errors} />
-        )}
+        ) : null}
         {nowhere ? (
           <p>Vous ne gérez aucun autre lieu où les ranger.</p>
         ) : (
@@ -166,7 +163,6 @@ export function PieceForm(handle: Handle<PieceFormProps>) {
                   value={values.note}
                   error={errors.note}
                   maxLength={500}
-                  hint="Ce qui a été vu : « gaine coupée », « ne s’allume plus »…"
                 />
               </>
             ) : null}
@@ -179,11 +175,6 @@ export function PieceForm(handle: Handle<PieceFormProps>) {
                   error={errors.label}
                   required={row.label === null}
                   maxLength={60}
-                  hint={
-                    row.label === null
-                      ? 'Ce qui est écrit dessus : STRIP-07.'
-                      : 'Vide : l’exemplaire retourne en vrac.'
-                  }
                 />
                 <TextField
                   name="serial"
@@ -208,7 +199,6 @@ export function PieceForm(handle: Handle<PieceFormProps>) {
                   ]}
                   value={values.kit}
                   error={errors.kit}
-                  hint="Les exemplaires rejoignent le lieu du lot."
                   required
                 />
                 <TextField
@@ -217,7 +207,6 @@ export function PieceForm(handle: Handle<PieceFormProps>) {
                   value={values.kitName}
                   error={errors.kitName}
                   maxLength={60}
-                  hint="Seulement pour un nouveau lot : « LOT-A valise rouge »."
                 />
               </>
             ) : null}

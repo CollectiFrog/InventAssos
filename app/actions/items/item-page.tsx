@@ -13,10 +13,16 @@ import { StatusBadge } from '../../ui/status-badge.tsx'
 import type { FreeDays } from '../availability/free-days.ts'
 import { FreeDaysSection } from '../availability/free-days-view.tsx'
 import { type Contact, ContactPanel, OwnerLink } from './contact-panel.tsx'
+import { ItemForm, ItemFormButtons, type ItemFormProps } from './item-form.tsx'
 import { PhotoFrame, type ShownPhoto } from './photo-frame.tsx'
 import { PiecesList, type PiecesListProps } from './pieces/pieces-list.tsx'
 
 const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'Europe/Paris' })
+
+/** An item's page with its sheet as a form. */
+export function editHref(itemId: string): string {
+  return `${routes.items.show.href({ itemId })}?modifier=fiche`
+}
 
 /** Props of an item's page. */
 export interface ItemPageProps {
@@ -26,12 +32,10 @@ export interface ItemPageProps {
   mine?: boolean
   /** Whether the viewer may edit, move and archive the item (`canEditItem`). */
   canEdit?: boolean
-  /** Whether the viewer may archive it as abusive (`canModerateItem`, US-0.8.2). */
-  canModerate?: boolean
-  /** Whether the viewer may delete it for good (`canDeleteItem`, US-0.8.9). */
-  canDelete?: boolean
-  /** A member's request to delete it (US-0.8.10): the form, or that it is already asked. */
-  deletion?: { csrfToken: string; requested: boolean }
+  /** Whether the viewer may archive or delete it, as its owner or as the platform (US-1.6.2). */
+  canWithdraw?: boolean
+  /** For a member who asks its responsibles to delete it (US-0.8.10). */
+  deletion?: { requested: boolean }
   /** Contact panel (US-0.6.3); absent on the viewer's own items and their collectifs'. */
   contact?: Contact
   /** History section (US-0.5.6). */
@@ -39,7 +43,7 @@ export interface ItemPageProps {
   /** Its photo, at a signed URL (US-0.12.1); null when it has none or it is hidden from the viewer. */
   photo?: (ShownPhoto & { hidden?: boolean }) | null
   /** Its pieces (US-0.11.2); absent once archived. */
-  pieces?: Omit<PiecesListProps, 'itemId' | 'itemName' | 'quantity'>
+  pieces?: Omit<PiecesListProps, 'itemId' | 'itemName' | 'quantity' | 'editing'>
   /** Its photo is hidden while moderators look at a report, and the viewer may change it. */
   photoUnderReview?: boolean
   /** Who sees it, for whoever may choose (US-1.3.3). */
@@ -53,6 +57,8 @@ export interface ItemPageProps {
   availabilityForm?: { csrfToken: string; shown: boolean }
   /** Its free days, once its owner shows them (US-1.4.4). */
   freeDays?: FreeDays | null
+  /** `?modifier=fiche`: its sheet shows as a form, in place (US-1.6.7). */
+  form?: ItemFormProps
   /** `?regler=partage`: both settings show as forms, from « ⋯ », instead of as facts. */
   sharing?: boolean
   /** Its catalogue model, whose sheet completes the page (US-1.2.2). */
@@ -219,17 +225,15 @@ function Facts(
 /** « ⋯ » beside « Retour »: what the viewer may do to the item; nothing for a mere reader. */
 function ItemMenu(handle: Handle<ItemPageProps>) {
   return () => {
-    const { item, pieces, canEdit, canModerate, canDelete, deletion } = handle.props
+    const { item, pieces, canEdit, canWithdraw, deletion } = handle.props
     const { visibilityForm, availabilityForm } = handle.props
     const itemId = item.id
     const active = !item.archived_at
-    const asks = deletion !== undefined && !deletion.requested && !canDelete
     return (
       <ActionMenu
         label="Autres actions sur cet objet"
         entries={[
-          canEdit &&
-            active && { label: 'Modifier', href: routes.items.edit.index.href({ itemId }) },
+          canEdit && active && { label: 'Modifier', href: editHref(itemId) },
           pieces?.choices && {
             label: 'Étiquettes QR',
             href: routes.labels.item.href({ itemId }),
@@ -238,31 +242,11 @@ function ItemMenu(handle: Handle<ItemPageProps>) {
             label: 'Visibilité et disponibilité…',
             href: `${routes.items.show.href({ itemId })}?regler=partage#partage`,
           },
-          canEdit &&
-            active && { label: 'Archiver…', href: routes.items.archive.index.href({ itemId }) },
-          canModerate &&
-            !canEdit &&
-            active && {
-              label: 'Retirer (modération)…',
-              href: routes.items.archive.index.href({ itemId }),
-              danger: true,
-            },
-          canDelete
-            ? {
-                label: 'Supprimer…',
-                href: routes.items.remove.index.href({ itemId }),
-                danger: true,
-              }
-            : asks && {
-                label: 'Demander la suppression…',
-                action: routes.items.requestDeletion.href({ itemId }),
-                csrfToken: deletion.csrfToken,
-                confirm: {
-                  submit: 'Envoyer la demande',
-                  text: 'Un responsable du collectif décidera.',
-                },
-                danger: true,
-              },
+          (canWithdraw || deletion) && {
+            label: 'Retirer de l’inventaire…',
+            href: routes.items.withdraw.href({ itemId }),
+            danger: true,
+          },
         ]}
       />
     )
@@ -293,6 +277,7 @@ export function ItemPage(handle: Handle<ItemPageProps>) {
       freeDays,
       sharing,
       mine,
+      form,
     } = handle.props
     // An item has no section of its own: the trail follows its owner, else Rechercher.
     const trail = item.ownerSlug
@@ -306,7 +291,13 @@ export function ItemPage(handle: Handle<ItemPageProps>) {
         : [{ label: 'Rechercher', href: routes.inventory.index.href() }, { label: item.name }]
     const panel = contact !== undefined && !item.archived_at ? contact : null
     const list = pieces ? (
-      <PiecesList itemId={item.id} itemName={item.name} quantity={item.quantity} {...pieces} />
+      <PiecesList
+        itemId={item.id}
+        itemName={item.name}
+        quantity={item.quantity}
+        editing={form !== undefined}
+        {...pieces}
+      />
     ) : null
     // Its own people see the pieces first, the calendar beside them; the others write first.
     const beside = panel === null && Boolean(freeDays)
@@ -314,16 +305,29 @@ export function ItemPage(handle: Handle<ItemPageProps>) {
     return (
       <Layout
         title={item.name}
-        invalid={hasErrors(pieces?.open?.errors) || Boolean(contact?.error)}
+        invalid={
+          hasErrors(form?.errors) ||
+          hasErrors(pieces?.open?.errors ?? pieces?.openList?.errors) ||
+          Boolean(contact?.error)
+        }
         viewer={viewer}
         trail={trail}
-        back={back ?? trail.at(-2)?.href}
-        actions={<ItemMenu {...handle.props} />}
+        back={form ? routes.items.show.href({ itemId: item.id }) : (back ?? trail.at(-2)?.href)}
+        // Nothing else to choose while the sheet is a form: leaving would lose what was typed.
+        actions={form ? null : <ItemMenu {...handle.props} />}
       >
-        <h1 class="item-title">
-          {item.name}
-          {item.archived_at ? <StatusBadge status="archived" /> : null}
-        </h1>
+        <div class="item-head">
+          <h1 class="item-title">
+            {item.name}
+            {item.archived_at ? <StatusBadge status="archived" /> : null}
+          </h1>
+          {form ? (
+            <ItemFormButtons
+              submit="Enregistrer"
+              cancelHref={routes.items.show.href({ itemId: item.id })}
+            />
+          ) : null}
+        </div>
         {item.archived_at && item.archive_reason ? (
           <p class="notice">
             Archivé le {dateFormat.format(new Date(String(item.archived_at)))} :{' '}
@@ -336,58 +340,62 @@ export function ItemPage(handle: Handle<ItemPageProps>) {
         ) : null}
         <div class={panel || freeDays ? 'detail' : undefined}>
           <div>
-            <div class={framed ? 'item-sheet with-photo' : 'item-sheet'}>
-              {framed ? (
-                <PhotoFrame photo={photo ?? null} name={item.name}>
-                  {photo?.hidden ? (
-                    <span class="status">Masquée pendant l’examen d’un signalement.</span>
-                  ) : photo && reportHref ? (
-                    <a href={`${reportHref}?cible=photo`}>Signaler la photo</a>
-                  ) : photoUnderReview ? (
-                    <span class="status">
-                      Votre photo est masquée le temps que les modérateurs examinent un signalement.{' '}
-                      {photoHref ? <a href={photoHref}>Changer la photo</a> : null}
-                    </span>
-                  ) : !photo && photoHref ? (
-                    <a href={photoHref}>Ajouter une photo</a>
+            {form ? (
+              <ItemForm {...form} />
+            ) : (
+              <div class={framed ? 'item-sheet with-photo' : 'item-sheet'}>
+                {framed ? (
+                  <PhotoFrame photo={photo ?? null} name={item.name}>
+                    {photo?.hidden ? (
+                      <span class="status">Masquée pendant l’examen d’un signalement.</span>
+                    ) : photo && reportHref ? (
+                      <a href={`${reportHref}?cible=photo`}>Signaler la photo</a>
+                    ) : photoUnderReview ? (
+                      <span class="status">
+                        Votre photo est masquée le temps que les modérateurs examinent un
+                        signalement. {photoHref ? <a href={photoHref}>Changer la photo</a> : null}
+                      </span>
+                    ) : !photo && photoHref ? (
+                      <a href={photoHref}>Ajouter une photo</a>
+                    ) : null}
+                  </PhotoFrame>
+                ) : null}
+                <div class="item-sheet-text">
+                  <Facts
+                    item={item}
+                    model={model}
+                    showsOwner={panel === null}
+                    visibleTo={
+                      sharing || !visibilityForm
+                        ? null
+                        : visibilityForm.current
+                          ? visibilityLabel(visibilityForm.current, visibilityForm.personal)
+                          : defaultVisibilityLabel(visibilityForm)
+                    }
+                  />
+                  {item.description ? (
+                    <p class="prose">
+                      <Linkified text={item.description} />
+                    </p>
                   ) : null}
-                </PhotoFrame>
-              ) : null}
-              <div class="item-sheet-text">
-                <Facts
-                  item={item}
-                  model={model}
-                  showsOwner={panel === null}
-                  visibleTo={
-                    sharing || !visibilityForm
-                      ? null
-                      : visibilityForm.current
-                        ? visibilityLabel(visibilityForm.current, visibilityForm.personal)
-                        : defaultVisibilityLabel(visibilityForm)
-                  }
-                />
-                {item.description ? (
-                  <p class="prose">
-                    <Linkified text={item.description} />
-                  </p>
-                ) : null}
-                {sharing ? (
-                  <div id="partage" class="item-settings">
-                    {visibilityForm ? (
-                      <VisibilityForm itemId={item.id} {...visibilityForm} />
-                    ) : null}
-                    {availabilityForm ? (
-                      <AvailabilityForm itemId={item.id} {...availabilityForm} />
-                    ) : null}
-                  </div>
-                ) : null}
-                {reportHref ? (
-                  <p class="status">
-                    Un problème avec cet objet ? <a href={reportHref}>Signaler</a>
-                  </p>
-                ) : null}
+                  {sharing ? (
+                    <div id="partage" class="item-settings">
+                      {visibilityForm ? (
+                        <VisibilityForm itemId={item.id} {...visibilityForm} />
+                      ) : null}
+                      {availabilityForm ? (
+                        <AvailabilityForm itemId={item.id} {...availabilityForm} />
+                      ) : null}
+                    </div>
+                  ) : null}
+                  {reportHref ? (
+                    <p class="status">
+                      Un problème avec cet objet ? <a href={reportHref}>Signaler</a>
+                    </p>
+                  ) : null}
+                </div>
               </div>
-            </div>
+            )}
             {beside ? list : null}
           </div>
           {panel || freeDays ? (

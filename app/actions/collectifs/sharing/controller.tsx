@@ -72,10 +72,6 @@ function SharingPage(handle: Handle<SharingPageProps>) {
           </fieldset>
           <fieldset class="field">
             <legend>Collectifs partenaires</legend>
-            <p class="hint">
-              Pris en compte avec « les collectifs partenaires choisis ». Leurs membres voient la
-              fiche de votre matériel ; vous ne voyez pas le leur pour autant.
-            </p>
             {choices.length === 0 ? (
               <p>Aucun autre collectif sur la plateforme pour l’instant.</p>
             ) : (

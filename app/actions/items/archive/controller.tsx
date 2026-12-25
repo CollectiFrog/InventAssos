@@ -1,128 +1,18 @@
-import type { Handle } from 'remix/component'
-import { getCsrfToken } from 'remix/middleware/csrf'
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 
 import { logAction } from '../../../data/audit-log.ts'
-import {
-  archiveItem,
-  findItemDetails,
-  type ItemDetails,
-  listOwnerContactEmails,
-} from '../../../data/items.ts'
+import { archiveItem, listOwnerContactEmails } from '../../../data/items.ts'
 import { decideItemReports } from '../../../data/reports.ts'
-import { type ArchiveReason, archiveReasons, ownerArchiveReasons } from '../../../data/tables.ts'
+import { archiveReasons } from '../../../data/tables.ts'
 import { sendSafely } from '../../../mail/mailer.ts'
 import { itemModeratedMail } from '../../../mail/messages.ts'
-import type { AppContext } from '../../../middleware/index.ts'
-import {
-  type AccountTarget,
-  canChangeItem,
-  canModerateItem,
-  canSeeItem,
-} from '../../../permissions.ts'
 import { routes } from '../../../routes.ts'
-import { CsrfField, type FieldErrors, SelectField, TextArea } from '../../../ui/form.tsx'
-import { archiveReasonLabels } from '../../../ui/labels.ts'
-import { Layout, type Viewer } from '../../../ui/layout.tsx'
+import type { FieldErrors } from '../../../ui/form.tsx'
 import { formValue } from '../../../validation.ts'
-import { itemOwnerAccount } from '../../account-target.ts'
-import { forbidden, notFound, requireUser } from '../../guards.tsx'
+import { forbidden } from '../../guards.tsx'
 import { tellReporters } from '../../report/notify.ts'
-import { viewerOf } from '../../viewer.ts'
-
-/** Longest message a moderator sends the owner. */
-const maxMessage = 1000
-
-interface ArchivePageProps {
-  viewer: Viewer
-  csrfToken: string
-  item: ItemDetails
-  /** The reasons this person may give: the owner's, the moderation's, or both. */
-  reasons: readonly ArchiveReason[]
-  values: Record<string, string>
-  errors: FieldErrors
-}
-
-/** Confirm the archive with a reason (US-0.5.5), or as a moderation with a message (US-0.8.2). */
-function ArchiveItemPage(handle: Handle<ArchivePageProps>) {
-  return () => {
-    const { viewer, csrfToken, item, reasons, values, errors } = handle.props
-    const moderates = reasons.includes('moderated')
-    const onlyModerates = moderates && reasons.length === 1
-    return (
-      <Layout title={`Archiver ${item.name}`} viewer={viewer}>
-        <h1>Archiver « {item.name} »</h1>
-        <p>
-          L’objet sort de l’inventaire mais garde sa page et son historique, visibles par ceux qui
-          le gèrent. Il n’est pas supprimé.
-        </p>
-        <form
-          method="post"
-          action={routes.items.archive.action.href({ itemId: item.id })}
-          class="stack"
-        >
-          <CsrfField token={csrfToken} />
-          <SelectField
-            name="reason"
-            label="Raison"
-            options={reasons.map((value) => ({ value, label: archiveReasonLabels[value] }))}
-            value={values.reason ?? (onlyModerates ? 'moderated' : undefined)}
-            error={errors.reason}
-            required
-          />
-          {moderates ? (
-            <TextArea
-              name="message"
-              label="Message au propriétaire"
-              value={values.message}
-              error={errors.message}
-              required={onlyModerates}
-              maxLength={maxMessage}
-              hint={
-                onlyModerates
-                  ? 'Envoyé par e-mail au propriétaire : expliquez pourquoi le matériel est retiré.'
-                  : 'Obligatoire pour « Retiré par la modération » : envoyé par e-mail au propriétaire.'
-              }
-            />
-          ) : null}
-          <div class="actions">
-            <button type="submit" class="danger">
-              Archiver
-            </button>
-            <a class="button secondary" href={routes.items.show.href({ itemId: item.id })}>
-              Annuler
-            </a>
-          </div>
-        </form>
-      </Layout>
-    )
-  }
-}
-
-/** The reasons the actor may give for this item; empty when they may not archive it. */
-function reasonsFor(
-  actor: Parameters<typeof canChangeItem>[0],
-  item: ItemDetails,
-  owner: AccountTarget | null,
-): ArchiveReason[] {
-  return [
-    ...(canChangeItem(actor, item) ? ownerArchiveReasons : []),
-    ...(canModerateItem(actor, item, owner) ? (['moderated'] as const) : []),
-  ]
-}
-
-/** Loads the item the actor may archive, or the answer to send instead. */
-async function loadItem(context: AppContext, itemId: string) {
-  const actor = requireUser(context)
-  if (actor instanceof Response) return actor
-  const item = await findItemDetails(context.db, itemId)
-  if (item === null || item.archived_at || !canSeeItem(actor, item)) return notFound(context)
-  const owner = await itemOwnerAccount(context.db, item, context.settings.adminEmails)
-  const reasons = reasonsFor(actor, item, owner)
-  if (reasons.length === 0) return forbidden(context)
-  return { actor, item, reasons }
-}
+import { loadWithdrawal, maxMessage, renderWithdrawal } from '../withdraw/withdraw.tsx'
 
 /**
  * Archive a sold, lost or broken item: same permission as editing it. Admins and moderators may
@@ -130,25 +20,15 @@ async function loadItem(context: AppContext, itemId: string) {
  */
 export default createController(routes.items.archive, {
   actions: {
-    async index(context) {
-      const loaded = await loadItem(context, context.params.itemId)
-      if (loaded instanceof Response) return loaded
-      return context.render(
-        <ArchiveItemPage
-          viewer={viewerOf(context)}
-          csrfToken={getCsrfToken(context)}
-          item={loaded.item}
-          reasons={loaded.reasons}
-          values={{}}
-          errors={{}}
-        />,
-      )
+    index(context) {
+      return redirect(routes.items.withdraw.href({ itemId: context.params.itemId }), 301)
     },
 
     async action(context) {
-      const loaded = await loadItem(context, context.params.itemId)
+      const loaded = await loadWithdrawal(context, context.params.itemId)
       if (loaded instanceof Response) return loaded
       const { actor, item, reasons } = loaded
+      if (reasons.length === 0) return forbidden(context)
       const { db, formData, mailer, session, settings } = context
 
       const chosen = formValue(formData, 'reason')
@@ -165,17 +45,7 @@ export default createController(routes.items.archive, {
       }
       if (message.length > maxMessage) errors.message = `${maxMessage} caractères au plus.`
       if (reason === undefined || Object.keys(errors).length > 0) {
-        return context.render(
-          <ArchiveItemPage
-            viewer={viewerOf(context)}
-            csrfToken={getCsrfToken(context)}
-            item={item}
-            reasons={reasons}
-            values={{ reason: chosen, message }}
-            errors={errors}
-          />,
-          { status: 400 },
-        )
+        return renderWithdrawal(context, loaded, { values: { reason: chosen, message }, errors })
       }
 
       const decided = await db.transaction(async (tx) => {

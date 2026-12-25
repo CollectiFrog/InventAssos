@@ -9,6 +9,8 @@ description: Admins and moderators reach Administration from a fifth navigation 
 
 Supersedes the Administration point of [0030](../0030-lighter-shell/); its top bar buttons stand.
 
+The pending requests on the home page are superseded by [0047](../0047-fewer-pages-no-field-hints/): the entry shows their number.
+
 ## Context
 
 [0030](../0030-lighter-shell/) moved Administration from the navigation to a section of Mon compte,

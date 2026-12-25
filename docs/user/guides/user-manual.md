@@ -9,9 +9,9 @@ sidebar:
 
 ## Se repérer
 
-Quatre entrées mènent partout : **Accueil**, **Rechercher**, **Mon matériel** et **Collectifs**.
-Sur un téléphone, elles sont dans la barre en bas de l'écran ; sur un ordinateur, dans la colonne à
-gauche (réduite à des icônes sur un écran étroit). L'entrée de la section où vous êtes est mise en
+Trois entrées mènent partout : **Rechercher**, où vous arrivez une fois connecté, **Mon matériel** et
+**Collectifs**. Sur un téléphone, elles sont dans la barre en bas de l'écran, avec **Mon compte** ; sur un
+ordinateur, dans la colonne à gauche (réduite à des icônes sur un écran étroit). L'entrée de la section où vous êtes est mise en
 évidence.
 
 Sur un ordinateur, la colonne de gauche liste aussi **Mes collectifs** (les cinq premiers, puis
@@ -22,8 +22,8 @@ du titre montre où vous êtes (Collectifs › Collecti'FROG › Console) sur un
 téléphone, **Retour** ramène à la page précédente.
 
 Le rond avec vos initiales ouvre **votre compte** : en haut à droite sur un téléphone, en bas du
-menu de gauche sur un ordinateur. Les administrateurs et les modérateurs ont une cinquième entrée,
-**Administration**.
+menu de gauche sur un ordinateur. Les administrateurs et les modérateurs ont une entrée de plus,
+**Administration**, avec le nombre de demandes et de signalements qui attendent.
 
 On ajoute là où l'on regarde : **+ Matériel** dans **Mon matériel** et dans l'onglet **Matériel**
 d'un collectif (le collectif est alors déjà choisi comme propriétaire), **+ Lieu** dans **Mon
@@ -33,7 +33,7 @@ matériel › Lieux** et dans l'onglet **Lieux** d'un collectif.
 
 Ce que vous pouvez faire d'un objet, d'un lot, d'un collectif ou d'un membre est dans son menu
 **⋯**, en haut à droite de la page ou au bout de la ligne : **Modifier**, **Déplacer**,
-**Archiver**, **Exporter**… Ce qui supprime est en rouge, tout en bas, et demande confirmation. Vous
+**Retirer de l'inventaire**, **Exporter**… Ce qui supprime est en rouge, tout en bas, et demande confirmation. Vous
 n'y voyez que ce qui vous est permis.
 
 Dans les formulaires, un **i** après le nom d'un champ signale une aide : passez la souris dessus
@@ -48,15 +48,6 @@ téléphone, une fois connecté, ces pages sont en bas de **Mon compte**.
 **Créer un compte** demande votre nom, votre e-mail et de cocher **J'ai 15 ans ou plus** : la
 plateforme est ouverte à partir de 15 ans. La date de naissance n'est pas demandée. Un
 administrateur valide ensuite la demande ; vous recevez un e-mail quand c'est fait.
-
-## L'accueil
-
-**Accueil** commence par un champ de recherche dans le matériel de vos collectifs, qui mène à
-**Rechercher**. Dessous, le
-matériel **ajouté récemment** que vous pouvez voir, et **vos collectifs** avec leur ville et leur
-nombre d'objets. Si vous ne faites partie d'aucun collectif, l'accueil vous propose l'annuaire des
-collectifs ou d'en déclarer un. Les administrateurs y voient aussi le nombre de **demandes à
-valider**, qui mène à la file d'attente.
 
 ## Qui voit quoi
 
@@ -239,10 +230,13 @@ collectif ne mènent plus à lui.
 
 ## Mon matériel
 
-**Mon matériel** montre ce qui est rangé **chez vous** en ce moment, dans vos lieux personnels, en
-trois parties : **À moi**, **À mes collectifs** (le matériel d'un collectif que vous gardez) et
-**Prêté par d'autres**. Le matériel rangé au local d'un collectif est sur la page du collectif ; le
-vôtre rangé ailleurs se retrouve avec **Rechercher**, ou dans la vue **Agenda**.
+**Mon matériel** a deux parties :
+
+- **À moi** : tout ce qui vous appartient, où que ce soit rangé, avec son lieu ;
+- **Je garde pour d'autres** : ce qui est rangé dans vos lieux personnels et appartient à quelqu'un
+  d'autre ou à un collectif, avec son nom et le nombre d'exemplaires que vous gardez.
+
+La vue **Agenda** montre les jours libres de ce qui est à vous.
 
 ## Gérer les lieux de stockage
 
@@ -262,28 +256,30 @@ sur la page du lieu ; l'adresse et les notes restent réservées aux personnes q
 
 ## Ajouter du matériel
 
-Le **+** en haut de chaque page ouvre le formulaire **Ajouter du matériel**.
-Le formulaire décrit d'abord l'objet, puis rappelle, juste au-dessus du bouton **Ajouter**, où il
-sera rangé et à qui il appartient : vérifiez ces deux choix avant d'enregistrer.
+**+ Matériel**, dans **Mon matériel** ou sur la page d'un collectif, ouvre une page **Nouvel objet**
+vide. Seul le nom manque : le reste est déjà choisi ou peut rester vide. Tant qu'un champ marqué « * »
+est vide, **Ajouter** est grisé ; cliquez dessus pour aller au champ qui manque.
+
+**Ajouter et continuer** enregistre, puis ouvre une nouvelle page vide avec le même lieu, le même
+propriétaire et la même catégorie : pratique pour saisir une étagère entière.
 
 - **Lieu** : un lieu que vous gérez (le vôtre, ou celui d'un collectif dont vous êtes
-  responsable ou membre), ou **Un nouveau lieu** : décrivez-le dans **Créer un nouveau lieu** (à qui il est,
-  son nom, sa ville) et il est créé en même temps que l'objet. Sans aucun lieu, le formulaire
+  responsable ou membre), ou **Un nouveau lieu** : donnez alors son nom, sa ville et à
+  qui il appartient, il est créé en même temps que l'objet. Sans aucun lieu, le formulaire
   commence par là. L'adresse et les notes se complètent ensuite depuis la page du lieu.
 - **Appartient à** : vous, ou un collectif dont vous êtes responsable ou membre. Le propriétaire et le lieu
   peuvent être différents : votre ampli peut être rangé au local du collectif.
 - **Dépôt d'une personne** : un responsable peut ranger au local de son collectif un objet qui
-  appartient à quelqu'un d'autre. Choisissez « Une autre personne » et indiquez son e-mail ; son
+  appartient à quelqu'un d'autre. Choisissez « Une autre personne » : son e-mail est alors demandé ; son
   compte doit être validé. La personne retrouve l'objet avec **Rechercher** et peut le modifier.
-- Le reste décrit l'objet : nom, catégorie, quantité (le nombre d'exemplaires identiques, 9 999 au
-  plus), marque, modèle, numéro de série, référence, état, valeur à neuf et description. Un numéro
-  de série ne vaut que pour un exemplaire : avec une quantité de plus de 1, laissez-le vide et
-  étiquetez les exemplaires un par un (voir plus bas).
-- **Référence** (facultative) : votre code ou numéro d'inventaire, par exemple celui de
+- **Exemplaires** : combien d'identiques (9 999 au plus), et dans quel état. Un numéro de série ne vaut
+  que pour un exemplaire : à partir de 2, laissez-le vide et étiquetez-les un par un (voir plus bas).
+- **Photo** : vous pouvez la choisir tout de suite (voir plus bas).
+- **Référence** : votre code ou numéro d'inventaire, par exemple celui de
   l'étiquette. Deux objets du même propriétaire ne peuvent pas porter la même référence (les
   majuscules et les accents ne comptent pas), même si l'un est archivé. Elle sert à réimporter un
   fichier sans créer de doublons, et **Rechercher** la trouve.
-- **Valeur à neuf** (facultative) : le prix de l'objet neuf, même s'il a servi.
+- **Valeur à neuf** : le prix de l'objet neuf, même s'il a servi.
 - Une adresse web collée dans la description (la page du fabricant, par exemple) s'affiche sur la
   page de l'objet comme un lien court vers le site, « fr.exemple.com ↗ ».
 
@@ -303,7 +299,12 @@ neuf, si vous l'avez saisie, passe avant celle de la fiche. Une erreur dans une 
 
 ## Modifier du matériel
 
-Sur la page d'un objet, **⋯ › Modifier** est proposé à son propriétaire (vous, ou les responsables du
+Sur la page d'un objet, **⋯ › Modifier** transforme ses informations en champs, au même endroit ;
+**Enregistrer** et **Annuler** sont en haut à droite, en bas sur un téléphone. Le nombre d'exemplaires,
+leur état et leur lieu se changent dans la liste **Exemplaires**, juste en dessous ; l'ouvrir pendant
+que vous modifiez enregistre d'abord ce que vous avez tapé.
+
+**Modifier** est proposé à son propriétaire (vous, ou les responsables du
 collectif propriétaire) et à ceux qui gèrent le lieu où il est rangé. Un objet que vous avez déposé
 au local d'un collectif reste donc modifiable par vous. Les responsables du collectif peuvent aussi le
 modifier (son état comme ses autres informations), le déplacer vers un autre lieu qu'ils gèrent,
@@ -311,8 +312,8 @@ y compris chez eux, ou l'archiver ; vous en restez le propriétaire.
 
 ## Déplacer du matériel
 
-Sur la page d'un objet, **Tout déplacer**, au-dessus de la liste des exemplaires, range tous les
-exemplaires au même endroit, sauf ceux d'un lot. Pour en déplacer une partie, ou un seul, utilisez
+Sur la page d'un objet, **Tout déplacer**, au-dessus de la liste des exemplaires, les range tous
+au même endroit, sauf ceux d'un lot. Pour en déplacer une partie, ou un seul, utilisez
 le menu **…** de sa ligne (voir ci-dessous). Il faut pouvoir modifier l'objet **et** gérer le lieu
 de destination : un responsable déplace le matériel entre les lieux de son collectif ; une personne
 peut reprendre chez elle l'objet qu'elle avait déposé au local. Chaque déplacement est noté dans
@@ -324,7 +325,8 @@ Un objet en plusieurs exemplaires (10 lyres, 200 câbles) n'est pas forcément r
 ni dans le même état. Sa page les liste par lieu : ceux **en vrac** (sans étiquette), puis ceux qui
 ont une étiquette, puis ceux d'un lot, avec leur état et leur nombre.
 
-Ceux qui peuvent modifier l'objet ont un menu **…** au bout de chaque ligne. Il ne montre que ce qui
+Ceux qui peuvent modifier l'objet en ajoutent avec **+ Exemplaires**, au-dessus de la liste : le lieu,
+l'état et combien. Ils ont aussi un menu **…** au bout de chaque ligne. Il ne montre que ce qui
 est possible, et le formulaire s'ouvre sous la ligne :
 
 - **Déplacer** : pour le vrac, dites combien ; un exemplaire étiqueté part seul.
@@ -416,10 +418,12 @@ décision.
 
 ## La photo d'un objet
 
-Une photo aide à reconnaître un objet. Elle se choisit dans **Modifier**, en bas du formulaire
-(**Ajouter une photo**, sur la page de l'objet, y mène) : une image JPEG, PNG ou WebP de 10 Mo au
+Une photo aide à reconnaître un objet. Elle se choisit en ajoutant l'objet, ou dans **Modifier**
+(**Ajouter une photo**, sur la page de l'objet, y mène), avec le **+** ou le crayon dans le coin de l'image (elle s'affiche aussitôt, et part avec
+**Enregistrer** ou **Ajouter**) : une image JPEG, PNG ou WebP de 10 Mo au
 plus. Depuis un téléphone, vous pouvez la prendre directement. Un objet a une photo à la fois : une
-nouvelle remplace l'ancienne, la case **Retirer la photo** l'enlève.
+nouvelle remplace l'ancienne, la corbeille l'enlève. L'image pâlit alors, et vous pouvez
+encore la garder avec la flèche ; rien n'est supprimé avant **Enregistrer**.
 
 La photo est redimensionnée, et la position GPS que le téléphone y écrit est retirée, comme toutes
 les autres informations du fichier : elle ne révèle pas où le matériel est rangé. Ceux qui voient
@@ -430,24 +434,18 @@ Si votre photo est signalée, les modérateurs peuvent la masquer pendant qu'ils
 signalement : la page de l'objet vous le dit. Vous pouvez la changer en attendant ; la nouvelle photo
 est visible tout de suite.
 
-## Archiver du matériel
+## Retirer du matériel de l'inventaire
 
-Un objet vendu, perdu ou cassé s'**archive** depuis le menu **⋯** de sa page (mêmes droits que pour le modifier) :
-choisissez la raison. Il disparaît de l'inventaire et des listes, mais n'est pas supprimé : sa page
-et son historique restent consultables par ceux qui le gèrent. Un objet archivé ne peut plus être
-modifié ni déplacé.
+**⋯ › Retirer de l'inventaire…** sur la page d'un objet demande pourquoi : vendu ou donné, perdu, cassé,
+autre. L'objet est **archivé** : il disparaît de l'inventaire et des listes, sa page et son historique
+restent consultables par ceux qui le gèrent. Il ne peut plus être modifié ni déplacé. Il faut les mêmes
+droits que pour le modifier.
 
-## Supprimer du matériel
-
-Pour du matériel saisi par erreur (un doublon, une fausse manipulation), **⋯ › Supprimer…** sur sa page
-ouvre une page de confirmation ; **Supprimer définitivement** efface l'objet et son historique. Ce
-bouton apparaît pour la personne propriétaire, pour les responsables du collectif propriétaire, et
-pour les administrateurs et modérateurs. Pour du matériel vendu, perdu ou cassé, archivez-le
-plutôt : il garde son historique.
-
-Un membre du collectif choisit **Demander la suppression** : la demande apparaît dans l'onglet
-**Membres**, sans e-mail. Un responsable la **supprime** ou la **refuse** ; une seule demande à la
-fois par objet.
+Un objet **saisi par erreur** (un doublon, une fausse manipulation) ? En bas de la même page, **Supprimer
+définitivement** efface l'objet et son historique. C'est réservé à la personne propriétaire, aux
+responsables du collectif propriétaire, aux administrateurs et aux modérateurs. Un membre du collectif
+y trouve **Demander la suppression** : la demande apparaît dans l'onglet **Membres**, sans e-mail ; un
+responsable l'accepte ou la refuse.
 
 ## Importer un fichier
 

@@ -252,7 +252,7 @@ describe('reports (US-1.0.8)', () => {
   it('answers the reports on an item when a moderator archives it', async () => {
     await miac.get(reportForm())
     await miac.post(reportAction(), { target: 'item', reason: 'illegal' })
-    await mona.get(routes.items.archive.index.href({ itemId: speaker.id }))
+    await mona.get(routes.items.withdraw.href({ itemId: speaker.id }))
     await mona.post(routes.items.archive.action.href({ itemId: speaker.id }), {
       reason: 'moderated',
       message: 'Annonce abusive.',

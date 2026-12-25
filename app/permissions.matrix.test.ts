@@ -421,7 +421,7 @@ const rules: Rule[] = [
     // The effect is the next page's theme; the redirect of the POST tells who was refused.
     act: async (c) => {
       const posted = await c.post(routes.appearance.href(), { theme: 'dark' })
-      const page = await c.get(routes.home.href())
+      const page = await c.get(routes.inventory.index.href())
       return { ...posted, text: page.text }
     },
     happened: async (_db, _w, response) => response.text.includes('data-theme="dark"'),
@@ -681,6 +681,18 @@ const rules: Rule[] = [
         condition: 'repair',
       }),
     happened: async (db, w) => (await findItemById(db, w.item.id))?.condition === 'repair',
+  },
+  {
+    // US-1.6.8: the item's rule, and the place's.
+    row: 'Add pieces to an item',
+    allowed: ['admin', 'responsibleOfC', 'memberOfC'],
+    act: (c, w) =>
+      c.post(routes.items.pieces.action.href({ itemId: w.item.id }), {
+        intent: 'ajouter',
+        to: w.local.id,
+        count: '1',
+      }),
+    happened: async (db, w) => (await findItemById(db, w.item.id))?.quantity === 2,
   },
   {
     // The same rule from the piece's QR page.
@@ -1032,9 +1044,9 @@ const rules: Rule[] = [
     act: (c, w) =>
       c.post(
         routes.items.edit.action.href({ itemId: w.valAtC.id }),
-        itemFormFields({ name: 'Ampli révisé', condition: 'repair' }),
+        itemFormFields({ name: 'Ampli révisé' }),
       ),
-    happened: async (db, w) => (await findItemById(db, w.valAtC.id))?.condition === 'repair',
+    happened: async (db, w) => (await findItemById(db, w.valAtC.id))?.name === 'Ampli révisé',
   },
   {
     row: "Edit, move, archive an item (C's item stored at Val's home)",

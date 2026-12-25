@@ -78,7 +78,7 @@ Always **icon + word + colour**, on a 12 % tint (`StatusBadge`, `app/ui/status-b
 | Disponible                  | `--status-available` | green | no: without loans the app cannot know        |
 | Prêté                       | `--status-lent`      | amber | from loans (V1.4)                            |
 | En réparation / Hors service | `--status-broken`   | red   | yes, from the condition « À réparer » / « HS » |
-| Réservé                     | `--status-reserved`  | blue  | from bookings (V1.6)                         |
+| Réservé                     | `--status-reserved`  | blue  | from bookings (later)                         |
 | Archivé                     | `--status-archived`  | grey  | yes                                          |
 
 ### Type, spacing, sizes
@@ -150,6 +150,10 @@ asked for. Sizes are SVG attributes: the CSP refuses `style=`.
   ([study](../item-and-pieces-pages-study/)).
 - **Forms**: one column of 560 px of underlined fields, labels above, errors under them, sticky
   footer with the submit pill and « Annuler ».
+- **An item's form**: the item page's own layout, each label on the left of its field, buttons beside the title;
+  on a phone, labels above, the name beside the photo then two fields to a line, buttons above the tab bar. The photo's actions are icon
+  buttons in its corner, on `--bg-surface`
+  ([ADR 0048](../../adr/0048-item-page-is-its-form/)).
 - **Sign-in, sign-up**: a centred card on the canvas; the only place with a (faint) gradient.
 - **Landing page** (visitors, ADR 0039): no shell, one screen; an isometric scene drawn with a dark
   line and one colour per place (`--place-1` to `--place-4`, grey `--place-0` outside the
@@ -172,7 +176,7 @@ decision:
   Today search is the Rechercher page (and the home page's field) and an item opens its own page.
 - **Copy the phone** button: needs the clipboard API (JavaScript); the number stays a `tel:` link.
 - **Thumbnails** in lists: photos come with V0.11.
-- Sidebar entries stay Accueil, Rechercher, Mon matériel, Collectifs (UI, ADR 0019); item pages
+- Sidebar entries stay Rechercher, Mon matériel, Collectifs (UI, ADR 0047); item pages
   stay at `/materiel/:id` (URLs are a contract).
 
 ## Open questions

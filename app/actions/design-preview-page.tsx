@@ -285,11 +285,7 @@ export function DesignPreviewPage(handle: Handle<{ viewer: Viewer; theme?: Theme
         <h2>Champs</h2>
         <form class="stack" method="get" action={here} aria-label="Exemple de formulaire">
           <TextField name="nom" label="Nom" value="Projecteur PAR LED" required />
-          <TextField
-            name="marque"
-            label="Marque"
-            hint="Celle écrite sur l’appareil, si elle est lisible."
-          />
+          <TextField name="marque" label="Marque" />
           <TextField name="quantite" label="Quantité" value="0" error="Au moins 1." required />
           <SelectField
             name="categorie"
@@ -438,9 +434,6 @@ export function DesignPreviewPage(handle: Handle<{ viewer: Viewer; theme?: Theme
               <a href={here}>Ville</a>
             </div>
           </details>
-          <span title="Une info-bulle native : title, sans JavaScript." class="hint-mark">
-            <Icon name="info" />
-          </span>
         </div>
         <div class="detail">
           <div class="detail-main">

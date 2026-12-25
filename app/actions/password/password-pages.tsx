@@ -1,8 +1,8 @@
 import type { Handle } from 'remix/component'
 
-import { passwordMaxLength, passwordMinLength } from '../../passwords.ts'
+import { passwordMinLength } from '../../passwords.ts'
 import { routes } from '../../routes.ts'
-import { CsrfField, ErrorSummary, type FieldErrors, hasErrors, TextField } from '../../ui/form.tsx'
+import { CsrfField, type FieldErrors, hasErrors, TextField } from '../../ui/form.tsx'
 import { Layout, type Viewer } from '../../ui/layout.tsx'
 
 /** Asks for the e-mail that receives the link to choose a password (US-0.10.8). */
@@ -18,7 +18,6 @@ export function PasswordRequestPage(
           Pour créer votre mot de passe ou en changer, nous vous envoyons un lien par e-mail. Vous
           pourrez toujours vous connecter aussi avec un lien.
         </p>
-        <ErrorSummary errors={errors} />
         <form method="post" action={routes.password.request.action.href()} class="stack">
           <CsrfField token={csrfToken} />
           <TextField
@@ -58,7 +57,10 @@ export function PasswordSentPage(handle: Handle<{ viewer?: Viewer }>) {
   )
 }
 
-/** The new password, twice; sent from the e-mailed link (US-0.10.8). */
+/**
+ * The new password, twice; sent from the e-mailed link (US-0.10.8). No `maxLength`: the browser would
+ * cut a pasted password without a word, the server says it is too long.
+ */
 export function PasswordChoosePage(
   handle: Handle<{ csrfToken: string; token: string; errors?: FieldErrors }>,
 ) {
@@ -67,18 +69,16 @@ export function PasswordChoosePage(
     return (
       <Layout invalid={hasErrors(errors)} title="Choisir votre mot de passe">
         <h1>Choisir votre mot de passe</h1>
-        <ErrorSummary errors={errors} />
         <form method="post" action={routes.password.choose.action.href({ token })} class="stack">
           <CsrfField token={csrfToken} />
           <TextField
             name="password"
             label="Mot de passe"
             type="password"
+            hint={`${passwordMinLength} caractères minimum`}
             error={errors.password}
             required
             autoComplete="new-password"
-            maxLength={passwordMaxLength}
-            hint={`Au moins ${passwordMinLength} caractères. Une phrase facile à retenir convient très bien.`}
           />
           <TextField
             name="confirmation"
@@ -87,7 +87,6 @@ export function PasswordChoosePage(
             error={errors.confirmation}
             required
             autoComplete="new-password"
-            maxLength={passwordMaxLength}
           />
           <button type="submit">Enregistrer et me connecter</button>
         </form>

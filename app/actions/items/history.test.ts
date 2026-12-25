@@ -44,21 +44,27 @@ describe('item history (US-0.5.6)', () => {
     const itemId = /\/materiel\/([0-9a-f-]{36})$/.exec(created.location ?? '')?.[1] ?? ''
     await client.post(
       routes.items.edit.action.href({ itemId }),
-      itemFormFields({ name: 'Console de Maxime', quantity: '3' }),
+      itemFormFields({ name: 'Console de Maxime' }),
     )
+    await client.post(routes.items.pieces.action.href({ itemId }), {
+      intent: 'ajouter',
+      to: garage.id,
+      count: '1',
+    })
     await client.post(routes.items.move.action.href({ itemId }), { locationId: cave.id })
 
     const lou = app.client()
     await signIn(app, lou, 'lou@example.org')
     const page = (await lou.get(routes.items.show.href({ itemId }))).text
     assert.match(page, /Ajouté dans « Garage Zébulon »/)
-    assert.match(page, /Modifié \(nom, quantité, description\)/)
+    assert.match(page, /Modifié \(nom, description\)/)
+    assert.match(page, /1 exemplaire ajouté à « Garage Zébulon »/)
     assert.match(page, /Déplacé de « Garage Zébulon » vers « Cave Zébulon »/)
     assert.match(page, /par Maxime Zébulon/)
 
     await client.post(routes.items.archive.action.href({ itemId }), { reason: 'sold' })
     const owner = (await client.get(routes.items.show.href({ itemId }))).text
-    assert.match(owner, /Archivé \(vendu\)/)
+    assert.match(owner, /Archivé \(vendu ou donné\)/)
   })
 
   it('never writes a name, e-mail or free text into the audit log', async () => {

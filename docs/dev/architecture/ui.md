@@ -25,7 +25,8 @@ Pages and copy are in French; this page uses their French names.
    equipment and what they hold — and the search adds what others shared with them, as a card
    without the place ([ADR 0043](../../adr/0043-sharing-beyond-collectifs/)).
 7. **Plain French**, the words of the field ("Mon matériel", "Appartient à", "Lieu"), the same on every page.
-8. **No client JavaScript, accessible**: plain links and forms (ADR 0015), WCAG AA.
+8. **No client JavaScript, accessible**: plain links and forms (ADR 0015), WCAG AA. One exception: the
+   preview of a chosen photo ([ADR 0049](../../adr/0049-one-script-photo-preview/)).
 
 ## Site map
 
@@ -38,48 +39,45 @@ flowchart TB
   subgraph pending[Pending or rejected account]
     statut["/compte/statut"]
   end
-  insc_env -. approval by an admin or a moderator .-> accueil
+  insc_env -. approval by an admin or a moderator .-> rechercher
   subgraph app[Validated user · navigation bar]
-    accueil["Accueil /"]
     rechercher["Rechercher /inventaire"]
     mon["Mon matériel /materiel · /lieux"]
     collectifs["Collectifs /collectifs"]
   end
   rechercher --> fiche["/materiel/:id"]
-  accueil --> fiche
   mon --> ajouter["/materiel/nouveau"]
   ajouter --> fiche
   collectifs --> collectif["/collectifs/:slug"]
   fiche --> collectif
   fiche --> personne["/personnes/:id"]
-  accueil -. account link .-> compte["/compte/profil"]
-  accueil -. sidebar, admins and moderators .-> admin["/admin"]
+  rechercher -. account link .-> compte["/compte/profil"]
+  rechercher -. admins and moderators .-> admin["/admin"]
 ```
 
 ## Navigation
 
 | Entry        | URL                        | Holds                                                                              |
 |--------------|----------------------------|------------------------------------------------------------------------------------|
-| Accueil      | `/`                        | search field, pending requests (admins, moderators), my collectifs, recent in them |
 | Rechercher   | `/inventaire`              | search field, then menus (category, collectif, city, condition, need) over the results |
-| Mon matériel | `/materiel`, tabs `/lots`, `/lieux` | what is stored in my locations: mine, my collectifs', borrowed; Lots; Lieux |
+| Mon matériel | `/materiel`, tabs `/lots`, `/lieux` | what is mine wherever it is, then what I keep for others; Lots; Lieux |
 | Collectifs   | `/collectifs`              | my collectifs, then the directory of all (name, city); request a new one           |
 | Administration | `/admin`                 | admins and moderators only: requests, accounts, collectifs, team, categories       |
 | *Top bar*    | `/compte/profil`           | phones only: the brand and the account (initials)                                  |
 
-- **Phone (< 720 px):** a tab bar fixed at the bottom with the four entries, icon and label. No
+- **Phone (< 720 px):** a tab bar fixed at the bottom with the three entries and Mon compte, icon and label. No
   footer once signed in: the legal pages end Mon compte (`siteLinks` in `app/ui/layout.tsx`).
-- **Computer (≥ 720 px):** the same `<nav>` becomes a left rail of 84 px (icon and label) up to
+- **Computer (≥ 720 px):** the same `<nav>` becomes a left rail of 88 px (icon and label) up to
   1099 px, then a sidebar of 240 px with "Mes collectifs" shortcuts (5 at most, then "Tous").
   Computers have no top bar: search is the Rechercher entry, adding is in the pages, Mon compte is
   at the foot of the rail and the sidebar, under the theme switch
   ([ADR 0034](../../adr/0034-mon-compte-in-one-column/),
   [ADR 0037](../../adr/0037-no-top-bar-on-computers/)).
-- **Page titles**: a page reached from a navigation entry (Accueil, Rechercher, Mon matériel,
+- **Page titles**: a page reached from a navigation entry (Rechercher, Mon matériel,
   Collectifs, Administration) keeps its `<h1>` for screen readers only (`visually-hidden`): the
   current entry already says where one is. Other pages (a collectif, an item, a form) show theirs.
-- **Administration** is a fifth navigation entry for admins and moderators only, in the sidebar,
-  the rail and the phone's tab bar ([ADR 0033](../../adr/0033-administration-in-the-navigation/)).
+- **Administration** is one more navigation entry for admins and moderators only, with how much waits
+  there (`countStaffQueue`), in the sidebar, the rail and the phone's tab bar ([ADR 0033](../../adr/0033-administration-in-the-navigation/)).
 - **Actions on an object** are in one « ⋯ » (`ActionMenu`, `app/ui/action-menu.tsx`) on the
   « Retour » or breadcrumb row (`actions` of `Layout`): links and one-button forms, only those the
   viewer may use, the destructive one last, in red and confirmed in place. A rarely used form opens
@@ -88,8 +86,7 @@ flowchart TB
   Places keep icon buttons (`IconLink`, `IconButton` in `app/ui/icons.tsx`), as does a field edited
   in its own settings row: pencil, then ✓ and ✕ (ADR 0034). A page adds with a labelled `IconLink`
   (`text`) where the list is: « + Matériel » in Mon matériel and a collectif's Matériel tab (preset
-  to that owner), « + Lieu » in the Lieux tabs (ADR 0037). Text field hints show on hover behind an
-  « i ».
+  to that owner), « + Lieu » in the Lieux tabs (ADR 0037).
   Cards keep a frame only in grids; lists, panels and settings sections are flat
   ([ADR 0031](../../adr/0031-icon-actions-and-fewer-frames/)).
 - **Content is fluid**: no page-wide `max-width`, only running text (`68ch`) and form fields are
@@ -109,14 +106,17 @@ flowchart TB
   order is « Pertinence » (US-1.5.2); a column's header still sorts. On a phone the menus give way
   to one closed « Filtrer et trier »: native lists, applied together (ADR 0045). « Dates et
   quantité » adds what is free then; only « Au moins » hides what is too few (US-1.4.6, US-1.5.5).
-- **Item page**: its photo beside its facts, then its pieces by place, then « Avancé »
+- **Item page**: its photo beside its facts, which « Modifier » turns into fields in place
+  (`?modifier=fiche`; « Nouvel objet » is the same form, empty: `app/actions/items/item-form.tsx`,
+  [ADR 0048](../../adr/0048-item-page-is-its-form/)), then its pieces by place, then « Avancé »
   (`<details class="more">`) folds the history. The side panel is only for people the item does not
   belong to: its owner, their phone and « Écrire à… » (before the pieces on a phone). Each fact shows
   once. Web addresses in a description show as « site ↗ » links
   (US-0.10.22).
 - **Actions on a row** (a member, an item's pieces): the same « ⋯ » at its end. For pieces, links listing only what
   applies to the row, the destructive one last and in red. A choice reloads the page with its form
-  open under the row (`?exemplaire=…&action=…`); a refused form comes back open, as typed. No script
+  open under the row (`?exemplaire=…&action=…`), or above the list for « + Exemplaires » and « Tout
+  déplacer » (`?action=ajouter|tout-deplacer`); a refused form comes back open, as typed. No script
   (ADR 0015). The rules are in `app/actions/items/pieces/rows.ts`, shared with a piece's QR page.
 - Detail pages have one link labelled « Retour ». It goes back to the list one came from, with its
   filters, read in the `Referer` header (sent for same-origin navigation, `Referrer-Policy:
@@ -126,9 +126,12 @@ flowchart TB
 - **Result messages** show once, above the content of whichever page follows the action, from
   `Layout`: an action flashes `notice` when it did something, `refusal` when it did not (shown as an
   error). Pages do not show them themselves.
-- **Form errors**: `ErrorSummary` lists them above the form, each a link to `#field-<name>`, and takes
-  the focus; the page passes `invalid={hasErrors(errors)}` to `Layout`, whose title then starts with
-  « Erreur : ». A field name shown there comes from `fieldNames` (`app/ui/form.tsx`).
+- **Form errors** show once, under their field, never in a summary (ADR 0047). `refused(id, error)`
+  (`app/ui/form.tsx`) links the message to the control and opens the page on the first one; an error
+  that is about no field shows above the form. The page passes `invalid={hasErrors(errors)}` to
+  `Layout`, whose title then starts with « Erreur : ».
+- **Fields to fill in** are marked « * » by the CSS, in a form where others may stay empty. In the item's form
+  the submit button looks greyed until they are filled (`.waits`), without being disabled (ADR 0048).
 - **Tab titles** say the view: « Lieux · <collectif> », « Agenda · Mon matériel ».
 - **Tables on a phone**: wrap a `.data-table` in `.index-results`, give each cell a `data-label` and
   the main one `cell-name`: each row becomes a block, and its link covers the whole of it.
@@ -166,14 +169,14 @@ flowchart LR
     d1[Collectifs directory] --> d2[Request or join] --> d3{{Approval}} --> d4[Collectif page] --> d5[Locations and equipment]
   end
   subgraph j5[5 · Approve · admin or moderator]
-    e1[Badge on the dashboard] --> e2[Queue] --> e3[Accept or refuse] --> e4[E-mail to the person]
+    e1[Number on Administration] --> e2[Queue] --> e3[Accept or refuse] --> e4[E-mail to the person]
   end
 ```
 
 | Journey     | Stories                                  | What must hold                                                         |
 |-------------|------------------------------------------|------------------------------------------------------------------------|
 | 1 Join      | US-0.2.1 → US-0.2.5                      | the pending page says how long it takes and whom to contact            |
-| 2 Find      | US-0.6.1 → US-0.6.3, US-0.7.6, US-0.7.11 | three taps at most from the dashboard to the keeper's phone            |
+| 2 Find      | US-0.6.1 → US-0.6.3, US-0.7.6, US-0.7.11 | three taps at most from Rechercher to the keeper's phone               |
 | 3 List      | US-0.4.2, US-0.5.1, US-0.7.4             | a location is created without leaving the add form                     |
 | 4 Collectif | US-0.3.1 → US-0.3.5, US-0.8.3            | a responsible lands on the collectif page, « + Matériel » in its tab   |
 | 5 Approve   | US-0.2.4, US-0.3.7, US-0.8.4             | one table in `/admin`, Accept and Refuse on each row, undo right after |
@@ -187,9 +190,8 @@ From V0.8, a request to join a collectif is approved by its responsibles, not by
 | Visitor      | `/` (landing page, ADR 0039), `/connexion`, `/connexion/envoyee`, `/connexion/lien/:token`, `/inscription`, `/inscription/envoyee`, `/mentions-legales` |
 | Password     | POST `/connexion/mot-de-passe`; `/mot-de-passe`, `/mot-de-passe/envoye`, `/mot-de-passe/nouveau/:token`                      |
 | Pending      | `/compte/statut`, `/compte/statut/redemander`                                                                                |
-| Accueil      | `/`                                                                                                                          |
 | Rechercher   | `/inventaire`                                                                                                                |
-| Item         | `/materiel/:itemId` and its `/modifier` (photo included), `/deplacer`, `/archiver`, `/contacter`, POST `/exemplaires` (GET leads to the list) |
+| Item         | `/materiel/:itemId` (`?modifier=fiche` to edit it, photo included), POST `/modifier` and `/deplacer` (GET leads to the item page), `/retirer` (`/archiver` and `/supprimer` lead to it), `/contacter`, POST `/exemplaires` (GET leads to the list) |
 | Mon matériel | `/materiel`, `/materiel/nouveau`, `/lieux`, `/lieux/nouveau`, `/lieux/:locationId` (+ `/modifier`, `/supprimer`)             |
 | Exports     | POST `/materiel/exporter` (one's own), POST `/collectifs/:slug/exporter` (its responsibles): CSV files, never links (US-0.10.4) |
 | Import      | `/import` (file), `/import/:importId/colonnes`, `/valeurs`, `/apercu` (preview, force an archived row, confirm), POST `/abandonner`; wizard steps, one import per person (US-0.10.1) |
@@ -232,7 +234,7 @@ the same DOM order.
 | Index    | Rechercher, Mon matériel, collectif page | filters on the left (sticky, with counts), active filters, sort, list or grid          |
 | Detail   | item page, collectif page, person page   | content on the left, sticky side panel on the right: free days, then the person to contact |
 | Settings | Mon compte                               | one column (~40rem) of rows « label · state \| action » (`app/ui/settings.tsx`), a field edited in its own row (pencil, then ✓ ✕), deletion last (ADR 0034) |
-| Wizard   | import, add and edit forms               | import: steps, wide tables; item form: one 560 px column, sticky save footer (ADR 0032) |
+| Wizard   | import, add and edit forms               | import: steps, wide tables; item form: the item page itself (ADR 0048) |
 
 - Lists are **dense tables by default on computers** (`?vue=liste`), cards with `?vue=grille`;
   photos may change the default later. Below 720 px they are cards. When photos are on, a grid
@@ -253,7 +255,7 @@ and `/dev/ui` shows them all outside production:
 | Piece       | Rule                                                                                                                          |
 |-------------|-------------------------------------------------------------------------------------------------------------------------------|
 | Button      | a pill; one primary per screen; a verb ("Enregistrer"); 30 px with a mouse, 44 px on touch screens, 32 px seen and 44 px tapped on phones (ADR 0045)      |
-| Field       | underlined; visible label above, hint under it, error in French under it, `aria-describedby`                                  |
+| Field       | underlined; visible label above, error in French under it (`aria-describedby`); no hint but the approved ones: « 12 caractères minimum » (ADR 0047)                            |
 | Item card   | name, quantity, category, owner · city; the whole card is the link                                                            |
 | Collectif card | name, city, description; the whole card is the link (the name's `card-link` stretches over the card)                     |
 | Action menu | « ⋯ », one per object, one open at a time (`ActionMenu`)                                                                       |
@@ -264,7 +266,6 @@ and `/dev/ui` shows them all outside production:
 | Notice      | confirmation after every action (flash message), `role="status"`                                                              |
 | State badge | an item's state as icon, word and tint (`StatusBadge`): « Archivé », « À réparer », « Hors service »                          |
 | Theme       | Automatique, Clair, Sombre: Mon compte › Apparence and the sidebar's foot; a cookie, rendered by the server (ADR 0032)        |
-| Field hint  | a text hint shows on hover behind an ⓘ after the label (`title`), and stays read through `aria-describedby` (ADR 0031)      |
 
 ## Lessons from the Matosthèque audit
 

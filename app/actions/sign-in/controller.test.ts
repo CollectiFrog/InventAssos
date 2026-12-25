@@ -68,7 +68,7 @@ describe('sign-in with an e-mail link (US-0.2.2)', () => {
     assert.equal(response.status, 303)
     assert.equal(response.location, routes.home.href())
     assert.notEqual(client.cookieHeader(), before)
-    assert.match((await client.get(routes.home.href())).text, /mon compte : Camille/)
+    assert.match((await client.get(routes.inventory.index.href())).text, /mon compte : Camille/)
 
     const again = await app.client().get(routes.signIn.link.href({ token }))
     assert.equal(again.status, 400)

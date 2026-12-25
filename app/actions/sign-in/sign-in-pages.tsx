@@ -1,7 +1,7 @@
 import type { Handle } from 'remix/component'
 import { passwordMaxLength } from '../../passwords.ts'
 import { routes } from '../../routes.ts'
-import { CsrfField, ErrorSummary, type FieldErrors, hasErrors, TextField } from '../../ui/form.tsx'
+import { CsrfField, type FieldErrors, hasErrors, TextField } from '../../ui/form.tsx'
 import { Layout } from '../../ui/layout.tsx'
 import { returnParam } from '../return-path.ts'
 
@@ -27,7 +27,6 @@ export function SignInPage(
           <p class="status">
             Pas encore de compte ? <a href={routes.signUp.form.index.href()}>Créer un compte</a>
           </p>
-          <ErrorSummary errors={errors} />
           {returnPath ? <p class="status">Connectez-vous pour ouvrir la page demandée.</p> : null}
           <form method="post" action={routes.signIn.password.href()} class="stack">
             <CsrfField token={csrfToken} />

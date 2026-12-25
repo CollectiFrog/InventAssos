@@ -4,7 +4,6 @@ import type { User } from '../../../data/tables.ts'
 import { routes } from '../../../routes.ts'
 import {
   CsrfField,
-  ErrorSummary,
   type FieldErrors,
   hasErrors,
   SelectField,
@@ -84,7 +83,6 @@ export function TeamPage(handle: Handle<TeamPageProps>) {
       <Layout invalid={hasErrors(errors)} title="Équipe" viewer={viewer} section="admin">
         <h1 class="visually-hidden">Administration</h1>
         <AdminTabs current="team" viewer={viewer} />
-        <ErrorSummary errors={errors} />
         <h2 id="administrateurs">Administrateurs</h2>
         <p>
           Les administrateurs ont tous les droits de la plateforme et composent l’équipe. Ceux de la
@@ -118,7 +116,6 @@ export function TeamPage(handle: Handle<TeamPageProps>) {
             required
             autoComplete="off"
             maxLength={254}
-            hint="Celle d’un compte validé. La personne garde son matériel et ses collectifs."
           />
           <SelectField
             name="role"

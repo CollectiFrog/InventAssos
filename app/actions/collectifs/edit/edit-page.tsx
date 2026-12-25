@@ -2,14 +2,7 @@ import type { Handle } from 'remix/component'
 
 import type { Collectif } from '../../../data/tables.ts'
 import { routes } from '../../../routes.ts'
-import {
-  CsrfField,
-  ErrorSummary,
-  type FieldErrors,
-  hasErrors,
-  TextArea,
-  TextField,
-} from '../../../ui/form.tsx'
+import { CsrfField, type FieldErrors, hasErrors, TextArea, TextField } from '../../../ui/form.tsx'
 import { Layout, type Viewer } from '../../../ui/layout.tsx'
 
 /** Props of the collectif edit form. */
@@ -40,7 +33,6 @@ export function EditCollectifPage(handle: Handle<EditCollectifPageProps>) {
         section="collectifs"
       >
         <h1>Modifier « {collectif.name} »</h1>
-        <ErrorSummary errors={errors} />
         <form method="post" action={routes.collectifs.edit.action.href({ slug })} class="stack">
           <CsrfField token={csrfToken} />
           <TextField
@@ -51,7 +43,6 @@ export function EditCollectifPage(handle: Handle<EditCollectifPageProps>) {
             required
             autoComplete="off"
             maxLength={120}
-            hint="Son adresse dans l’application suit le nom : les anciens liens ne mènent plus à lui."
           />
           <TextField
             name="city"
@@ -61,7 +52,6 @@ export function EditCollectifPage(handle: Handle<EditCollectifPageProps>) {
             required
             maxLength={120}
             autoComplete="address-level2"
-            hint="Montrée dans l’annuaire des collectifs."
           />
           <TextArea
             name="description"
@@ -77,7 +67,6 @@ export function EditCollectifPage(handle: Handle<EditCollectifPageProps>) {
             value={values.contactPhone}
             error={errors.contactPhone}
             maxLength={25}
-            hint="Souvent le portable d’un responsable : il n’est montré que si vous cochez ci-dessous."
           />
           <label class="check">
             <input

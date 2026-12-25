@@ -28,7 +28,7 @@ describe('theme switch (ADR 0032)', () => {
     const client = app.client()
     await signIn(app, client, 'camille@example.org')
 
-    const home = await client.get(routes.home.href())
+    const home = await client.get(routes.inventory.index.href())
     assert.match(home.text, /<html lang="fr">/)
     assert.match(home.text, /<meta name="color-scheme" content="light dark"/)
     assert.match(home.text, /<button type="submit" name="theme" value="system" aria-pressed="true"/)
@@ -43,7 +43,7 @@ describe('theme switch (ADR 0032)', () => {
     assert.equal(response.status, 303)
     assert.match(response.headers.get('Set-Cookie') ?? '', /assomatos_theme=dark/)
 
-    const home = await client.get(routes.home.href())
+    const home = await client.get(routes.inventory.index.href())
     assert.match(home.text, /<html lang="fr" data-theme="dark">/)
     assert.match(home.text, /<meta name="color-scheme" content="dark"/)
     assert.match(home.text, /value="dark" aria-pressed="true"/)
@@ -56,7 +56,7 @@ describe('theme switch (ADR 0032)', () => {
     await client.post(routes.appearance.href(), { theme: 'light' })
 
     await client.post(routes.appearance.href(), { theme: 'system' })
-    const home = await client.get(routes.home.href())
+    const home = await client.get(routes.inventory.index.href())
     assert.match(home.text, /<html lang="fr">/)
   })
 

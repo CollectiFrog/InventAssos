@@ -188,14 +188,15 @@ computers.
       then a sidebar with my collectifs and Administration (ADR 0022). A top bar holds the search
       field, "Ajouter du matériel" and the account.
 - **US-0.7.2 Dashboard.** As a validated user, I want a home page with search first, my
-  collectifs and the equipment recently added to them, so that every task starts from one place.
+  collectifs and the equipment recently added to them, so that every task starts from one place. *(until US-1.6.4)*
     - Without any collectif, the dashboard proposes the collectifs directory and "Demander un
       collectif" instead of an empty list.
     - Admins (and moderators from V0.8) see the number of pending requests, linked to the queue.
 - **US-0.7.3 What I hold.** As a validated user, I want "Mon matériel" to list the equipment stored
   in my locations right now, so that I know what I am holding and for whom.
     - Three sections by owner: mine, my collectifs' (stored at my place), others' (borrowed: owned by
-      someone else, stored at my place). Equipment I own but stored elsewhere is not listed here.
+      someone else, stored at my place). Equipment I own but stored elsewhere is not listed here
+      (until US-1.6.3).
     - Tab Lieux lists my own locations; a collectif's locations are on the collectif's page.
 - **US-0.7.4 Create a location while adding.** As a validated user, I want to create a location
   from the add form, so that I am not blocked when I have none.
@@ -354,7 +355,7 @@ Remarks gathered from the first weeks of use, shipped together as one patch.
     - Actions on an object are icons, one per kind of action, named on hover and for screen readers.
     - The top bar's « + » adds what the page is about; the page does not repeat it (superseded by
       US-0.10.20: the pages add).
-    - Lists, panels, empty states and settings are not framed; field hints show on hover.
+    - Lists, panels, empty states and settings are not framed; field hints show on hover (until US-1.6.1).
     - The home page has one search field on computers; visitors no longer see the database status.
 - **US-0.10.11 Administration in the navigation.** As an admin or a moderator, I want Administration
   in the main navigation, so that I reach it in one click
@@ -752,7 +753,7 @@ number, a colour, a date.
     - « Mois » or « Barres » (`?vue=`): the same colours as the agenda. Numbers only: outsiders never
       see what an outing is for, nor who noted it.
 - **US-1.4.5 Ask with dates.** As the same person, I want to choose dates and a quantity and write
-  to the owner with both filled in, so that they answer at once. Accepting comes in V1.6.
+  to the owner with both filled in, so that they answer at once. Accepting comes with booking.
     - Two touches on the month choose a stay, or the « Combien », « Du », « Au » fields. The answer is
       how many pieces are free **over the whole stay**: a lot out on one of the days does not count.
     - When enough are free, « Demander » leads to the message, already written and editable. When
@@ -785,7 +786,7 @@ number, a colour, a date.
 ## V1.5 — Search
 
 From the [search audit](../search-audit/) of December 2026: 31 of 41 trial searches found nothing.
-[ADR 0046](../../adr/0046-word-search-in-postgresql/). Booking moves to V1.6 (2026-12-22).
+[ADR 0046](../../adr/0046-word-search-in-postgresql/). Booking is put off (2026-12-22).
 
 - **US-1.5.1 Type as I speak.** As a member, I want « enceintes », « micro shure », « barnum 3x6 » or
   « barnun » to find the item, so that I need not guess how it was written.
@@ -815,6 +816,59 @@ From the [search audit](../search-audit/) of December 2026: 31 of 41 trial searc
 - **US-1.5.6 Lots and collectifs too.** As a member, I want the lots I manage and the collectifs whose
   name I typed above the items, so that one search is enough.
 
+## V1.6 — Fewer pages, less text
+
+The four choices left open by the interface audit, decided on 2026-12-23
+([ADR 0047](../../adr/0047-fewer-pages-no-field-hints/)).
+
+- **US-1.6.1 Read labels only.** As anyone filling a form, I want no explanation around the fields, so
+  that I see the fields.
+    - No hint under a field nor behind an icon, on any page. One comes back only with the
+      maintainer's explicit approval.
+- **US-1.6.2 One way out.** As whoever manages an item, I want one « Retirer de l'inventaire… », so that I
+  need not know the difference between archiving and deleting.
+    - It asks why. Sold or given, lost, broken, other: archived, page and history kept.
+    - Below, folded and in red: deleted for good, for an entry made by mistake; a member of the
+      collectif asks its responsibles there. Who may do what does not change (US-0.8.9, US-0.8.10).
+- **US-1.6.3 What is mine, then what I keep.** As a person, I want « Mon matériel » to list what I own
+  wherever it is, then what I keep for others, so that the list and the agenda say the same.
+    - Mine with its place; the rest with whose it is, counting only the pieces at my places.
+- **US-1.6.4 Start where I search.** As a member, I want to land on Rechercher, so that I do not cross a
+  page to do what I came for.
+    - `/` leads there; the phone's menu is Rechercher, Mon matériel, Collectifs, Mon compte.
+    - Administration shows how many requests and reports wait, and its tabs which.
+    - What was added recently is no longer listed (US-0.7.2 ends here).
+- **US-1.6.5 Know why my password is refused.** As anyone choosing a password, I want the one
+  rule under the field, then an error that says exactly what is wrong, so that I fix it at once.
+    - « 12 caractères minimum », the only field hint, approved by the maintainer on 2026-12-23; the
+      error takes its place.
+    - Too short or too long: how many characters I typed, how many are allowed, how many to change.
+    - A confirmation that differs: missing, other capitals, a space too many, or another password.
+    - A password too long is refused, never cut in silence.
+- **US-1.6.6 Read an error once.** As anyone whose form is refused, I want each error once, under its
+  field, so that nothing is said twice.
+    - No red box above the form; the page opens on the first field to correct.
+- **US-1.6.7 Edit where I read.** As whoever may change an item, I want « Modifier » to turn its page into the
+  form, so that I do not leave it ([ADR 0048](../../adr/0048-item-page-is-its-form/)).
+    - Each fact becomes a field on its line, the photo included; the rest of the page stays put.
+    - How many pieces, where and in which state is changed in Exemplaires only. The serial number shows when
+      there is one piece.
+    - « * » marks a field to fill in; the button looks greyed until it is, and a click leads to it.
+- **US-1.6.8 Add and move pieces in the list.** As whoever may change an item, I want « + Exemplaires » and
+  « Tout déplacer » above its list, so that everything about pieces is in one place.
+    - Adding asks the place (one I may store in), the condition and how many.
+    - Opened while the sheet is being edited, they save it first.
+- **US-1.6.9 Add with the same page.** As a validated user, I want the page of a new item to be the item page,
+  empty, so that I learn one page.
+    - The name is the only field to type; place, owner, category and number are filled in.
+    - The photo can be sent at once. A new place or another person's e-mail is asked only when chosen.
+    - « Ajouter et continuer » keeps the place, the owner and the category.
+- **US-1.6.10 Change the photo on the photo.** As whoever may change an item, I want two buttons in the photo's
+  corner, so that nothing is written twice around it.
+    - A pencil changes it, a bin removes it; without a photo, a « + » adds one.
+    - To be removed, it fades and the bin becomes « Garder »; nothing is deleted before « Enregistrer ».
+    - The chosen photo shows at once, before « Enregistrer » ([ADR 0049](../../adr/0049-one-script-photo-preview/)).
+
 ## Open points
 
 | Story     | Question                                         | Proposal                                                                     |
@@ -822,7 +876,7 @@ From the [search audit](../search-audit/) of December 2026: 31 of 41 trial searc
 | US-1.0.5  | What happens to a leaving person's items?        | decided: given to a collectif only by an explicit choice; the others deleted (2026-12-16) |
 | US-0.11.7 | Export format once items have pieces?            | decided: one line per item, place and condition; labels in a column (2026-12-15) |
 | US-0.11.5 | Who manages a collectif's kits?                  | as for its items: its members and responsibles                               |
-| V1.6      | Who books kits for a collectif?                  | decided: any member of the collectif (2026-12-13)                            |
+| Booking   | Who books kits for a collectif?                  | decided: any member of the collectif (2026-12-13)                            |
 | V1.3      | Can a share let another collectif edit an item?  | decided: no; shares grant seeing or borrowing (2026-12-14)                   |
 | V1.2      | How is the models catalogue fed and kept clean?  | decided: anyone proposes by typing; moderators and admins validate and merge (2026-12-20) |
 | V1.4      | How early must a kit be requested?               | decided: a notice period per owner (collectif or person), not per kit        |

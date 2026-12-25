@@ -24,14 +24,38 @@ function derive(
   })
 }
 
-/** The French message for a password that breaks the rules, or null when it is fine. */
+/** How many characters a person sees, however their keyboard writes an accent. */
+function lengthOf(password: string): number {
+  return [...password.normalize('NFC')].length
+}
+
+/** The French message for a password that breaks the rules, with how far it is, or null. */
 export function passwordProblem(password: string): string | null {
-  const length = [...password].length
+  const length = lengthOf(password)
+  if (length === 0) return 'Tapez un mot de passe.'
   if (length < passwordMinLength) {
-    return `Choisissez au moins ${passwordMinLength} caractères.`
+    const typed = `${length} caractère${length > 1 ? 's' : ''} sur ${passwordMinLength} au minimum`
+    return `Trop court : ${typed}. Ajoutez-en ${passwordMinLength - length}.`
   }
-  if (length > passwordMaxLength) return `Pas plus de ${passwordMaxLength} caractères.`
+  if (length > passwordMaxLength) {
+    const typed = `${length} caractères sur ${passwordMaxLength} au maximum`
+    return `Trop long : ${typed}. Retirez-en ${length - passwordMaxLength}.`
+  }
   return null
+}
+
+/** The French message for a confirmation that differs, saying how when it is a slip, or null. */
+export function confirmationProblem(password: string, confirmation: string): string | null {
+  const [first, second] = [password.normalize('NFC'), confirmation.normalize('NFC')]
+  if (first === second) return null
+  if (second === '') return 'Tapez le même mot de passe une seconde fois.'
+  if (first.toLowerCase() === second.toLowerCase()) {
+    return 'Mêmes lettres, mais pas les mêmes majuscules. Retapez les deux.'
+  }
+  if (first.trim() === second.trim()) {
+    return 'L’un des deux a une espace en trop au début ou à la fin. Retapez les deux.'
+  }
+  return 'Différent du premier mot de passe. Retapez les deux.'
 }
 
 /** Hashes a password as `scrypt$N$r$p$salt$key` (base64url). */
@@ -54,7 +78,7 @@ export async function verifyPassword(password: string, stored: string | null): P
   decoy ??= hashPassword(randomBytes(32).toString('base64url'))
   const hash = stored ?? (await decoy)
   const [scheme, n, r, p, salt, key] = hash.split('$')
-  if (scheme !== 'scrypt' || !salt || !key || [...password].length > passwordMaxLength) {
+  if (scheme !== 'scrypt' || !salt || !key || lengthOf(password) > passwordMaxLength) {
     return false
   }
   const expected = Buffer.from(key, 'base64url')

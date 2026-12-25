@@ -196,14 +196,14 @@ describe('item page and contact (US-0.6.3)', () => {
     assert.doesNotMatch(await page(personItem, max), /href="tel:|id="ecrire"/)
   })
 
-  it('reaches the phone in two taps from the dashboard (US-0.7.6)', async () => {
+  it('reaches the phone in two taps from Rechercher (US-0.7.6)', async () => {
     await db.exec(
       sql`update collectifs set contact_phone = '01 02 03 04 05', contact_phone_shared_at = now()`,
     )
-    const home = (await lou.get(routes.home.href())).text
+    const start = (await lou.get(routes.inventory.index.href())).text
     const href = new RegExp(`href="(${routes.items.show.href({ itemId: collectifItem.id })})"`)
-    const link = href.exec(home)?.[1]
-    assert.ok(link, 'the dashboard lists the item')
+    const link = href.exec(start)?.[1]
+    assert.ok(link, 'the search lists the item')
     const item = (await lou.get(link)).text
     assert.match(item, /<a href="tel:0102030405">/)
   })

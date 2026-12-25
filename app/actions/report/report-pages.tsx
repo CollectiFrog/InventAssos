@@ -5,7 +5,6 @@ import { privacyContact, publisher } from '../../legal.ts'
 import { routes } from '../../routes.ts'
 import {
   CsrfField,
-  ErrorSummary,
   type FieldErrors,
   hasErrors,
   SelectField,
@@ -52,7 +51,6 @@ export function ItemReportPage(handle: Handle<ItemReportPageProps>) {
       >
         <h1>Signaler « {item.name} »</h1>
         <NextSteps />
-        <ErrorSummary errors={errors} />
         <form
           method="post"
           action={routes.items.report.action.href({ itemId: item.id })}
@@ -89,7 +87,6 @@ export function ItemReportPage(handle: Handle<ItemReportPageProps>) {
             value={values.note}
             error={errors.note}
             maxLength={reportLimits.note}
-            hint="Ce qui pose problème, sans données sur d’autres personnes."
           />
           <button type="submit">Envoyer le signalement</button>
         </form>
@@ -128,7 +125,6 @@ export function PublicReportPage(handle: Handle<PublicReportPageProps>) {
           page de l’objet.
         </p>
         <NextSteps />
-        <ErrorSummary errors={errors} />
         <form method="post" action={routes.report.action.href()} class="stack">
           <CsrfField token={csrfToken} />
           <TextField
@@ -137,7 +133,6 @@ export function PublicReportPage(handle: Handle<PublicReportPageProps>) {
             value={values.page}
             error={errors.page}
             maxLength={reportLimits.page}
-            hint="L’adresse de la page, ou le nom de l’objet et de son collectif."
             required
           />
           <SelectField
@@ -164,7 +159,6 @@ export function PublicReportPage(handle: Handle<PublicReportPageProps>) {
             value={values.contact}
             error={errors.contact}
             maxLength={reportLimits.contact}
-            hint="Seulement pour vous répondre ; effacée avec le signalement, 12 mois après la décision."
           />
           <button type="submit">Envoyer le signalement</button>
         </form>

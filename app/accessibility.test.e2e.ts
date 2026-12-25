@@ -52,7 +52,8 @@ async function violations(page: Page): Promise<string[]> {
  * Controls whose tap area is too small on a phone, or crosses another's (US-0.7.9, ADR 0045):
  * 44 px for buttons, menus and navigation links, 40 px for fields. The area is the control and its
  * `::after`, which reaches past it. Links inside running text are exempt, as in WCAG 2.5.8. A
- * checkbox or radio inside its label is measured by the label, which toggles it.
+ * checkbox or radio inside its label is measured by the label, which toggles it; so is a hidden
+ * field whose label is drawn as a button.
  */
 async function tapAreaFaults(page: Page): Promise<string[]> {
   return page.evaluate(() => {
@@ -69,7 +70,9 @@ async function tapAreaFaults(page: Page): Promise<string[]> {
       .map((element) => {
         const toggled =
           element instanceof HTMLInputElement && ['checkbox', 'radio'].includes(element.type)
-        const target = (toggled && element.closest('label')) || element
+        const drawn = element.matches('input.visually-hidden')
+        const label = (element as HTMLInputElement).labels?.[0]
+        const target = (drawn && label) || (toggled && element.closest('label')) || element
         const { left, top, right, bottom, width } = target.getBoundingClientRect()
         const area = { left, top, right, bottom }
         const after = getComputedStyle(target, '::after')
@@ -85,7 +88,7 @@ async function tapAreaFaults(page: Page): Promise<string[]> {
         }
         const text = (element.textContent ?? '').trim().slice(0, 30)
         const name = `<${element.tagName.toLowerCase()} class="${element.className}" name="${element.getAttribute('name') ?? ''}"> « ${text} »`
-        const field = !toggled && element.matches('input, select, textarea')
+        const field = !toggled && !drawn && element.matches('input, select, textarea')
         return { target, area, name, shown: width > 0, least: field ? 40 : 44 }
       })
       .filter((one) => one.shown)
@@ -254,8 +257,11 @@ describe('accessibility of the key pages (US-0.7.9)', () => {
         `${lyrePath}?vue=barres&combien=2&du=${today()}&au=${today()}`,
         lyreForm,
         lyreForm.replace('sortir', 'etat'),
-        `${itemPath}/modifier`,
+        `${itemPath}?modifier=fiche`,
+        `${itemPath}?action=ajouter`,
+        `${itemPath}?action=tout-deplacer`,
         `${itemPath}/signaler`,
+        `${itemPath}/retirer`,
         `${itemPath}/etiquettes`,
         piecePath,
         `${piecePath}?action=deplacer`,

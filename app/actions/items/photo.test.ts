@@ -53,8 +53,8 @@ describe('item photo (US-0.12.1)', () => {
     await db.close()
   })
 
-  // The photo is a field of the edit form.
-  const page = () => routes.items.edit.index.href({ itemId: item.id })
+  // The photo is a field of the item's sheet.
+  const page = () => `${routes.items.show.href({ itemId: item.id })}?modifier=fiche`
   const action = () => routes.items.edit.action.href({ itemId: item.id })
 
   function form(extra: Record<string, string | File>): FormData {
@@ -75,7 +75,7 @@ describe('item photo (US-0.12.1)', () => {
 
   it('adds a photo, shows it on the item page, and serves it without metadata', async () => {
     const itemPage = await rita.get(routes.items.show.href({ itemId: item.id }))
-    assert.match(itemPage.text, /<a href="[^"]+\/modifier#photo">Ajouter une photo<\/a>/)
+    assert.match(itemPage.text, /<a href="[^"]+\?modifier=fiche#photo">Ajouter une photo<\/a>/)
 
     const response = await upload(rita, await phonePhoto(), { name: 'Console 16 voies' })
     assert.equal(response.status, 303)
@@ -100,6 +100,33 @@ describe('item photo (US-0.12.1)', () => {
       history.rows?.map((row) => row.action),
       ['photo.added'],
     )
+  })
+
+  it('takes the photo with a new item, or none of it when refused (US-1.6.9)', async () => {
+    const create = routes.items.create.action.href()
+    const add = async (extra: Record<string, string>) =>
+      rita.postForm(
+        create,
+        form({ locationId: item.location_id, owner: 'me', photo: await phonePhoto(), ...extra }),
+        { csrfFrom: create },
+      )
+    const refused = await add({ name: '' })
+    assert.equal(refused.status, 400)
+    assert.match(refused.text, /Choisissez de nouveau la photo\./)
+
+    const added = await add({ name: 'Lyre' })
+    const id = /\/materiel\/([0-9a-f-]{36})$/.exec(added.location ?? '')?.[1] ?? ''
+    assert.equal((await findItemById(db, id))?.name, 'Lyre')
+    assert.match((await findItemPhoto(db, id))?.storageKey ?? '', new RegExp(id))
+  })
+
+  it('sends a photo too large for a new item back to the form', async () => {
+    const create = routes.items.create.action.href()
+    const big = new File([new Uint8Array(11 * 1024 * 1024)], 'big.jpg', { type: 'image/jpeg' })
+    const response = await rita.postForm(create, form({ photo: big }), { csrfFrom: create })
+    const explained = await rita.get(response.location ?? '')
+    assert.equal(explained.status, 400)
+    assert.match(explained.text, /La photo dépasse 10 Mo/)
   })
 
   it('replaces the photo under a new key, and queues the old files', async () => {
@@ -128,6 +155,52 @@ describe('item photo (US-0.12.1)', () => {
     assert.match(html, /Photo retirée/)
   })
 
+  it('changes and removes it with two buttons that say it once (US-1.6.10)', async () => {
+    const empty = (await rita.get(page())).text
+    assert.match(
+      empty,
+      /<label for="field-photo" title="Ajouter une photo" class="button icon-button">/,
+    )
+    assert.doesNotMatch(empty, /photoRemove/)
+    await upload(rita, await phonePhoto())
+    const html = (await rita.get(page())).text
+    assert.match(
+      html,
+      /<label for="field-photo" title="Changer la photo" class="button icon-button">/,
+    )
+    assert.match(html, /<label for="field-photoRemove" class="button icon-button danger-icon">/)
+    // Asked for, then refused on another field: still asked for.
+    const refused = await rita.postForm(action(), form({ name: '', photoRemove: '1' }), {
+      csrfFrom: page(),
+    })
+    assert.match(refused.text, /<input id="field-photoRemove"[^>]* checked/)
+    assert.notEqual(await findItemPhoto(db, item.id), null)
+  })
+
+  it('allows its one script on the form, by a nonce made for each page (ADR 0049)', async () => {
+    const policyOf = (response: { headers: Headers }) =>
+      response.headers.get('Content-Security-Policy') ?? ''
+    const seen = new Set<string>()
+    for (const form of [page(), routes.items.create.index.href()]) {
+      const response = await rita.get(form)
+      const nonce = /script-src 'nonce-([^']+)'(?:;|$)/.exec(policyOf(response))?.[1] ?? ''
+      assert.ok(nonce, form)
+      assert.match(policyOf(response), /img-src 'self' blob:/)
+      assert.deepEqual(
+        response.text.match(/<script[^>]*>/g),
+        [`<script type="module" src="/photo-preview.js" nonce="${nonce}">`],
+        form,
+      )
+      seen.add(nonce)
+    }
+    assert.equal(seen.size, 2)
+    for (const other of [routes.items.show.href({ itemId: item.id }), routes.items.index.href()]) {
+      const response = await rita.get(other)
+      assert.doesNotMatch(policyOf(response), /script-src|blob:/, other)
+      assert.doesNotMatch(response.text, /<script/, other)
+    }
+  })
+
   it('refuses a file that is not a photo, and explains why', async () => {
     const file = new File(['hello'], 'photo.jpg', { type: 'image/jpeg' })
     const response = await upload(rita, file, { name: 'Console 16 voies' })
@@ -151,7 +224,9 @@ describe('item photo (US-0.12.1)', () => {
     const response = await upload(rita, big)
     assert.equal(response.status, 303)
     assert.equal(response.location, `${action()}?erreur=taille`)
-    const explained = await rita.get(response.location ?? '')
+    const back = await rita.get(response.location ?? '')
+    assert.equal(back.location, `${page()}&erreur=taille`)
+    const explained = await rita.get(back.location ?? '')
     assert.equal(explained.status, 400)
     assert.match(explained.text, /La photo dépasse 10 Mo : rien n’a été enregistré\./)
   })
@@ -160,7 +235,8 @@ describe('item photo (US-0.12.1)', () => {
     const zoe = app.client()
     await signIn(app, zoe, 'zoe@example.org')
     assert.equal((await zoe.get(page())).status, 404)
-    assert.equal((await upload(zoe, await phonePhoto())).status, 404)
+    assert.equal((await zoe.get(action())).status, 404)
+    assert.equal((await zoe.postForm(action(), form({ photo: await phonePhoto() }))).status, 404)
     assert.equal(await findItemPhoto(db, item.id), null)
   })
 
@@ -168,8 +244,9 @@ describe('item photo (US-0.12.1)', () => {
     await db.exec(sql`
       update items set archived_at = now(), archive_reason = 'other' where id = ${item.id}
     `)
-    assert.equal((await rita.get(page())).status, 404)
-    assert.equal((await upload(rita, await phonePhoto())).status, 404)
+    assert.equal((await rita.get(action())).status, 404)
+    assert.doesNotMatch((await rita.get(page())).text, /id="fiche"/)
+    assert.equal((await rita.postForm(action(), form({ photo: await phonePhoto() }))).status, 404)
     assert.equal(await findItemPhoto(db, item.id), null)
   })
 
@@ -200,8 +277,10 @@ describe('item photo (US-0.12.1)', () => {
       /photo/i,
     )
     const editPage = (await client.get(page())).text
-    assert.match(editPage, /Modifier « Console »/)
-    assert.doesNotMatch(editPage, /type="file"/)
+    assert.match(editPage, /id="fiche"/)
+    assert.doesNotMatch(editPage, /type="file"|<script/)
+    const addPage = (await client.get(routes.items.create.index.href())).text
+    assert.doesNotMatch(addPage, /type="file"|<script/)
   })
 
   it('shows the small photo on grid cards, a placeholder without one, and none in the list', async () => {

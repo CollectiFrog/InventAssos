@@ -39,10 +39,10 @@ Par lien, sous **ou** :
 
 1. Indiquez votre adresse e-mail et touchez **Recevoir un lien de connexion par e-mail**.
 2. Ouvrez l'e-mail « Votre lien de connexion AssoMatos » et cliquez sur le lien : vous êtes
-   connecté et arrivez sur l'accueil.
+   connecté et arrivez sur **Rechercher**.
 
 Si vous avez ouvert un lien vers une page de l'application (un objet, un collectif…) sans être
-connecté, vous arrivez sur cette page une fois connecté, et non sur l'accueil.
+connecté, vous arrivez sur cette page une fois connecté, et non sur **Rechercher**.
 
 Le lien est valable **15 minutes** et ne sert **qu'une fois**. Vous restez connecté 30 jours sur cet
 appareil. Si le lien a expiré, demandez-en simplement un nouveau. Certaines messageries

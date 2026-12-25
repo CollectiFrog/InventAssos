@@ -6,6 +6,27 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-25
+
+### Added
+
+- **+ Exemplaires** above an item's list adds some in a place and a state.
+- **Ajouter et continuer**: the next item starts with the same place, owner and category.
+- A photo can be sent while adding an item.
+
+### Changed
+
+- **Modifier** turns the item's page into the form, in place; how many, where and in which state is changed in **Exemplaires**, where **Tout déplacer** now opens too.
+- **Adding an item** is the same page, empty: only the name is missing, the fields of a new place or of another person show when you choose them, and **Ajouter** is greyed until all is filled in.
+- The photo is changed or removed with two buttons in its corner, and the one you choose shows at once.
+- « * » marks the fields to fill in; « (facultatif) » is gone.
+- **Retirer de l'inventaire…** replaces « Archiver… » and « Supprimer… » on an item: one page asks why; deleting for good is below, for an entry made by mistake.
+- **No more home page**: you start on **Rechercher**. On a phone the menu is Rechercher, Mon matériel, Collectifs, Mon compte. **Administration** shows how many requests and reports wait.
+- **Mon matériel** lists everything that is yours, wherever it is, with its place; then what you keep for others.
+- **Choosing a password**: « 12 caractères minimum » shows under the field; when it is refused, the error says exactly why (« Trop court : 5 caractères sur 12 au minimum. Ajoutez-en 7. »).
+- **Errors show once**, under the field they are about; the page opens on the first one.
+- **Forms only show their fields**: no more explanations under them or behind an « i ».
+
 ## [1.5.0] - 2026-12-23
 
 ### Added
@@ -322,7 +343,8 @@ Includes the catalogue of models planned for V1.2, which has no release of its o
 [X.Y.Z]: https://github.com/CollectiFrog/InventAssos/compare/vX.Y.(Z-1)...vX.Y.Z
 -->
 
-[Unreleased]: https://github.com/CollectiFrog/InventAssos/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/CollectiFrog/InventAssos/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/CollectiFrog/InventAssos/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/CollectiFrog/InventAssos/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/CollectiFrog/InventAssos/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/CollectiFrog/InventAssos/compare/v1.1.0...v1.3.0

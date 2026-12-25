@@ -88,6 +88,6 @@ describe('account under review (US-0.2.3)', () => {
     assert.equal((await client.get(statusUrl)).location, routes.signIn.form.index.href())
     await signIn(app, client, 'pat@example.org')
     assert.equal((await client.get(statusUrl)).location, routes.home.href())
-    assert.equal((await client.get(routes.home.href())).status, 200)
+    assert.equal((await client.get(routes.home.href())).location, routes.inventory.index.href())
   })
 })

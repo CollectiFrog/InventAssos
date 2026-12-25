@@ -58,11 +58,23 @@ describe("a person's item stored at a collectif (US-0.5.2)", () => {
     assert.equal(item?.owner_collectif_id, null)
     assert.equal(item?.location_id, local.id)
 
-    // Max owns it and finds it; Mon matériel lists only what is stored at his places (US-0.7.3).
+    // Max owns it: Mon matériel lists it wherever it is stored (US-1.6.3).
     const maxClient = app.client()
     await signIn(app, maxClient, 'max@example.org')
     assert.match((await maxClient.get(routes.inventory.index.href())).text, /Console Yamaha/)
-    assert.doesNotMatch((await maxClient.get(routes.items.index.href())).text, /Console Yamaha/)
+    assert.match((await maxClient.get(routes.items.index.href())).text, /Console Yamaha/)
+  })
+
+  it('continues for another person without their e-mail in the address (US-1.6.9)', async () => {
+    const { client, response } = await deposit('rita@example.org', {
+      locationId: local.id,
+      owner: 'person',
+      ownerEmail: 'max@example.org',
+      suite: '1',
+    })
+    assert.doesNotMatch(response.location ?? '', /max/)
+    const next = (await client.get(response.location ?? '')).text
+    assert.match(next, /<option value="person" selected>/)
   })
 
   it('requires a validated account as owner', async () => {

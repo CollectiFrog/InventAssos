@@ -1,8 +1,8 @@
 import * as s from 'remix/data-schema'
 import * as f from 'remix/data-schema/form-data'
 
-import { itemConditions, maxItemQuantity } from '../../data/tables.ts'
-import { optionalLine, optionalText, requiredText } from '../../validation.ts'
+import { type Item, itemConditions, maxItemQuantity } from '../../data/tables.ts'
+import { formValue, optionalLine, optionalText, requiredText } from '../../validation.ts'
 
 const quantity = s
   .defaulted(s.string(), '')
@@ -26,23 +26,33 @@ const condition = s
   )
   .transform((value) => (value === '' ? null : (value as (typeof itemConditions)[number])))
 
-/** The descriptive fields of an item, shared by creation and edition. */
-export const itemFieldsSchema = f.object({
+const sheet = {
   name: f.field(requiredText(120)),
   categoryId: f.field(requiredText(40)),
-  quantity: f.field(quantity),
   brand: f.field(optionalText(120)),
   model: f.field(optionalText(120)),
   serialNumber: f.field(optionalText(120)),
   ref: f.field(optionalLine(60)),
-  condition: f.field(condition),
   replacementValue: f.field(euros),
   description: f.field(optionalText(2000)),
+}
+
+/** The sheet's form, whose buttons are elsewhere on the page. */
+export const sheetFormId = 'fiche'
+
+/** An existing item's sheet: its pieces list says how many there are and in which state. */
+export const itemSheetSchema = f.object(sheet)
+
+/** A new item, or a line of an import: the sheet and its pieces. */
+export const itemFieldsSchema = f.object({
+  ...sheet,
+  quantity: f.field(quantity),
+  condition: f.field(condition),
 })
 
 /** Error under « Numéro de série » when several pieces would share it (US-0.11.1). */
 export const serialNumberQuantityMessage =
-  'Un numéro de série désigne un seul exemplaire : mettez la quantité à 1, ou laissez ce champ vide.'
+  'Un numéro de série désigne un seul exemplaire : mettez 1, ou laissez ce champ vide.'
 
 /** True when a serial number is given for more than one piece. */
 export function serialNumberShared(fields: {
@@ -73,8 +83,33 @@ export const itemFieldNames = [
   'description',
 ] as const
 
-/** Raw submitted values, keyed by field name. */
-export type ItemFormValues = Record<(typeof itemFieldNames)[number], string>
+/** Raw values of the sheet, keyed by field name; a field left out was not shown. */
+export type ItemFormValues = Partial<Record<(typeof itemFieldNames)[number], string>> & {
+  name: string
+  /** « 1 » when its photo is to be removed. */
+  photoRemove?: string
+}
+
+/** The sheet as submitted, to show it again with its errors. */
+export function submittedSheet(formData: FormData): ItemFormValues {
+  const values = Object.fromEntries(itemFieldNames.map((n) => [n, formValue(formData, n)]))
+  return { ...values, name: values.name ?? '', photoRemove: formValue(formData, 'photoRemove') }
+}
+
+/** The sheet of an existing item. */
+export function sheetOf(item: Item): ItemFormValues {
+  const value = item.replacement_value
+  return {
+    name: item.name,
+    categoryId: item.category_id,
+    brand: item.brand ?? '',
+    model: item.model ?? '',
+    serialNumber: item.serial_number ?? '',
+    ref: item.ref ?? '',
+    replacementValue: value === null ? '' : String(value).replace('.', ','),
+    description: item.description ?? '',
+  }
+}
 
 /** Value of « Rangé dans » that asks for a new location, described in the same form (US-0.7.4). */
 export const newLocationChoice = 'nouveau'

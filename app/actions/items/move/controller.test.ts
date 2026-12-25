@@ -82,7 +82,11 @@ describe('move an item (US-0.5.4)', () => {
   it('offers only the locations the actor manages, without the current one', async () => {
     const client = app.client()
     await signIn(app, client, 'rita@example.org')
-    const page = await client.get(routes.items.move.index.href({ itemId: deposited.id }))
+    // The former page leads to the item's own list (US-1.6.8).
+    const former = await client.get(routes.items.move.index.href({ itemId: deposited.id }))
+    const show = routes.items.show.href({ itemId: deposited.id })
+    assert.equal(former.location, `${show}?action=tout-deplacer#exemplaire`)
+    const page = await client.get(`${show}?action=tout-deplacer`)
     assert.match(page.text, /Annexe/)
     assert.doesNotMatch(page.text, /Garage/)
     assert.doesNotMatch(page.text, new RegExp(`value="${local.id}"`))

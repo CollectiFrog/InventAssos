@@ -146,10 +146,10 @@ describe('moderators (US-0.8.1, US-0.8.2)', () => {
   it('archives an abusive item and e-mails its owner the message, never storing it', async () => {
     const monaClient = await signedInMona()
     const page = (await monaClient.get(routes.items.show.href({ itemId: item.id }))).text
-    assert.match(page, /Retirer \(modération\)/)
+    assert.match(page, /Retirer de l’inventaire…/)
     assert.doesNotMatch(page, new RegExp(routes.items.edit.index.href({ itemId: item.id })))
-    const form = (await monaClient.get(routes.items.archive.index.href({ itemId: item.id }))).text
-    assert.match(form, /<option value="moderated" selected>Retiré par la modération<\/option>/)
+    const form = (await monaClient.get(routes.items.withdraw.href({ itemId: item.id }))).text
+    assert.match(form, /<input type="radio" name="reason" value="moderated" checked/)
     assert.doesNotMatch(form, /value="sold"/)
 
     const response = await monaClient.post(routes.items.archive.action.href({ itemId: item.id }), {

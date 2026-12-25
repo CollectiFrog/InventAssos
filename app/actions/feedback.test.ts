@@ -91,10 +91,14 @@ describe('clear feedback (US-0.7.7)', () => {
     const client = app.client()
     await signIn(app, client, 'camille@example.org')
     for (const visitor of [client, app.client()]) {
+      const way =
+        visitor === client
+          ? /<a href="\/inventaire">Rechercher du matériel<\/a>/
+          : /<a href="\/">Retour à l’accueil<\/a>/
       const response = await visitor.get('/nexistepas')
       assert.equal(response.status, 404)
       assert.match(response.text, /<h1>Page introuvable<\/h1>/)
-      assert.match(response.text, /<a href="\/">Retour à l’accueil<\/a>/)
+      assert.match(response.text, way)
     }
   })
 
@@ -109,28 +113,30 @@ describe('clear feedback (US-0.7.7)', () => {
     assert.match(none, /<a href="\/inventaire" class="button secondary">Tout afficher<\/a>/)
   })
 
-  it('recalls owner and location last, right above « Ajouter »', async () => {
+  it('starts a new item on its name, with the rest filled in already (US-1.6.9)', async () => {
     const client = app.client()
     await signIn(app, client, 'camille@example.org')
     const form = (await client.get(routes.items.create.index.href())).text
-    const recap = form.indexOf('<legend>Vérifiez avant d’ajouter</legend>')
-    assert.ok(recap > form.indexOf('name="name"'), 'after the item fields')
-    assert.ok(form.indexOf('name="locationId"') > recap)
-    assert.ok(form.indexOf('name="owner"') > recap)
-    assert.ok(form.indexOf('<button type="submit">Ajouter</button>') > form.indexOf('name="owner"'))
+    // The first button answers « Enter »; it looks greyed until the name is typed.
+    assert.match(form, /<button type="submit" form="fiche" class="waits">Ajouter<\/button>/)
+    assert.match(form, /<option value="me" selected>/)
+    assert.match(form, /<option value="other" selected>/)
+    assert.match(form, /name="quantity" type="number"[^>]*value="1"/)
   })
 
-  it('lists the errors of a form as links to its fields, and says so in the title', async () => {
+  it('shows each error once, under its field, and opens on the first one (US-1.6.6)', async () => {
     const client = app.client()
     await signIn(app, client, 'camille@example.org')
     const page = (
       await client.post(routes.locations.create.action.href(), { owner: 'me', name: '', city: '' })
     ).text
     assert.match(page, /<title>Erreur : /)
-    assert.match(page, /<a href="#field-name">Nom : Ce champ est obligatoire\.<\/a>/)
-    const targets = [...page.matchAll(/href="#(field-[^"]+)"/g)].map((match) => match[1])
-    assert.equal(targets.length, 2)
-    for (const id of targets) assert.match(page, new RegExp(`id="${id}"`))
+    assert.equal(page.match(/Ce champ est obligatoire\./g)?.length, 2)
+    assert.doesNotMatch(page, /notice-error/)
+    const opened = /<input[^>]* autofocus[^>]*>/.exec(page)?.[0] ?? ''
+    assert.match(opened, /name="name"/)
+    assert.match(opened, /aria-describedby="field-name-error"/)
+    assert.match(page, /<p id="field-name-error" class="error">Ce champ est obligatoire\.<\/p>/)
     const blank = (await client.get(routes.locations.create.index.href())).text
     assert.doesNotMatch(blank, /Erreur : /)
   })

@@ -54,7 +54,7 @@ describe('navigation (US-0.7.1, ADR 0022)', () => {
     const client = app.client()
     await signIn(app, client, 'camille@example.org')
 
-    const html = (await client.get(routes.home.href())).text
+    const html = (await client.get(routes.inventory.index.href())).text
     const brands = [...html.matchAll(/<a [^>]*class="brand[^"]*"[^>]*>(.*?)<\/a>/gs)]
     assert.equal(brands.length, 2, 'the top bar and the sidebar each link the brand')
     for (const [, inner = ''] of brands) {
@@ -65,21 +65,21 @@ describe('navigation (US-0.7.1, ADR 0022)', () => {
     assert.match(html, /<link rel="icon" type="image\/svg\+xml" href="\/favicon\.svg"/)
   })
 
-  it('gives a validated user the four entries, in order, with their URLs', async () => {
+  it('gives a validated user the three entries, in order, then Mon compte on phones', async () => {
     const app = createTestApp(db)
     const client = app.client()
     await signIn(app, client, 'camille@example.org')
 
-    const nav = mainNav((await client.get(routes.home.href())).text)
+    const nav = mainNav((await client.get(routes.inventory.index.href())).text)
     assert.ok(nav, 'expected the main navigation')
     const links = [...nav.matchAll(/<a href="([^"]+)".*?<span>(.*?)<\/span>/gs)].map(
       ([, href, label]) => `${label} ${href}`,
     )
     assert.deepEqual(links, [
-      'Accueil /',
       'Rechercher /inventaire',
       'Mon matériel /materiel',
       'Collectifs /collectifs',
+      'Mon compte /compte/profil',
     ])
   })
 
@@ -89,7 +89,6 @@ describe('navigation (US-0.7.1, ADR 0022)', () => {
     await signIn(app, client, 'camille@example.org')
 
     const expected: [string, string][] = [
-      [routes.home.href(), 'Accueil'],
       [routes.inventory.index.href(), 'Rechercher'],
       [routes.items.index.href(), 'Mon matériel'],
       [routes.items.create.index.href(), 'Mon matériel'],
@@ -123,7 +122,7 @@ describe('navigation (US-0.7.1, ADR 0022)', () => {
     const client = app.client()
     await signIn(app, client, 'camille@example.org')
 
-    const home = (await client.get(routes.home.href())).text
+    const home = (await client.get(routes.inventory.index.href())).text
     assert.match(
       home,
       /<a href="\/compte\/profil" aria-label="CM, mon compte : Camille Martin"[^>]*>CM<\/a>/,
@@ -139,7 +138,7 @@ describe('navigation (US-0.7.1, ADR 0022)', () => {
     const profile = (await client.get(routes.account.profile.index.href())).text
     assert.match(profile, /<a href="\/compte\/profil" aria-label="[^"]*" aria-current="page"/)
     assert.match(profile, /<a href="\/compte\/profil"[^>]*aria-current="page" class="side-account"/)
-    assert.deepEqual(currentEntries(profile), [])
+    assert.deepEqual(currentEntries(profile), ['Mon compte'])
     assert.match(profile, /Se déconnecter/)
   })
 
@@ -148,15 +147,15 @@ describe('navigation (US-0.7.1, ADR 0022)', () => {
     const boss = app.client()
     await signIn(app, boss, 'boss@example.org')
 
-    const nav = mainNav((await boss.get(routes.home.href())).text) ?? ''
+    const nav = mainNav((await boss.get(routes.inventory.index.href())).text) ?? ''
     const labels = [...nav.matchAll(/<span>(.*?)<\/span>/g)].map((match) => match[1])
     assert.deepEqual(labels, [
-      'Accueil',
       'Rechercher',
       'Mon matériel',
       'Collectifs',
       // A soft hyphen breaks it where the column is too narrow.
       'Adminis\u00adtration',
+      'Mon compte',
     ])
     assert.match(nav, /<a href="\/admin">/)
     const profile = (await boss.get(routes.account.profile.index.href())).text
@@ -177,7 +176,7 @@ describe('navigation (US-0.7.1, ADR 0022)', () => {
     const member = app.client()
     await signIn(app, member, 'camille@example.org')
     assert.doesNotMatch(
-      mainNav((await member.get(routes.home.href())).text) ?? '',
+      mainNav((await member.get(routes.inventory.index.href())).text) ?? '',
       /href="\/admin"/,
     )
   })
@@ -187,7 +186,7 @@ describe('navigation (US-0.7.1, ADR 0022)', () => {
     const client = app.client()
     await signIn(app, client, 'camille@example.org')
 
-    for (const url of [routes.home.href(), routes.collectifs.index.href()]) {
+    for (const url of [routes.inventory.index.href(), routes.collectifs.index.href()]) {
       const page = (await client.get(url)).text
       const top = /<header class="top-bar">(.*?)<\/header>/s.exec(page)?.[1] ?? ''
       assert.match(top, /aria-label="CM, mon compte : Camille Martin"/, url)
@@ -200,12 +199,12 @@ describe('navigation (US-0.7.1, ADR 0022)', () => {
     const app = createTestApp(db)
     const client = app.client()
     await signIn(app, client, 'camille@example.org')
-    assert.equal(myCollectifs((await client.get(routes.home.href())).text), null)
+    assert.equal(myCollectifs((await client.get(routes.inventory.index.href())).text), null)
 
     for (const name of ['Ondes Courtes', "Collecti'FROG"]) {
       await createActiveCollectif(db, name, camille.id)
     }
-    assert.deepEqual(myCollectifs((await client.get(routes.home.href())).text), [
+    assert.deepEqual(myCollectifs((await client.get(routes.inventory.index.href())).text), [
       "Collecti'FROG /collectifs/collecti-frog",
       'Ondes Courtes /collectifs/ondes-courtes',
     ])
@@ -213,7 +212,7 @@ describe('navigation (US-0.7.1, ADR 0022)', () => {
     for (const name of ['Atelier', 'Bal folk', 'Cirque', 'Danse']) {
       await createActiveCollectif(db, name, camille.id)
     }
-    const shortcuts = myCollectifs((await client.get(routes.home.href())).text) ?? []
+    const shortcuts = myCollectifs((await client.get(routes.inventory.index.href())).text) ?? []
     assert.deepEqual(shortcuts, [
       'Atelier /collectifs/atelier',
       'Bal folk /collectifs/bal-folk',

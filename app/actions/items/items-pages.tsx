@@ -5,23 +5,12 @@ import { routes } from '../../routes.ts'
 import { ActionMenu } from '../../ui/action-menu.tsx'
 import type { StayResults } from '../../ui/availability.tsx'
 import { FreeInStayCount, FreeStrip } from '../../ui/availability.tsx'
-import {
-  CsrfField,
-  ErrorSummary,
-  type FieldErrors,
-  hasErrors,
-  SelectField,
-  type SelectOption,
-  TextField,
-} from '../../ui/form.tsx'
 import { Icon, IconLink } from '../../ui/icons.tsx'
 import { itemHref, ViewSwitch } from '../../ui/item-table.tsx'
 import { Layout, type Viewer } from '../../ui/layout.tsx'
 import { Tabs } from '../../ui/tabs.tsx'
 import { type AgendaData, agendaHref } from '../availability/agenda.ts'
 import { AgendaView } from '../availability/agenda-view.tsx'
-import { ItemFields } from './item-fields.tsx'
-import { type ItemFormValues, newLocationChoice } from './schema.ts'
 
 /** The two tabs of Mon matériel: what I hold, and my own locations (US-0.7.3). */
 export function MyStuffTabs(handle: Handle<{ current: 'items' | 'kits' | 'locations' }>) {
@@ -49,26 +38,27 @@ export function MyStuffTabs(handle: Handle<{ current: 'items' | 'kits' | 'locati
   )
 }
 
-/** Props of Mon matériel: items stored at my places, by owner. */
+/** Props of Mon matériel (US-1.6.3). */
 export interface MyItemsPageProps {
   viewer: Viewer
   csrfToken: string
+  /** What I own, wherever it is. */
   mine: ItemSummary[]
-  collectifs: ItemSummary[]
-  borrowed: ItemSummary[]
+  /** What is stored at my places and belongs to someone else. */
+  kept: ItemSummary[]
   /** Agenda view of the viewer's own equipment, wherever it is stored (US-1.4.2). */
   agenda?: AgendaData
 }
 
-/** "Mon matériel": what is stored in my own locations right now, by owner (US-0.7.3). */
+/** « Mon matériel »: what is mine, with where it is, then what I keep, with whose it is. */
 export function MyItemsPage(handle: Handle<MyItemsPageProps>) {
   return () => {
-    const { viewer, csrfToken, mine, collectifs, borrowed, agenda } = handle.props
+    const { viewer, csrfToken, mine, kept, agenda } = handle.props
     const sections = [
-      { id: 'a-moi', title: 'À moi', items: mine },
-      { id: 'a-mes-collectifs', title: 'À mes collectifs', items: collectifs },
-      { id: 'prete', title: 'Prêté par d’autres', items: borrowed },
-    ].filter((section) => section.items.length > 0)
+      { id: 'a-moi', title: 'À moi', items: mine, detail: 'place' },
+      { id: 'je-garde', title: 'Je garde pour d’autres', items: kept, detail: 'owner' },
+    ] as const
+    const shown = sections.filter((section) => section.items.length > 0)
     return (
       <Layout
         title={agenda ? 'Agenda · Mon matériel' : 'Mon matériel'}
@@ -107,20 +97,20 @@ export function MyItemsPage(handle: Handle<MyItemsPageProps>) {
         </div>
         {agenda ? (
           <AgendaView data={agenda} />
-        ) : sections.length === 0 ? (
+        ) : shown.length === 0 ? (
           <div class="card empty-state">
-            <p>Rien n’est rangé chez vous pour l’instant.</p>
+            <p>Aucun matériel à vous, ni rangé chez vous.</p>
             <a class="button" href={routes.items.create.index.href()}>
               Ajouter du matériel
             </a>
           </div>
         ) : (
-          sections.map((section) => (
+          shown.map((section) => (
             <section aria-labelledby={section.id}>
               <h2 id={section.id}>
                 {section.title} · {section.items.length}
               </h2>
-              <ItemList items={section.items} />
+              <ItemList items={section.items} detail={section.detail} />
             </section>
           ))
         )}
@@ -133,6 +123,8 @@ export function MyItemsPage(handle: Handle<MyItemsPageProps>) {
 export interface ItemListProps {
   items: ItemSummary[]
   grid?: boolean
+  /** Under the name, only where the item is or whom it belongs to; all three facts by default. */
+  detail?: 'place' | 'owner'
   /**
    * Grid only: item ID → signed URL of its small photo. Given, each card shows its photo, or a
    * placeholder when it has none; absent (photos off on this server), cards stay text only.
@@ -145,7 +137,12 @@ export interface ItemListProps {
 /** A list of item summaries; the whole card opens the item, like a collectif's (`card-link`). */
 export function ItemList(handle: Handle<ItemListProps>) {
   return () => {
-    const { items, grid, thumbnails, free } = handle.props
+    const { items, grid, detail, thumbnails, free } = handle.props
+    const facts = (item: ItemSummary) => {
+      if (detail === 'place') return `${item.locationName} · ${item.city}`
+      if (detail === 'owner') return item.ownerName
+      return `${item.categoryName} · ${item.city} · ${item.ownerName}`
+    }
     const withPhotos = grid === true && thumbnails !== undefined
     return (
       <ul class={grid ? 'cards item-grid' : 'cards'}>
@@ -165,9 +162,7 @@ export function ItemList(handle: Handle<ItemListProps>) {
                 <span class="count"> × {item.quantity}</span>
               ) : null}
               <br />
-              <span class="status">
-                {item.categoryName} · {item.city} · {item.ownerName}
-              </span>
+              <span class="status">{facts(item)}</span>
               {free ? <FreeStrip results={free} free={free.byItem.get(item.id)} /> : null}
             </>
           )
@@ -193,139 +188,6 @@ export function ItemList(handle: Handle<ItemListProps>) {
           )
         })}
       </ul>
-    )
-  }
-}
-
-/** Props of the add-item page. */
-export interface AddItemPageProps {
-  viewer: Viewer
-  csrfToken: string
-  values: ItemFormValues & {
-    owner: string
-    locationId: string
-    ownerEmail: string
-    newLocationOwner: string
-    newLocationName: string
-    newLocationCity: string
-  }
-  errors?: FieldErrors
-  categories: SelectOption[]
-  /** Suggestions from the shared catalogue (US-1.2.1). */
-  catalogue?: { brands: string[]; models: string[] }
-  /** Existing locations, then « Un nouveau lieu ». */
-  locations: SelectOption[]
-  /** Who a new location may belong to: me, or a collectif I manage. */
-  locationOwners: SelectOption[]
-  owners: SelectOption[]
-}
-
-/** Form to add an item (US-0.5.1). */
-export function AddItemPage(handle: Handle<AddItemPageProps>) {
-  return () => {
-    const {
-      viewer,
-      csrfToken,
-      values,
-      errors = {},
-      categories,
-      catalogue,
-      locations,
-      locationOwners,
-      owners,
-    } = handle.props
-    const describesNewLocation =
-      values.locationId === newLocationChoice ||
-      Boolean(errors.newLocationName || errors.newLocationCity)
-    return (
-      <Layout
-        invalid={hasErrors(errors)}
-        title="Ajouter du matériel"
-        viewer={viewer}
-        section="mine"
-      >
-        <h1>Ajouter du matériel</h1>
-        <ErrorSummary errors={errors} />
-        <form method="post" action={routes.items.create.action.href()} class="stack form-wide">
-          <CsrfField token={csrfToken} />
-          <ItemFields
-            values={values}
-            errors={errors}
-            categories={categories}
-            catalogue={catalogue}
-          />
-          {/* US-0.7.7: where it goes and whose it is, last, right above the button. */}
-          <fieldset class="recap">
-            <legend>Vérifiez avant d’ajouter</legend>
-            <SelectField
-              name="locationId"
-              label="Lieu"
-              options={locations}
-              value={values.locationId}
-              error={errors.locationId}
-              required
-            />
-            <details class="new-location" open={describesNewLocation}>
-              <summary>Créer un nouveau lieu</summary>
-              <p class="hint">
-                Choisissez « Un nouveau lieu » ci-dessus, puis décrivez-le. L’adresse et les notes
-                se complètent ensuite depuis la page du lieu.
-              </p>
-              <SelectField
-                name="newLocationOwner"
-                label="Lieu de"
-                options={locationOwners}
-                value={values.newLocationOwner}
-                error={errors.newLocationOwner}
-                required
-              />
-              <TextField
-                name="newLocationName"
-                label="Nom du lieu"
-                value={values.newLocationName}
-                error={errors.newLocationName}
-                requiredIfUsed
-                autoComplete="off"
-                maxLength={120}
-                hint="Garage, cave, local de répétition…"
-              />
-              <TextField
-                name="newLocationCity"
-                label="Ville"
-                value={values.newLocationCity}
-                error={errors.newLocationCity}
-                requiredIfUsed
-                maxLength={120}
-                autoComplete="address-level2"
-                hint="La seule information du lieu visible par les autres."
-              />
-            </details>
-            <SelectField
-              name="owner"
-              label="Appartient à"
-              options={owners}
-              value={values.owner}
-              error={errors.owner}
-              required
-            />
-            <TextField
-              name="ownerEmail"
-              label="E-mail de la personne propriétaire"
-              type="email"
-              value={values.ownerEmail}
-              error={errors.ownerEmail}
-              maxLength={254}
-              hint="Seulement si « Une autre personne » : son compte doit être validé. Le matériel doit être rangé dans un lieu de votre collectif ; la personne pourra ensuite le modifier."
-            />
-          </fieldset>
-          <div class="actions form-footer">
-            <button type="submit">Ajouter</button>
-            <a class="button secondary" href={routes.items.index.href()}>
-              Annuler
-            </a>
-          </div>
-        </form>
-      </Layout>
     )
   }
 }

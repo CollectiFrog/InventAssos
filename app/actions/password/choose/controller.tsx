@@ -9,7 +9,7 @@ import { findUserById, setPasswordHash, syncPlatformAdmin } from '../../../data/
 import { sendSafely } from '../../../mail/mailer.ts'
 import { passwordChangedMail } from '../../../mail/messages.ts'
 import { signedInStatuses } from '../../../middleware/current-user.ts'
-import { hashPassword, passwordProblem } from '../../../passwords.ts'
+import { confirmationProblem, hashPassword, passwordProblem } from '../../../passwords.ts'
 import { hitFormFromClient } from '../../../rate-limits.ts'
 import { routes } from '../../../routes.ts'
 import type { FieldErrors } from '../../../ui/form.tsx'
@@ -38,10 +38,10 @@ export default createController(routes.password.choose, {
       const password = formValue(context.formData, 'password')
       const errors: FieldErrors = {}
       const problem = passwordProblem(password)
+      const different = confirmationProblem(password, formValue(context.formData, 'confirmation'))
+      // One thing at a time: the confirmation only matters once the password is right.
       if (problem !== null) errors.password = problem
-      else if (formValue(context.formData, 'confirmation') !== password) {
-        errors.confirmation = 'Les deux mots de passe ne sont pas les mêmes.'
-      }
+      else if (different !== null) errors.confirmation = different
       if (Object.keys(errors).length > 0) {
         return context.render(
           <PasswordChoosePage csrfToken={getCsrfToken(context)} token={token} errors={errors} />,
