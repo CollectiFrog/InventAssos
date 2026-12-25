@@ -6,6 +6,8 @@ One change per line, written for users. Sections: Added, Changed, Deprecated, Re
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-25
+
 ### Added
 
 - **+ Exemplaires** above an item's list adds some in a place and a state.
@@ -341,7 +343,8 @@ Includes the catalogue of models planned for V1.2, which has no release of its o
 [X.Y.Z]: https://github.com/CollectiFrog/InventAssos/compare/vX.Y.(Z-1)...vX.Y.Z
 -->
 
-[Unreleased]: https://github.com/CollectiFrog/InventAssos/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/CollectiFrog/InventAssos/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/CollectiFrog/InventAssos/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/CollectiFrog/InventAssos/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/CollectiFrog/InventAssos/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/CollectiFrog/InventAssos/compare/v1.1.0...v1.3.0
